@@ -204,9 +204,9 @@ fun MusicScreen(
     }
 
 
-    LaunchedEffect(state.loading, state.recentPlays.size, state.likedTracks.size, state.shelves.size) {
-        if (!state.loading) listState.scrollToItem(0, 0)
-    }
+    // The feed used to jump back to the top whenever any of its lists changed size, which
+    // also undid scroll restoration when the tab was re-entered. The tab's own "scroll to
+    // top" signal above is the only thing that moves the list now.
     val context = LocalContext.current
 
     var trackOptionsFor by remember { mutableStateOf<VideoItem?>(null) }
@@ -262,7 +262,6 @@ fun MusicScreen(
     LaunchedEffect(Unit) {
         state.ensureLoaded(lib)
         lib.history.ensureLoaded()
-        listState.scrollToItem(0, 0)
     }
 
     val isDark = isDarkTheme()

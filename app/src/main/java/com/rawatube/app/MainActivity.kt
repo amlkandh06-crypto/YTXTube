@@ -748,35 +748,74 @@ fun RawaTubeApp() {
                     cameraDistance = 16f
                 }
         ) {
-        AnimatedContent(
-            targetState = tab,
-            modifier = Modifier
+        // The tabs stay composed instead of being disposed by AnimatedContent: a tab that
+        // is disposed loses its feed state and its scroll position, which is why the music
+        // screen reloaded from scratch on every visit. Music is kept alive even when hidden
+        // because it owns the audio state; the others are cheap to rebuild.
+        Box(
+            Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = if (TvMode.isTv) 1280.dp else Dp.Unspecified)
                 .fillMaxHeight(),
-            transitionSpec = {
-                if (reduced) fadeIn(snap()) togetherWith fadeOut(snap())
-                else (fadeIn(tween(Motion.PageEnterMs, easing = Motion.Emphasized)) +
-                    slideInVertically(tween(Motion.PageRiseMs, easing = Motion.Emphasized)) { (it / 35).coerceIn(8, 24) }) togetherWith
-                    fadeOut(tween(Motion.PageExitMs))
-            },
-            label = "tabs",
-        ) { t ->
-            when (t) {
-                Tab.Home -> HomeScreen(
-                    lib, contentPadding, onOpen = player::open, onSearch = { openSearch = true },
-                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
-                    onOpenShorts = { item -> shortsEntry = item },
-                    scrollToTop = scrollToTop[Tab.Home] ?: 0,
+        ) {
+            listOf(Tab.Home, Tab.Music, Tab.Library, Tab.Downloads).forEach { t ->
+                val selected = tab == t
+                val tabAlpha by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = tween(if (reduced) 0 else 180, easing = Motion.Emphasized),
+                    label = "tabAlpha",
                 )
-                Tab.Music -> MusicScreen(
-                    lib, contentPadding, onOpen = player::openMusic, onSearch = { openSearch = true },
-                    onAccount = { openSettings = true },
-                    onPlayNext = player::playNextMusic,
-                    onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
-                    scrollToTop = scrollToTop[Tab.Music] ?: 0,
-                )
-                Tab.Shorts -> ShortsScreen(
+                if (selected || t == Tab.Music) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = tabAlpha },
+                    ) {
+                        when (t) {
+                            Tab.Home -> HomeScreen(
+                                lib, contentPadding, onOpen = player::open, onSearch = { openSearch = true },
+                                onSignIn = { signingIn = true }, onAccount = { openSettings = true },
+                                onOpenShorts = { item -> shortsEntry = item },
+                                scrollToTop = scrollToTop[Tab.Home] ?: 0,
+                            )
+                            Tab.Music -> MusicScreen(
+                                lib, contentPadding, onOpen = player::openMusic, onSearch = { openSearch = true },
+                                onAccount = { openSettings = true },
+                                onPlayNext = player::playNextMusic,
+                                onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
+                                scrollToTop = scrollToTop[Tab.Music] ?: 0,
+                            )
+                            Tab.Library -> LibraryScreen(
+                                lib, contentPadding, onOpen = player::open, onOpenPlaylist = { ref -> if (ref.id == "DL") tab = Tab.Downloads else openPlaylist = ref },
+                                onOpenShorts = { shortsEntry = it },
+                                onOpenChannel = { url ->
+                                    player.expanded = false
+                                    if (channelState?.url != url) channelState = ChannelState(url, scope)
+                                    openChannel = url
+                                },
+                                onOpenAllSubscriptions = { openAllSubscriptions = true },
+                                onSearch = { openSearch = true },
+                                onSignIn = { signingIn = true }, onAccount = { openSettings = true },
+                                scrollToTop = scrollToTop[Tab.Library] ?: 0,
+                            )
+                            Tab.Downloads -> DownloadsScreen(
+                                contentPadding,
+                                onOpen = player::open,
+                                onOpenMusic = player::openMusic,
+                                onBrowse = { tab = Tab.Home },
+                                onBrowseMusic = { tab = Tab.Music },
+                                onSearch = { openSearch = true },
+                                onAccount = { openSettings = true },
+                                scrollToTop = scrollToTop[Tab.Downloads] ?: 0,
+                            )
+                            Tab.Shorts -> Unit
+                        }
+                    }
+                }
+            }
+            // Shorts owns a player, so it is composed only while it is the selected tab.
+            if (tab == Tab.Shorts) {
+                ShortsScreen(
                     onBack = { tab = Tab.Home },
                     onSignIn = { signingIn = true },
                     onSearch = { openSearch = true },
@@ -788,29 +827,6 @@ fun RawaTubeApp() {
                         openChannel = url
                     },
                     onCommentsOpenChange = { isShortsCommentsOpen = it },
-                )
-                Tab.Library -> LibraryScreen(
-                    lib, contentPadding, onOpen = player::open, onOpenPlaylist = { ref -> if (ref.id == "DL") tab = Tab.Downloads else openPlaylist = ref },
-                    onOpenShorts = { shortsEntry = it },
-                    onOpenChannel = { url ->
-                        player.expanded = false
-                        if (channelState?.url != url) channelState = ChannelState(url, scope)
-                        openChannel = url
-                    },
-                    onOpenAllSubscriptions = { openAllSubscriptions = true },
-                    onSearch = { openSearch = true },
-                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
-                    scrollToTop = scrollToTop[Tab.Library] ?: 0,
-                )
-                Tab.Downloads -> DownloadsScreen(
-                    contentPadding,
-                    onOpen = player::open,
-                    onOpenMusic = player::openMusic,
-                    onBrowse = { tab = Tab.Home },
-                    onBrowseMusic = { tab = Tab.Music },
-                    onSearch = { openSearch = true },
-                    onAccount = { openSettings = true },
-                    scrollToTop = scrollToTop[Tab.Downloads] ?: 0,
                 )
             }
         }
