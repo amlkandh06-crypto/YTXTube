@@ -188,7 +188,9 @@ fun seedScheme(seedHex: String, dark: Boolean): ColorScheme {
             onSurface = Color(0xFF422334),
             onSurfaceVariant = Color(0xFF735165),
             outline = Color(0xFFA88098),
-            outlineVariant = Color.Transparent,
+            // Was Transparent, which made every divider and border in this theme vanish:
+            // the community card divider, the mini player border and the bottom bar edge.
+            outlineVariant = Color(0xFFDCC7D2),
             background = Color(0xFFFCF4EE),
             onBackground = Color(0xFF422334)
         ) else darkColorScheme(
@@ -206,7 +208,7 @@ fun seedScheme(seedHex: String, dark: Boolean): ColorScheme {
             onSurface = Color(0xFFFBEFF2),
             onSurfaceVariant = Color(0xFFCDB8C3),
             outline = Color(0xFF9A858F),
-            outlineVariant = Color.Transparent,
+            outlineVariant = Color(0xFF4A2A3C),
             background = Color(0xFF0E0A0D),
             onBackground = Color(0xFFFBEFF2)
         )

@@ -1054,7 +1054,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
                     fontSize = TextSize.Caption,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = c.onSurfaceVariant.copy(alpha = 0.9f),
+                    color = c.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1258,7 +1258,7 @@ fun BitChordMusicPlayer(
                         fontSize = TextSize.Caption,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
-                        color = c.onSurfaceVariant.copy(alpha = 0.85f),
+                        color = c.onSurfaceVariant,
                     )
                     Text(I18n.t("ui_now_playing", "Now Playing"),
                         fontSize = TextSize.Body,
@@ -1352,7 +1352,7 @@ fun BitChordMusicPlayer(
                         item.channel,
                         fontSize = TextSize.Subtitle,
                         fontWeight = FontWeight.Medium,
-                        color = c.onSurfaceVariant.copy(alpha = 0.85f),
+                        color = c.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1405,13 +1405,13 @@ fun BitChordMusicPlayer(
                     formatDuration((dragPos?.let { (it * duration).toLong() } ?: currentPos)),
                     fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
-                    color = c.onSurfaceVariant.copy(alpha = 0.75f),
+                    color = c.onSurfaceVariant,
                 )
                 Text(
                     formatDuration(duration),
                     fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
-                    color = c.onSurfaceVariant.copy(alpha = 0.75f),
+                    color = c.onSurfaceVariant,
                 )
             }
 
@@ -1861,7 +1861,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
                 item.channel,
                 fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
-                color = c.onSurfaceVariant.copy(alpha = 0.8f),
+                color = c.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

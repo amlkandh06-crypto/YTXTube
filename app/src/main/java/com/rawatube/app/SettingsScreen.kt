@@ -527,7 +527,7 @@ private fun SettingsSectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
-        color = c.onSurfaceVariant.copy(alpha = 0.72f),
+        color = c.onSurfaceVariant,
         letterSpacing = 0.6.sp,
         modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp)
     )
@@ -591,7 +591,7 @@ private fun SettingsRow(
                 text = subtitle,
                 fontSize = TextSize.Secondary,
                 lineHeight = 15.sp,
-                color = c.onSurfaceVariant.copy(alpha = 0.8f),
+                color = c.onSurfaceVariant,
             )
         }
         if (trailing != null) {
@@ -1795,7 +1795,7 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                     if (searchQuery.isEmpty()) {
                         Text(
                             text = I18n.t("search_languages", "Search languages..."),
-                            color = c.onSurfaceVariant.copy(alpha = 0.5f),
+                            color = c.onSurfaceVariant,
                             fontSize = TextSize.Body,
                         )
                     }
@@ -1852,7 +1852,7 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                         Text(
                             text = if (item.code == "auto") I18n.t("follow_system", "Follow device language") else item.name,
                             fontSize = TextSize.Secondary,
-                            color = c.onSurfaceVariant.copy(alpha = 0.75f),
+                            color = c.onSurfaceVariant,
                         )
                     }
                     if (isSelected) {

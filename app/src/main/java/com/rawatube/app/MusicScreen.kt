@@ -599,7 +599,7 @@ private fun MusicSectionHeader(
         Text(
             subtitle,
             fontSize = TextSize.Secondary,
-            color = c.onSurfaceVariant.copy(alpha = 0.75f),
+            color = c.onSurfaceVariant,
             fontWeight = FontWeight.Medium,
         )
     }
@@ -720,7 +720,7 @@ fun MusicTrackOptionsSheet(
                     )
                     Text(I18n.t("ui_high_quality_audio_256_kbps", "High quality audio (256 kbps)"),
                         fontSize = TextSize.Secondary,
-                        color = c.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = c.onSurfaceVariant,
                     )
                 }
             }
@@ -810,7 +810,7 @@ private fun MusicShelfCard(
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
             fontSize = TextSize.Secondary,
-            color = c.onSurfaceVariant.copy(alpha = 0.75f),
+            color = c.onSurfaceVariant,
         )
     }
 }
@@ -872,7 +872,7 @@ private fun MusicTrackSquareCard(
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
             fontSize = TextSize.Secondary,
-            color = c.onSurfaceVariant.copy(alpha = 0.75f),
+            color = c.onSurfaceVariant,
         )
     }
 }
@@ -956,7 +956,7 @@ private fun DedicatedMusicSearchView(
                         if (query.isEmpty()) {
                             Text(I18n.t("ui_search_songs_artists_albums", "Search songs, artists, albums..."),
                                 fontSize = TextSize.Body,
-                                color = c.onSurfaceVariant.copy(alpha = 0.6f),
+                                color = c.onSurfaceVariant,
                             )
                         }
                         BasicTextField(
@@ -1163,7 +1163,7 @@ private fun MusicSearchResultRow(
                     video.channel,
                     fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
-                    color = c.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = c.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -1172,7 +1172,7 @@ private fun MusicSearchResultRow(
                     Text(
                         " · ${formatDuration(video.durationSec * 1000)}",
                         fontSize = TextSize.Secondary,
-                        color = c.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = c.onSurfaceVariant,
                     )
                 }
             }
@@ -1291,7 +1291,7 @@ private fun MusicMixScreen(
                         },
                         fontSize = TextSize.Secondary,
                         fontWeight = FontWeight.SemiBold,
-                        color = c.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = c.onSurfaceVariant,
                     )
                 }
             }
@@ -1356,7 +1356,7 @@ private fun MusicMixSongRow(
             "${index + 1}",
             fontSize = TextSize.Secondary,
             fontWeight = FontWeight.SemiBold,
-            color = c.onSurfaceVariant.copy(alpha = 0.65f),
+            color = c.onSurfaceVariant,
             modifier = Modifier.width(26.dp),
         )
         Box(
@@ -1388,7 +1388,7 @@ private fun MusicMixSongRow(
                     song.channel,
                     fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
-                    color = c.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = c.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -1397,7 +1397,7 @@ private fun MusicMixSongRow(
                     Text(
                         " · ${formatDuration(song.durationSec * 1000)}",
                         fontSize = TextSize.Secondary,
-                        color = c.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = c.onSurfaceVariant,
                     )
                 }
             }
