@@ -558,7 +558,7 @@ fun LiveChatPanel(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(Corners.Card))
                         .background(c.surfaceContainer)
                         .pressable { onSignIn() }
                         .padding(horizontal = 16.dp, vertical = 13.dp),
@@ -603,7 +603,7 @@ private fun LiveChatComposer(state: LiveChatState) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(Corners.Card))
             .background(c.surfaceContainer)
             .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

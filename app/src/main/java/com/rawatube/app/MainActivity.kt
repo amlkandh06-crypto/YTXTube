@@ -1232,7 +1232,7 @@ fun RawaTubeApp() {
                 .padding(horizontal = 20.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(Corners.Sheet),
                 color = c.surfaceContainerHighest,
                 tonalElevation = 6.dp,
                 shadowElevation = 8.dp,

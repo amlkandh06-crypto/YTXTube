@@ -166,7 +166,7 @@ internal val TvFocusColor: Color? = null
  * can always tell where the selection is. Kept out of the touch path: it only reacts to focus.
  */
 fun Modifier.tvFocusRing(
-    radius: androidx.compose.ui.unit.Dp = 22.dp,
+    radius: androidx.compose.ui.unit.Dp = Corners.Card,
     color: Color? = TvFocusColor,
 ): Modifier = composed {
     val ringColor = color ?: MaterialTheme.colorScheme.primary

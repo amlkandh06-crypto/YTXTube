@@ -504,7 +504,7 @@ fun LibraryScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = TextSize.Body,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(Corners.Chip))
                                 .clickable { onOpenAllSubscriptions() }
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
@@ -603,7 +603,7 @@ private fun HistoryCard(video: VideoItem, onClick: () -> Unit) {
 @Composable
 private fun PlaylistTile(playlist: PlaylistRef, modifier: Modifier, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Corners.Sheet)
     val (icon, tone) = when (playlist.id) {
         "WL" -> Icons.Rounded.WatchLater to c.primaryContainer
         "MDL" -> Icons.Rounded.MusicNote to c.tertiaryContainer

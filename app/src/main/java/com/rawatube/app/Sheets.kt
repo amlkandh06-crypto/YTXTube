@@ -158,7 +158,7 @@ fun QueueCard(player: PlayerState, onOpen: () -> Unit) {
             .padding(top = 16.dp)
             .fillMaxWidth()
             .pressable(pressedScale = 0.98f, onClick = onOpen)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Corners.Sheet))
             .background(c.secondaryContainer)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -388,7 +388,7 @@ fun SubtitlesSheet(
                         player.setSubtitleLanguage(null)
                         onDismiss()
                     }
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(Corners.Chip))
                     .background(if (isOff) c.surfaceContainerHigh else Color.Transparent)
                     .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -428,7 +428,7 @@ fun SubtitlesSheet(
                                     player.setSubtitleLanguage(track.code, track.url)
                                     onDismiss()
                                 }
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(Corners.Chip))
                                 .background(if (selected) c.surfaceContainerHigh else Color.Transparent)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

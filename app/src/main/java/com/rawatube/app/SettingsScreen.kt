@@ -223,7 +223,7 @@ fun SettingsScreen(
                         trailing = {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(Corners.Chip))
                                     .background(c.tertiaryContainer)
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
@@ -337,9 +337,9 @@ fun SettingsScreen(
                         .padding(horizontal = 24.dp)
                         .widthIn(max = 350.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(Corners.Sheet))
                         .background(c.surfaceContainerHighest)
-                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(Corners.Sheet))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -385,7 +385,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(Corners.Chip))
                                 .background(c.surfaceContainerHigh)
                                 .pressable { showSignOutConfirm = false }
                                 .padding(vertical = 11.dp),
@@ -396,7 +396,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(Corners.Chip))
                                 .background(c.error)
                                 .pressable {
                                     showSignOutConfirm = false
@@ -435,9 +435,9 @@ fun SettingsScreen(
                         .padding(horizontal = 24.dp)
                         .widthIn(max = 350.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(Corners.Sheet))
                         .background(c.surfaceContainerHighest)
-                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(Corners.Sheet))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -498,7 +498,7 @@ fun SettingsScreen(
                         Spacer(Modifier.height(16.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(Corners.Chip))
                                 .background(c.primary)
                                 .pressable { updateFeedback = null }
                                 .padding(horizontal = 22.dp, vertical = 8.dp),
@@ -542,7 +542,7 @@ private fun SettingsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(Corners.Card))
             .background(c.surfaceContainerHigh),
         content = content,
     )
@@ -634,9 +634,9 @@ private fun SettingsFloatingDialog(
                 .padding(horizontal = 16.dp, vertical = 20.dp)
                 .widthIn(max = 410.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(Corners.Sheet))
                 .background(c.surfaceContainerHighest)
-                .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(Corners.Sheet))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -762,7 +762,7 @@ private fun AppearanceThemeContent(context: Context) {
                     modifier = Modifier
                         .weight(1f)
                         .pressable { ThemeSettings.chooseMode(mode) }
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(if (on) c.primary else c.surfaceContainerHigh)
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -855,7 +855,7 @@ private fun SettingsClickRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .pressable(onClick = onClick)
             .padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -912,7 +912,7 @@ private fun QualitySelectionDialog(
     )
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(Corners.Sheet),
             colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
             modifier = Modifier
                 .fillMaxWidth()
@@ -948,7 +948,7 @@ private fun QualitySelectionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(Corners.Chip))
                             .background(if (selected) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                             .pressable { onSelectMode(mode) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1003,7 +1003,7 @@ private fun QualitySelectionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(Corners.Chip))
                             .background(if (isChosen) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                             .pressable { onSelectSpecific(res) }
                             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -1040,7 +1040,7 @@ private fun QualitySelectionDialog(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(Corners.Chip))
                             .pressable(onClick = onDismiss)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
@@ -1063,7 +1063,7 @@ private fun DownloadFolderSelectionDialog(
     val c = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(Corners.Sheet),
             colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
             modifier = Modifier
                 .fillMaxWidth()
@@ -1093,7 +1093,7 @@ private fun DownloadFolderSelectionDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(if (isDefault) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                         .pressable { onResetDefault() }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1131,7 +1131,7 @@ private fun DownloadFolderSelectionDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(if (isMusic) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                         .pressable { onSelectMusic() }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1168,7 +1168,7 @@ private fun DownloadFolderSelectionDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(if (isCustom) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                         .pressable { onCustomPick() }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1205,7 +1205,7 @@ private fun DownloadFolderSelectionDialog(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(Corners.Chip))
                             .pressable(onClick = onDismiss)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
@@ -1341,7 +1341,7 @@ private fun GeneralModificationContent(context: Context) {
                                 Box(
                                     modifier = Modifier
                                         .pressable { SponsorBlock.setAction(category, action) }
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(Corners.Chip))
                                         .background(if (on) c.secondaryContainer else Color.Transparent)
                                         .padding(horizontal = 6.dp, vertical = 6.dp),
                                 ) {
@@ -1598,14 +1598,14 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(11.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(Corners.Badge))
                 .background(c.surfaceContainerHigh),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction = animatedProgress)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(Corners.Badge))
                     .background(
                         Brush.horizontalGradient(
                             listOf(
@@ -1675,7 +1675,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(Color(0xFF2E1517))
                 .pressable(enabled = !isClearing) {
                     isClearing = true
@@ -1767,9 +1767,9 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerLow)
-                .border(1.dp, c.onSurface.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                .border(1.dp, c.onSurface.copy(alpha = 0.08f), RoundedCornerShape(Corners.Chip))
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1827,12 +1827,12 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(if (isSelected) c.primary.copy(alpha = 0.14f) else c.surfaceContainerLow.copy(alpha = 0.5f))
                         .border(
                             width = 1.dp,
                             color = if (isSelected) c.primary.copy(alpha = 0.5f) else Color.Transparent,
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(Corners.Chip)
                         )
                         .clickable {
                             LanguageSettings.choose(context, item.code)
@@ -1892,7 +1892,7 @@ private fun SettingsProfileCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(Corners.Card))
             .background(c.surfaceContainerHigh)
             .padding(vertical = 2.dp)
     ) {
@@ -2022,7 +2022,7 @@ private fun SettingsProfileCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .pressable(onClick = onSignIn)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2040,7 +2040,7 @@ private fun SettingsProfileCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .pressable(onClick = onRequestSignOut)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2087,7 +2087,7 @@ private fun SettingsAccountRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .background(background)
             .pressable(onClick = onSwitch)
             .padding(horizontal = 10.dp, vertical = 8.dp),

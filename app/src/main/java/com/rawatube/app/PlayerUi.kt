@@ -644,7 +644,7 @@ private fun PlayerActions(state: PlayerState) {
                 label = if (item.localUri != null) I18n.t("downloaded", "Downloaded") else I18n.t("download", "Download"),
                 active = item.localUri != null,
                 flourish = Flourish.Pop,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(Corners.Card),
                 description = "Download video",
             ) {
                 if (item.localUri != null) {
@@ -667,7 +667,7 @@ private fun PlayerActions(state: PlayerState) {
                 label = I18n.t("share", "Share"),
                 active = false,
                 flourish = Flourish.Pop,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(Corners.Card),
                 description = "Share video",
             ) {
                 val url = "https://youtu.be/${item.id}"
@@ -727,7 +727,7 @@ private fun AccountActions(state: PlayerState) {
         label = if (state.inWatchLater) I18n.t("saved", "Saved") else I18n.t("save", "Save"),
         active = state.inWatchLater,
         flourish = Flourish.Drop,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(Corners.Card),
         description = "Save to Watch later",
     ) {
         if (signedIn) state.toggleWatchLater()
@@ -883,7 +883,7 @@ fun MiniPlayer(
 ) {
     val c = MaterialTheme.colorScheme
     val item = state.current ?: return
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Corners.Chip)
 
     var miniControlsVisible by remember { mutableStateOf(true) }
     var touchedAt by remember { mutableLongStateOf(0L) }
@@ -1303,11 +1303,11 @@ fun BitChordMusicPlayer(
                         }
                         .shadow(
                             elevation = 30.dp,
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(Corners.Sheet),
                             ambientColor = dominantColor.copy(alpha = 0.55f),
                             spotColor = Color.Black.copy(alpha = 0.7f),
                         )
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(Corners.Sheet))
                         .background(c.surfaceContainerHighest)
                         .border(
                             width = 1.dp,
@@ -1318,7 +1318,7 @@ fun BitChordMusicPlayer(
                                     Color.White.copy(alpha = 0.06f),
                                 ),
                             ),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(Corners.Sheet),
                         ),
                 ) {
                     AsyncImage(
@@ -1515,7 +1515,7 @@ fun BitChordMusicPlayer(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(Corners.Chip))
                             .background(c.onSurface.copy(alpha = 0.08f))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
@@ -1600,7 +1600,7 @@ private fun MusicLyricsPanel(
                 scaleY = s
                 translationY = (1f - entrance) * 22.dp.toPx()
             }
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Corners.Sheet))
             .background(
                 if (GlassQuality.effectsSupported) c.surfaceContainerHigh.copy(alpha = 0.8f)
                 else c.surfaceContainerHigh,
@@ -1841,7 +1841,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
         Box(
             Modifier
                 .size(46.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
             Thumbnail(highResMusicThumbnail(item.thumbnail), Modifier.fillMaxSize(), radius = 10, videoId = item.id)

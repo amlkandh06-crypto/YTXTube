@@ -189,7 +189,7 @@ private fun QualityChoiceRow(option: DownloadOption, selected: Boolean, onClick:
         modifier = Modifier
             .fillMaxWidth()
             .pressable(pressedScale = 0.98f, onClick = onClick)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .background(if (selected) c.primaryContainer.copy(alpha = 0.55f) else c.surfaceContainerHigh.copy(alpha = 0.35f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

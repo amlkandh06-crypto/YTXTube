@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 
-private val ModeButtonShape = RoundedCornerShape(18.dp)
+private val ModeButtonShape = RoundedCornerShape(Corners.Card)
 
 
 @Composable
@@ -154,7 +154,7 @@ private fun SpeedPanelContent(state: PlayerState) {
         Modifier
             .padding(top = 12.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Corners.Sheet))
             .background(c.surfaceContainer)
             .padding(top = 16.dp, bottom = 6.dp),
     ) {
@@ -250,7 +250,7 @@ private fun SpeedPanelContent(state: PlayerState) {
                     .graphicsLayer { alpha = resetAlpha }
                     .height(36.dp)
                     .pressable(enabled = !atOne) { glideTo(1f) }
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(Corners.Card))
                     .background(c.surfaceContainerHighest)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,

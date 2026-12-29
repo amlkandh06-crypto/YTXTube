@@ -256,7 +256,8 @@ val LocalVideoMenu = staticCompositionLocalOf<(VideoItem) -> Unit> { {} }
 fun Thumbnail(
     url: String?,
     modifier: Modifier = Modifier,
-    radius: Int = 22,
+    // Was 22, the only radius in the tree with no sibling; a thumbnail is a card.
+    radius: Int = 16,
     videoId: String? = null,
     small: Boolean = false,
 ) {
@@ -310,7 +311,7 @@ fun AppChip(
     )
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .background(background)
             .pressable(pressedScale = 0.94f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -334,7 +335,7 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
         val fontSize = TextSize.Caption
         Row(
             modifier = modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(Corners.Badge))
                 .background(c.error)
                 .padding(horizontal = if (small) 5.dp else 6.dp, vertical = if (small) 1.5.dp else 2.5.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -354,7 +355,7 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
     val fontSize = TextSize.Caption
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(Corners.Badge))
             .background(Color.Black.copy(alpha = 0.72f))
             .padding(horizontal = if (small) 5.dp else 6.dp, vertical = if (small) 1.dp else 2.dp),
     ) {

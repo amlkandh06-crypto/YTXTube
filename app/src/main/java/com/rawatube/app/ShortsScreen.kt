@@ -782,7 +782,7 @@ fun ShortsScreen(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
                                 .padding(top = 70.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(Corners.Card))
                                 .background(Color.Black.copy(alpha = 0.65f))
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                             contentAlignment = Alignment.Center,
@@ -1305,7 +1305,7 @@ private fun ShortsDetails(
                 Spacer(Modifier.width(10.dp))
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(Color.White)
                         .pressable(onClick = onSubscribe)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -1316,8 +1316,8 @@ private fun ShortsDetails(
                 Spacer(Modifier.width(10.dp))
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(Corners.Chip))
                         .pressable(onClick = onSubscribe)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {

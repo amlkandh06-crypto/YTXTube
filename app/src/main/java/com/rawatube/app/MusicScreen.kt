@@ -532,7 +532,7 @@ private fun MusicScreenHeader(
         Box(
             modifier = Modifier
                 .size(34.dp, 26.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(
                     Brush.linearGradient(listOf(c.primary, c.tertiary)),
                 ),
@@ -634,7 +634,7 @@ fun MusicTrackOptionsSheet(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(Corners.Chip))
                         .background(c.surfaceContainerHighest),
                 ) {
                     AsyncImage(
@@ -671,7 +671,7 @@ fun MusicTrackOptionsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(Corners.Chip))
                     .clickable {
                         onPlayNext()
                         onDismiss()
@@ -697,7 +697,7 @@ fun MusicTrackOptionsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(Corners.Chip))
                     .clickable {
                         onDownloadAudio()
                         onDismiss()
@@ -729,7 +729,7 @@ fun MusicTrackOptionsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(Corners.Chip))
                     .clickable {
                         onShare()
                         onDismiss()
@@ -764,13 +764,13 @@ private fun MusicShelfCard(
     Column(
         modifier = Modifier
             .width(152.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .pressable(pressedScale = 0.96f) { onClick() },
     ) {
         Box(
             modifier = Modifier
                 .size(152.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
             AsyncImage(
@@ -825,14 +825,14 @@ private fun MusicTrackSquareCard(
     Column(
         modifier = Modifier
             .width(152.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .pressable(pressedScale = 0.96f) { onClick() }
             .prefetchOnPress(video.id),
     ) {
         Box(
             modifier = Modifier
                 .size(152.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
             AsyncImage(
@@ -925,7 +925,7 @@ private fun DedicatedMusicSearchView(
                 modifier = Modifier
                     .weight(1f)
                     .height(44.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(Corners.Card))
                     .background(
                         when {
                             isAmoled -> Color(0xFF1A1A1A)
@@ -936,7 +936,7 @@ private fun DedicatedMusicSearchView(
                     .border(
                         1.dp,
                         if (isAmoled) Color(0xFF2E2E2E) else Color.Transparent,
-                        RoundedCornerShape(22.dp),
+                        RoundedCornerShape(Corners.Card),
                     )
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
@@ -1091,7 +1091,7 @@ private fun DedicatedMusicSearchView(
                             items(trendingTags) { tag ->
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .clip(RoundedCornerShape(Corners.Card))
                                         .background(
                                             if (isAmoled) Color(0xFF1E1E1E)
                                             else if (isDark) Color(0xFF26262A)
@@ -1137,7 +1137,7 @@ private fun MusicSearchResultRow(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
             AsyncImage(
@@ -1248,7 +1248,7 @@ private fun MusicMixScreen(
                 Box(
                     modifier = Modifier
                         .size(92.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(Corners.Card))
                         .background(c.surfaceContainerHighest),
                 ) {
                     AsyncImage(
@@ -1362,7 +1362,7 @@ private fun MusicMixSongRow(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
             AsyncImage(

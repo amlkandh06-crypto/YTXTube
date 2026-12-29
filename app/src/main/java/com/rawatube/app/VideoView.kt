@@ -1196,7 +1196,7 @@ private fun QualityRow(title: String, subtitle: String?, selected: Boolean, onCl
             .fillMaxWidth()
             .pressable(pressedScale = 0.98f, onClick = onClick)
             .padding(vertical = 2.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .background(if (selected) c.primaryContainer else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1234,7 +1234,7 @@ private fun QualityRow(title: String, subtitle: String?, selected: Boolean, onCl
 fun PlayerSettingsSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     BackHandler(onBack = onDismiss)
-    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+    val shape = RoundedCornerShape(topStart = Corners.Sheet, topEnd = Corners.Sheet)
     val spec = glassSpec(
         shape = shape,
         tint = glassFill(0.62f),
@@ -1432,7 +1432,7 @@ private fun PlayerSettingItem(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.pressable(pressedScale = 0.98f, onClick = onClick) else Modifier)
             .padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Corners.Chip))
             .background(c.surfaceContainerHigh.copy(alpha = 0.5f))
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1505,7 +1505,7 @@ private const val SeekStepMs = 10_000L
 private fun CaptionOverlay(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(Corners.Badge))
             .background(Color.Black.copy(alpha = 0.72f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,

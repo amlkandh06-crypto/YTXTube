@@ -42,11 +42,11 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
 val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(Corners.Chip),
+    small = RoundedCornerShape(Corners.Chip),
+    medium = RoundedCornerShape(Corners.Card),
+    large = RoundedCornerShape(Corners.Sheet),
+    extraLarge = RoundedCornerShape(Corners.Sheet),
 )
 
 
@@ -65,6 +65,22 @@ val AppRoundedHeavy = FontFamily(
  * half-point steps). Every Text in the app takes its size from here, so a title is the same
  * size on every screen and the in-between sizes are gone.
  */
+/**
+ * One corner scale for the whole app: four radii and the circle, where the tree had fifteen
+ * values from 4 to 32. Badges, chips, cards and sheets each have one, so a card and a row and
+ * a thumbnail no longer disagree by two dp.
+ */
+object Corners {
+    /** 6dp: tiny badges and pills. */
+    val Badge = 6.dp
+    /** 12dp: chips, small cards and thumbnails. */
+    val Chip = 12.dp
+    /** 16dp: cards, rows and images. */
+    val Card = 16.dp
+    /** 28dp: sheets and dialogs. */
+    val Sheet = 28.dp
+}
+
 object TextSize {
     /** 11sp: badges, pills and the smallest captions. */
     val Caption = 11.sp

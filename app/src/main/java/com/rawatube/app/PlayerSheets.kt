@@ -127,7 +127,7 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(Corners.Card))
                 .background(c.surfaceContainerHigh.copy(alpha = 0.5f))
                 .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -223,7 +223,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(Corners.Card))
                 .background(c.surfaceContainerHigh.copy(alpha = 0.5f))
                 .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -276,7 +276,7 @@ private fun SpeedChip(
             Modifier
                 .fillMaxWidth()
                 .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(Corners.Card))
                 .background(fill),
             contentAlignment = Alignment.Center,
         ) {
@@ -315,7 +315,7 @@ private fun TrackRow(
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .pressable(pressedScale = 0.98f, onClick = onClick)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Corners.Card))
             .background(if (selected) c.primary.copy(alpha = 0.14f) else c.surfaceContainerHigh.copy(alpha = 0.45f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -390,7 +390,7 @@ private fun PlayerGlassSheet(
     val reduced = rememberReducedMotion()
     val rise = remember { Animatable(if (reduced) 0f else 26f) }
     LaunchedEffect(Unit) { if (rise.value != 0f) rise.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 550f)) }
-    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+    val shape = RoundedCornerShape(topStart = Corners.Sheet, topEnd = Corners.Sheet)
     val spec = glassSpec(
         shape = shape,
         tint = glassFill(0.62f),

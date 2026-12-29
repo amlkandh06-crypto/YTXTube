@@ -271,7 +271,7 @@ class CommentsState(private val scope: CoroutineScope) {
 @Composable
 fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false) {
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Corners.Chip)
     val first = state.comments.firstOrNull()
     Column(
         modifier = Modifier
@@ -413,7 +413,7 @@ fun CommentsPanel(
                 }
             }
         }
-        val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val shape = RoundedCornerShape(topStart = Corners.Sheet, topEnd = Corners.Sheet)
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -515,7 +515,7 @@ private fun Composer(state: CommentsState) {
         state.postError?.let { Text(it, color = c.error, fontSize = TextSize.Secondary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainerHighest)
+                Modifier.weight(1f).clip(RoundedCornerShape(Corners.Sheet)).background(c.surfaceContainerHighest)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (state.draft.isEmpty()) {

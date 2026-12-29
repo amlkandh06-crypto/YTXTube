@@ -465,7 +465,7 @@ fun TvSideRail(
                     Modifier
                 },
             )
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(Corners.Sheet))
             .background(c.surfaceContainerHigh.copy(alpha = 0.94f))
             .padding(horizontal = 6.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -488,7 +488,7 @@ fun TvSideRail(
             Column(
                 modifier = Modifier
                     .width(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(Corners.Card))
                     .background(railFill)
                     .pressable(pressedScale = 0.94f) { onSelect(t) }
                     .padding(vertical = 8.dp),

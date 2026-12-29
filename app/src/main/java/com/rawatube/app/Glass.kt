@@ -133,7 +133,7 @@ data class GlassSpec(
 
 @Composable
 fun glassSpec(
-    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(Corners.Sheet),
     tint: Color = glassFill(),
     blur: Dp = 18.dp,
     refractionHeight: Dp = 14.dp,
