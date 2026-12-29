@@ -165,12 +165,6 @@ class PlayerState(private val scope: CoroutineScope) {
     }
 
     fun skipNext() {
-        val player = controller
-        if (isMusicMode && player != null && player.hasNextMediaItem()) {
-            player.seekToNextMediaItem()
-            player.play()
-            return
-        }
         if (isMusicMode && musicQueue.isNotEmpty()) {
             openMusicQueue(musicQueue, 0, expanded)
             return
@@ -341,6 +335,12 @@ class PlayerState(private val scope: CoroutineScope) {
         private set
 
     fun open(item: VideoItem, expand: Boolean = true) {
+        if (isMusicMode) {
+            // A video opened after music must not drag the rest of the album behind it: the
+            // player's timeline is emptied so Up next and the notification start clean.
+            musicQueue = emptyList()
+            runCatching { controller?.clearMediaItems() }
+        }
         isMusicMode = false
         AudioOnly.set(false)
         runCatching { applyVideoTrack() }
@@ -361,27 +361,15 @@ class PlayerState(private val scope: CoroutineScope) {
     fun openMusicQueue(items: List<VideoItem>, index: Int, expand: Boolean = true) {
         val item = items.getOrNull(index) ?: return
         isMusicMode = true
+        // One item on the player's timeline, not the whole album. Putting the queue there made
+        // setMediaItems resolve a stream for every track before prepare ran, so a tap waited on
+        // the whole album and one unavailable track rejected the command and killed the tap.
+        // The app's own musicQueue walks the album instead (see skipNext/skipPrevious).
         musicQueue = items.drop(index + 1).filter { it.id != item.id }
-        // The player gets the whole queue as its timeline, not a single item: that is what
-        // makes the notification's and the headset's next/previous work in music mode.
-        val player = controller
-        if (player != null) {
-            val mediaItems = items.map(::mediaItemFor)
-            swapping = true
-            try {
-                player.setMediaItems(mediaItems, index, 0L)
-                player.prepare()
-                player.play()
-            } finally {
-                swapping = false
-            }
-        }
         if (expand) expanded = true
         items.forEach { known[it.id] = it }
-        if (current?.id != item.id || error != null) {
-            show(item, startPlayback = player == null)
-        }
         applyVideoTrack()
+        show(item, startPlayback = true)
     }
 
     fun playNextMusic(item: VideoItem) {
