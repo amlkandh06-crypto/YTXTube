@@ -107,7 +107,11 @@ class FeedState(
                     generation++
                     if (freshOnRefresh) it.videos.forEach { v -> shown += v.id }
                 }
-                .onFailure { error = friendly(it) }
+                .onFailure {
+                    // A cancelled load (a refresh that superseded this one) is not a failure.
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    error = friendly(it)
+                }
             loading = false
             refreshing = false
         }
@@ -126,7 +130,10 @@ class FeedState(
                     if (freshOnRefresh) added.forEach { v -> shown += v.id }
                     next = page.next
                 }
-                .onFailure { error = friendly(it) }
+                .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    error = friendly(it)
+                }
             loading = false
         }
     }

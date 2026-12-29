@@ -6,6 +6,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +40,37 @@ object SharedVideoTexture {
     var version by mutableIntStateOf(0)
         private set
 
+    private var consumers = 0
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val releaseTask = Runnable { if (consumers == 0) release() }
+
+    /**
+     * A consumer arrived. Cancels a pending release, so switching tabs does not tear the
+     * texture down between two screens that both want it.
+     */
+    fun attach() {
+        consumers++
+        main.removeCallbacks(releaseTask)
+    }
+
+    /** The last consumer left: release after a grace period, unless one comes back. */
+    fun detach() {
+        consumers = (consumers - 1).coerceAtLeast(0)
+        if (consumers == 0) {
+            main.removeCallbacks(releaseTask)
+            main.postDelayed(releaseTask, 1_000L)
+        }
+    }
+
+    /** Releases the texture and the surface. Safe to call more than once. */
+    fun release() {
+        runCatching { surface?.release() }
+        runCatching { texture?.release() }
+        surface = null
+        texture = null
+        version++
+    }
+
     fun adopt(view: TextureView, fresh: SurfaceTexture) {
         val kept = texture
         if (kept == null) {
@@ -59,6 +91,10 @@ object SharedVideoTexture {
 
 @Composable
 fun VideoSurface(player: Player?, modifier: Modifier = Modifier) {
+    DisposableEffect(Unit) {
+        SharedVideoTexture.attach()
+        onDispose { SharedVideoTexture.detach() }
+    }
     AndroidView(
         modifier = modifier,
         factory = { context ->

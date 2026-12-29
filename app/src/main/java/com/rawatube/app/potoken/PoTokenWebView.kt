@@ -13,6 +13,7 @@ import com.rawatube.app.Net
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -40,6 +41,13 @@ private constructor(
     onInitializationErrorCloseAndCancel(t)
   }
   private lateinit var expirationInstant: Instant
+
+  // The JS side can call onMinterCreated twice (a duplicate .then() plus a retry), and an
+  // error can arrive after a success. Resuming a continuation more than once throws out of
+  // the @JavascriptInterface callback and takes the process down, so every completion of the
+  // initializer continuation goes through this one-shot guard.
+  private val initCompleted = AtomicBoolean(false)
+  private val closed = AtomicBoolean(false)
 
 
   init {
@@ -195,7 +203,18 @@ private constructor(
   @JavascriptInterface
   fun onMinterCreated() {
     Log.d(TAG, "poToken minter created successfully, initialization complete")
-    continuation.resume(this)
+    completeInit(Result.success(this))
+  }
+
+  private fun completeInit(result: Result<PoTokenWebView>) {
+    if (!initCompleted.compareAndSet(false, true)) {
+      Log.w(TAG, "Ignoring a duplicate PoTokenWebView initialization result")
+      return
+    }
+    result.fold(
+      onSuccess = { continuation.resume(it) },
+      onFailure = { continuation.resumeWithException(it) },
+    )
   }
 
 
@@ -298,23 +317,34 @@ private constructor(
           .url(url)
       val response =
         withContext(Dispatchers.IO) { httpClient.newCall(requestBuilder.build()).execute() }
-      val httpCode = response.code
-      if (httpCode != 200) {
-        onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
-      } else {
-        val body = withContext(Dispatchers.IO) { response.body!!.string() }
-        handleResponseBody(body)
+      // Every path closes the response: a leaked one keeps its connection checked out of the
+      // pool, and body!! threw an NPE on an empty 200.
+      response.use { resp ->
+        val httpCode = resp.code
+        if (httpCode != 200) {
+          onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
+        } else {
+          val body = withContext(Dispatchers.IO) { resp.body?.string() }
+          if (body == null) {
+            onInitializationErrorCloseAndCancel(
+              PoTokenException("Empty response body from $url")
+            )
+          } else {
+            handleResponseBody(body)
+          }
+        }
       }
     }
   }
 
   private fun onInitializationErrorCloseAndCancel(error: Throwable) {
     close()
-    continuation.resumeWithException(error)
+    completeInit(Result.failure(error))
   }
 
   @MainThread
   fun close() {
+    if (!closed.compareAndSet(false, true)) return
     scope.cancel()
 
     webView.clearHistory()

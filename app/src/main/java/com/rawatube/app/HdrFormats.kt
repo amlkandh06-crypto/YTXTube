@@ -45,8 +45,10 @@ object HdrFormats {
 
     // If the iOS client is blocked or unreachable, stop paying its timeout on every
     // video start. Three failures in a row disable HDR lookups for a few minutes.
-    @Volatile
-    private var failures = 0
+    // Prefetches run on two pool threads and install() can run on the UI thread, so the
+    // counter has to be atomic: a plain @Volatile int loses increments and the breaker
+    // then never trips.
+    private val failures = java.util.concurrent.atomic.AtomicInteger(0)
 
     @Volatile
     private var disabledUntil = 0L
@@ -57,10 +59,14 @@ object HdrFormats {
     private fun available(): Boolean = System.currentTimeMillis() >= disabledUntil
 
     private fun noteFailure() {
-        if (++failures >= 3) {
+        if (failures.incrementAndGet() >= 3) {
             disabledUntil = System.currentTimeMillis() + 5 * 60 * 1000L
-            failures = 0
+            failures.set(0)
         }
+    }
+
+    private fun noteSuccess() {
+        failures.set(0)
     }
 
     private val streamConstructor: java.lang.reflect.Constructor<*>? = runCatching {
@@ -79,7 +85,7 @@ object HdrFormats {
         val task = FutureTask {
             try {
                 val streams = fetch(id)
-                if (streams.isNotEmpty()) failures = 0
+                if (streams.isNotEmpty()) noteSuccess()
                 cache[id] = Entry(streams, System.currentTimeMillis())
                 streams
             } catch (t: Throwable) {
@@ -104,6 +110,13 @@ object HdrFormats {
      */
     fun install(id: String, info: StreamInfo) {
         if (id.isBlank() || info.streamType != StreamType.VIDEO_STREAM) return
+        // StreamCache hands the same StreamInfo to every caller, so install() runs against a
+        // shared instance: the merged list is built complete and published in one assignment
+        // (never mutated after it is set), and the check-and-merge is serialised on the info.
+        synchronized(info) { installLocked(id, info) }
+    }
+
+    private fun installLocked(id: String, info: StreamInfo) {
         val existing = info.videoOnlyStreams
         if (existing.any { isHdr(it) }) return
         val tallest = existing.maxOfOrNull { it.height } ?: 0
@@ -127,7 +140,7 @@ object HdrFormats {
         if (streams.isNullOrEmpty()) return
 
         val known = existing.mapTo(HashSet()) { it.itag }
-        val merged = ArrayList(existing)
+        val merged = ArrayList<VideoStream>(existing.size + streams.size)
         streams.forEach { stream -> if (known.add(stream.itag)) merged.add(stream) }
         if (merged.size == existing.size) return
         info.setVideoOnlyStreams(merged)

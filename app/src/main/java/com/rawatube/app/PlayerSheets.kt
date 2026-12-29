@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +69,10 @@ private val YouTubeSpeeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2
 fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var value by remember { mutableFloatStateOf(PlaybackSpeed.snap(state.speed).coerceIn(0.25f, 2.5f)) }
-    LaunchedEffect(state.speed) { value = PlaybackSpeed.snap(state.speed).coerceIn(0.25f, 2.5f) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(state.speed) {
+        if (!dragging) value = PlaybackSpeed.snap(state.speed).coerceIn(0.25f, 2.5f)
+    }
 
     fun apply(next: Float) {
         value = PlaybackSpeed.snap(next.coerceIn(0.25f, 2.5f))
@@ -95,8 +99,14 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
             SpeedStepButton(Icons.Rounded.Remove, "Slower") { apply(value - 0.25f) }
             Slider(
                 value = value,
-                onValueChange = { value = PlaybackSpeed.snap(it.coerceIn(0.25f, 2.5f)) },
-                onValueChangeFinished = { state.commitSpeed(value) },
+                onValueChange = {
+                    dragging = true
+                    value = PlaybackSpeed.snap(it.coerceIn(0.25f, 2.5f))
+                },
+                onValueChangeFinished = {
+                    dragging = false
+                    state.commitSpeed(value)
+                },
                 valueRange = 0.25f..2.5f,
                 colors = SliderDefaults.colors(
                     thumbColor = c.onSurface,

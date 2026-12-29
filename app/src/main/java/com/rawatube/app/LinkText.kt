@@ -38,16 +38,21 @@ fun LinkifiedText(
 ) {
     val context = LocalContext.current
     val linkColor = MaterialTheme.colorScheme.primary
-    val annotated = remember(text, onSeek != null, onOpenVideo != null) {
+    // linkColor and the context belong in the keys: without them a theme change kept the old
+    // link colour, and a recomposition under a different context kept the old one.
+    val annotated = remember(text, onSeek != null, onOpenVideo != null, linkColor, context) {
         buildLinkified(
             text = text,
             linkColor = linkColor,
             onOpenUrl = { url ->
                 runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    // NEW_TASK is only needed (and only correct) when the caller is not an
+                    // Activity: from an Activity it puts the browser in a separate task.
+                    if (context !is android.app.Activity) {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
                 }
             },
             onSeek = onSeek,

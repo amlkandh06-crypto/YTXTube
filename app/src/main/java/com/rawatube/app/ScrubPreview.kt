@@ -36,7 +36,14 @@ object ScrubStoryboards {
     private const val MAX_SPRITE_BYTES = 16 * 1024 * 1024
     private const val MAX_FRAMESETS = 20
 
-    private val framesets = ConcurrentHashMap<String, Frameset>()
+    // Access-ordered LRU: a ConcurrentHashMap's firstOrNull could evict the frameset the
+    // user is scrubbing right now, because it has no notion of which entry was just used.
+    private val framesets = java.util.Collections.synchronizedMap(
+        object : java.util.LinkedHashMap<String, Frameset>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Frameset>) =
+                size > MAX_FRAMESETS
+        },
+    )
 
     /**
      * Sized in bytes, not entries: a sheet can be 2 MB or 23 MB depending on the tier
@@ -98,9 +105,7 @@ object ScrubStoryboards {
         val byArea = sets.sortedBy { it.frameWidth * it.frameHeight }
 
         val pick = byArea.getOrNull(1) ?: byArea.firstOrNull() ?: return null
-        // Evict one entry, not the whole map: clearing it throws away the video the user
-        // just left and the one they are on.
-        if (framesets.size >= MAX_FRAMESETS) framesets.keys.firstOrNull()?.let { framesets.remove(it) }
+        // The map evicts its own least recently used entry (see removeEldestEntry).
         framesets[videoId] = pick
         Log.i(
             TAG,

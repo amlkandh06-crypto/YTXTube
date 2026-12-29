@@ -76,9 +76,13 @@ object LanguageSettings {
      * Languages the app can actually render. Offering 38 in the picker while only 17
      * have a dictionary meant choosing Thai or Polish left most of the UI in English;
      * the list now only shows what is really translated, plus "auto".
+     *
+     * Having a table is not enough: several tables (ko, it, tr, id, vi) were produced by
+     * copying the English value for most keys, so the picker offered a language that left the
+     * UI in English. A language is listed only when its table is really translated.
      */
     val TRANSLATED_LANGUAGES: List<LanguageItem> by lazy {
-        ALL_LANGUAGES.filter { item -> item.code == "auto" || I18n.hasDictionary(item.code) }
+        ALL_LANGUAGES.filter { item -> item.code == "auto" || I18n.isTranslated(item.code) }
     }
 
     fun init(context: Context) {
@@ -195,17 +199,30 @@ object LanguageSettings {
             NewPipe.setPreferredLocalization(loc)
             NewPipe.setPreferredContentCountry(cc)
 
-            // Modify YoutubeService.SUPPORTED_LANGUAGES via reflection so it doesn't reject preferred locale
+            // Modify YoutubeService.SUPPORTED_LANGUAGES via reflection so it doesn't reject
+            // preferred locale. A hardened ART build can refuse reflection, and the field can
+            // change shape with an extractor update, so every step is checked before it is used
+            // instead of trusting the field to be a mutable list of Localization.
             runCatching {
                 val field = ServiceList.YouTube.javaClass.getDeclaredField("SUPPORTED_LANGUAGES")
+                if (!java.lang.reflect.Modifier.isStatic(field.modifiers)) return@runCatching
+                if (!field.type.isAssignableFrom(ArrayList::class.java)) return@runCatching
                 field.isAccessible = true
-                val list = field.get(null)
+                val list = field.get(null) ?: return@runCatching
+                val element = (list as? List<*>)?.firstOrNull()
+                if (element != null && element !is Localization) return@runCatching
                 if (list is MutableList<*>) {
                     @Suppress("UNCHECKED_CAST")
                     val mList = list as MutableList<Localization>
-                    if (!mList.contains(loc)) mList.add(loc)
+                    val already = mList.any { it.languageCode == loc.languageCode && it.countryCode == loc.countryCode }
+                    if (!already) runCatching { mList.add(loc) }
                 } else {
-                    field.set(null, listOf(loc, Localization.DEFAULT))
+                    // The field holds an immutable list, which is the case for the extractor's
+                    // own List.of(...): publish a replacement that contains our locale.
+                    val replacement = listOf(loc, Localization.DEFAULT)
+                    if (field.type.isAssignableFrom(replacement.javaClass)) {
+                        runCatching { field.set(null, replacement) }
+                    }
                 }
             }
         }
@@ -216,8 +233,34 @@ object I18n {
     /** Whether [key] has an entry in [lang]; used by the coverage test. */
     fun has(key: String, lang: String): Boolean = TRANSLATIONS[lang]?.containsKey(key) == true
 
-    /** Whether a dictionary exists for this language code, so the picker can stay honest. */
-    fun hasDictionary(code: String): Boolean = TRANSLATIONS.containsKey(code.substringBefore('-'))
+    /** Whether a dictionary exists for this language code. */
+    fun hasDictionary(code: String): Boolean = dictionaryFor(code) != null
+
+    /**
+     * The tables that exist, by exact tag. zh-CN is the Simplified table; there is no
+     * Traditional table, so zh-TW must not be served the Simplified one under a
+     * "Chinese (Traditional)" label.
+     */
+    private val LANGUAGE_ALIASES = mapOf("zh-CN" to "zh")
+
+    private fun dictionaryFor(code: String): Map<String, String>? =
+        TRANSLATIONS[code] ?: LANGUAGE_ALIASES[code]?.let { TRANSLATIONS[it] }
+
+    /**
+     * Whether the picker should offer this language: at least [MIN_TRANSLATED_SHARE] of its
+     * entries must actually differ from English. A copied English value is not a translation,
+     * and ko/it/tr/id/vi are mostly copies.
+     */
+    fun isTranslated(code: String): Boolean {
+        val dict = dictionaryFor(code) ?: return false
+        val english = TRANSLATIONS["en"] ?: return false
+        if (dict === english) return true
+        if (dict.isEmpty()) return false
+        val translated = dict.count { (key, value) -> english[key] != value }
+        return translated.toDouble() / dict.size >= MIN_TRANSLATED_SHARE
+    }
+
+    private const val MIN_TRANSLATED_SHARE = 0.9
 
     fun t(key: String, fallback: String): String {
         val dummy = LanguageSettings.version

@@ -1682,6 +1682,8 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
                     scope.launch {
                         withContext(Dispatchers.IO) {
                             StreamCache.invalidateAll()
+                            // Stop the writers before deleting what they are writing.
+                            Downloads.pauseAll()
                             Downloads.deleteAllDownloadsAndWork()
                             runCatching {
                                 // Clear the contents, not the cache directories themselves:

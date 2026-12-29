@@ -1164,12 +1164,11 @@ class PlayerState(private val scope: CoroutineScope) {
                     return
                 }
                 if (p.repeatMode == Player.REPEAT_MODE_ONE) return
-                if (p.currentMediaItemIndex + 1 < p.mediaItemCount) {
-                    p.seekTo(p.currentMediaItemIndex + 1, 0L)
-                    p.play()
-                } else if (autoPlayEnabled) {
-                    autoPlayNext()
-                }
+                // Media3 advances the timeline itself, so ENDED means the last item finished.
+                // Seeking and playing here as well could advance twice, and it could start
+                // playing again after a stop the user made by hand.
+                if (p.currentMediaItemIndex + 1 < p.mediaItemCount) return
+                if (p.playWhenReady && autoPlayEnabled) autoPlayNext()
             }
         }
 

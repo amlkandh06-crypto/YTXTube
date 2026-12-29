@@ -60,18 +60,7 @@ class PoTokenGenerator {
       }
     } catch (e: TimeoutCancellationException) {
       Log.w(TAG, "poToken generation timed out after ${POTOKEN_TIMEOUT_MS}ms; proceeding without PoToken")
-      runBlocking {
-        webPoTokenGenLock.withLock {
-          try {
-            withContext(Dispatchers.Main) { webPoTokenGenerator?.close() }
-          } catch (closeEx: Exception) {
-            Log.e(TAG, "Exception closing PoTokenWebView during timeout cleanup", closeEx)
-          }
-          webPoTokenGenerator = null
-          webPoTokenStreamingPot = null
-          webPoTokenSessionId = null
-        }
-      }
+      teardownAsync()
       null
     } catch (e: Exception) {
       Log.e(TAG, "poToken generation exception: ${e.javaClass.simpleName}: ${e.message}", e)
@@ -82,6 +71,33 @@ class PoTokenGenerator {
           null
         }
         else -> throw e
+      }
+    }
+  }
+
+  /**
+   * Closes and forgets the WebView without blocking the caller.
+   *
+   * The timeout path used to run a second runBlocking that hopped to Dispatchers.Main to
+   * close the WebView: called from the main thread that deadlocks (the block waits for a
+   * looper that is waiting for the block), and from any other thread it blocked the caller
+   * for up to another full timeout. The teardown is fire-and-forget now, and it only
+   * discards the instance it actually closed so a generator created in the meantime survives.
+   */
+  private fun teardownAsync() {
+    GlobalScope.launch(Dispatchers.Main) {
+      webPoTokenGenLock.withLock {
+        val doomed = webPoTokenGenerator ?: return@withLock
+        try {
+          doomed.close()
+        } catch (closeEx: Exception) {
+          Log.e(TAG, "Exception closing PoTokenWebView during timeout cleanup", closeEx)
+        }
+        if (webPoTokenGenerator === doomed) {
+          webPoTokenGenerator = null
+          webPoTokenStreamingPot = null
+          webPoTokenSessionId = null
+        }
       }
     }
   }

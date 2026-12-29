@@ -63,6 +63,9 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var sponsorSkipper: SponsorSkipper? = null
     private val resolver = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(2))
+    // Recovery must not queue behind stream resolution: a slow or failing queue filled the
+    // shared pool and a stalled stream then had no thread left to recover on.
+    private val recovery = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -146,7 +149,7 @@ class PlaybackService : MediaLibraryService() {
                 .build()
         }
 
-        player.addListener(StreamRecoverer(player, sources, resolver))
+        player.addListener(StreamRecoverer(player, sources, recovery))
         resumeSaver = ResumeSaver(player).also(player::addListener)
         watchTime = WatchTimeReporter(player).also(player::addListener)
         session = MediaLibrarySession.Builder(this, player, SessionCallback())
@@ -188,6 +191,7 @@ class PlaybackService : MediaLibraryService() {
         resumeSaver = null
         session = null
         resolver.shutdown()
+        recovery.shutdown()
         super.onDestroy()
     }
 

@@ -691,22 +691,28 @@ fun EmptyState(
 }
 
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
+fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
     val c = MaterialTheme.colorScheme
+    val ink = if (enabled) c.onPrimary else c.onSurfaceVariant
     Row(
         modifier = Modifier
-            .pressable(onClick = onClick)
+            .pressable(enabled = enabled, onClick = onClick)
             .height(44.dp)
             .clip(CircleShape)
-            .background(c.primary)
+            .background(if (enabled) c.primary else c.surfaceContainerHigh)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = c.onPrimary, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
+        Text(text, color = ink, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
     }
 }
 

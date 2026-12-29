@@ -28,9 +28,19 @@ object WatchHistory {
     var videos by mutableStateOf<List<VideoItem>>(emptyList())
         private set
 
+    // record() is called from playback on every video open, clear() from Settings, and both
+    // read-modify-write the list, so the state is guarded: without it two quick plays lost an
+    // entry and a clear during a play resurrected the list.
+    private val lock = Any()
+
+    @Volatile
     private var loaded = false
 
     fun load() {
+        synchronized(lock) { loadLocked() }
+    }
+
+    private fun loadLocked() {
         if (loaded) return
         loaded = true
         val raw = prefs.getString(KEY, null) ?: return
@@ -61,22 +71,26 @@ object WatchHistory {
 
     fun record(video: VideoItem) {
         if (video.id.isBlank() || video.id.length != 11) return
-        load()
-        val fresh = video.copy(localUri = null)
-        videos = (listOf(fresh) + videos.filter { it.id != fresh.id }).take(MAX)
-        persist()
+        synchronized(lock) {
+            loadLocked()
+            val fresh = video.copy(localUri = null)
+            videos = (listOf(fresh) + videos.filter { it.id != fresh.id }).take(MAX)
+            persistLocked()
+        }
     }
 
     /** Shorts get their own Library history row, split from video history. */
     fun recordShort(video: VideoItem) = record(video.copy(isShort = true))
 
     fun clear() {
-        load()
-        videos = emptyList()
-        prefs.edit().remove(KEY).apply()
+        synchronized(lock) {
+            loadLocked()
+            videos = emptyList()
+            prefs.edit().remove(KEY).apply()
+        }
     }
 
-    private fun persist() {
+    private fun persistLocked() {
         runCatching {
             val array = JSONArray()
             videos.forEach { item ->

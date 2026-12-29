@@ -115,7 +115,11 @@ val RoundedHeavy: FontFamily
 
 private fun hexToHsl(hex: String): Triple<Float, Float, Float> {
     var h2 = hex.removePrefix("#")
+    // A malformed seed used to throw here (substring/toInt on a short or non-hex string),
+    // which took the whole theme down with it.
+    if (!h2.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) h2 = SEED_YOUTUBE.removePrefix("#")
     if (h2.length == 3) h2 = h2.map { "$it$it" }.joinToString("")
+    if (h2.length != 6) h2 = SEED_YOUTUBE.removePrefix("#")
     val r = h2.substring(0, 2).toInt(16) / 255f
     val g = h2.substring(2, 4).toInt(16) / 255f
     val b = h2.substring(4, 6).toInt(16) / 255f
@@ -638,26 +642,30 @@ private fun SystemBars(dark: Boolean, windowBg: Color) {
         view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
         onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
     }
-    SideEffect {
-        val window = activity?.window ?: (view.context as? Activity)?.window ?: return@SideEffect
-        val controller = WindowCompat.getInsetsController(window, view)
-        // isAppearanceLightStatusBars = true means DARK icons on LIGHT background
-        // isAppearanceLightStatusBars = false means LIGHT/WHITE icons on DARK/AMOLED background
-        controller.isAppearanceLightStatusBars = !dark
-        controller.isAppearanceLightNavigationBars = !dark
-        if (activity != null) {
-            val barStyle = if (dark) {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            }
-            runCatching {
-                activity.enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
-                // Re-enforce in case enableEdgeToEdge reset controller flags
-                controller.isAppearanceLightStatusBars = !dark
-                controller.isAppearanceLightNavigationBars = !dark
+    // This used to be a SideEffect, so edge-to-edge was re-applied on every recomposition.
+    // It only needs to run when the light or dark choice changes.
+    DisposableEffect(dark) {
+        val window = activity?.window ?: (view.context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            // isAppearanceLightStatusBars = true means DARK icons on LIGHT background
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+            if (activity != null) {
+                val barStyle = if (dark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                runCatching {
+                    activity.enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                    // Re-enforce in case enableEdgeToEdge reset controller flags
+                    controller.isAppearanceLightStatusBars = !dark
+                    controller.isAppearanceLightNavigationBars = !dark
+                }
             }
         }
+        onDispose { }
     }
     DisposableEffect(windowBg) {
         (view.context as? Activity)?.window?.setBackgroundDrawable(ColorDrawable(windowBg.toArgb()))

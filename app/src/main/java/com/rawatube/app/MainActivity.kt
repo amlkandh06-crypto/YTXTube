@@ -219,11 +219,20 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Called while a video is on screen: high refresh rate and HDR only then. */
+    private var displayPlaying: Boolean? = null
+    private var displayHdr: Boolean? = null
+
     internal fun applyPlaybackDisplayMode(playing: Boolean, hdr: Boolean) {
+        // This is called from a state observer that fires on every playback change. Setting
+        // window attributes reconfigures the display, so only do it when the value changed.
+        val wantHdr = playing && hdr
+        if (displayPlaying == playing && displayHdr == wantHdr) return
+        displayPlaying = playing
+        displayHdr = wantHdr
         lastPlaying = playing
         lastHdr = hdr
         setHighestRefreshRate(playing)
-        setHdrOutput(playing && hdr)
+        setHdrOutput(wantHdr)
     }
 
     override fun onPause() {

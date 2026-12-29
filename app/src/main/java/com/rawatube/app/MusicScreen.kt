@@ -225,6 +225,7 @@ fun MusicScreen(
     // A plain holder, not Compose state: cancelling a job must not recompose the screen.
     // Both this holder and the mix state are only touched from the main thread (the load
     // callback and the composition both run there), so the swap is serialised.
+    val suggestionsJob = remember { java.util.concurrent.atomic.AtomicReference<kotlinx.coroutines.Job?>(null) }
     val mixJob = remember { java.util.concurrent.atomic.AtomicReference<kotlinx.coroutines.Job?>(null) }
     DisposableEffect(Unit) { onDispose { mixJob.getAndSet(null)?.cancel() } }
     val loadMix: (MusicShelfItem) -> Unit = { item ->
@@ -247,7 +248,10 @@ fun MusicScreen(
         mixJob.set(job)
     }
 
-    BackHandler(enabled = mix != null) { mix = null }
+    BackHandler(enabled = mix != null) {
+        mix = null
+        mixJob.getAndSet(null)?.cancel()
+    }
 
     BackHandler(enabled = isSearching) {
         if (searchQuery.isNotEmpty()) {
@@ -306,11 +310,15 @@ fun MusicScreen(
                         searchSuggestions = emptyList()
                         searchResults = emptyList()
                     } else {
-                        scope.launch {
+                        // One request per keystroke, and every earlier one still landed, so
+                        // the list could show suggestions for a prefix the user had left.
+                        suggestionsJob.getAndSet(null)?.cancel()
+                        suggestionsJob.set(scope.launch {
+                            kotlinx.coroutines.delay(220)
                             runCatching {
                                 searchSuggestions = YouTube.searchSuggestions("$q music").take(6)
                             }
-                        }
+                        })
                     }
                 },
                 onSearchSubmit = { q ->

@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,6 +25,13 @@ object LocalSubscriptions {
     private const val MAX_CHANNELS = 500
     private const val FEED_CHANNELS = 25
     private const val FEED_PER_CHANNEL = 4
+
+    /**
+     * The feed fans out one request per channel. Twenty-five at once flooded the extractor and
+     * YouTube and made the slowest channel set the pace for the whole feed; six lanes keep the
+     * feed responsive without the burst.
+     */
+    private val feedLanes = Semaphore(6)
 
     private val prefs by lazy {
         RawaTubeApplication.appContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -122,13 +131,15 @@ object LocalSubscriptions {
         val perChannel: List<List<VideoItem>> = coroutineScope {
             mine.map { ref ->
                 async {
-                    runCatching {
-                        val details = ChannelDetails(
-                            url = ref.url, id = ref.id, name = ref.name, avatar = ref.avatar,
-                            banner = null, subscribers = -1, description = "", videosTab = null,
-                        )
-                        YouTube.channelVideos(details, null).videos.take(FEED_PER_CHANNEL)
-                    }.getOrDefault(emptyList())
+                    feedLanes.withPermit {
+                        runCatching {
+                            val details = ChannelDetails(
+                                url = ref.url, id = ref.id, name = ref.name, avatar = ref.avatar,
+                                banner = null, subscribers = -1, description = "", videosTab = null,
+                            )
+                            YouTube.channelVideos(details, null).videos.take(FEED_PER_CHANNEL)
+                        }.getOrDefault(emptyList())
+                    }
                 }
             }.awaitAll()
         }

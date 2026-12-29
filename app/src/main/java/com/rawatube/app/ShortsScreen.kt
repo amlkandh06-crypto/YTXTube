@@ -367,7 +367,11 @@ fun ShortsScreen(
     val inPip = pip?.active == true
 
     DisposableEffect(exo) {
-        (context as? MainActivity)?.shortsPlayerHolder = exo
+        // Two Shorts screens can exist at once (the tab and a Short opened from a card). The
+        // second used to overwrite the holder and leave the first playing.
+        val host = context as? MainActivity
+        host?.shortsPlayerHolder?.takeIf { it !== exo }?.pause()
+        host?.shortsPlayerHolder = exo
         onDispose {
             if ((context as? MainActivity)?.shortsPlayerHolder == exo) {
                 (context as? MainActivity)?.shortsPlayerHolder = null
@@ -390,17 +394,6 @@ fun ShortsScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    var resumeAfterOverlay by remember { mutableStateOf(false) }
-    LaunchedEffect(active) {
-        if (!active) {
-            resumeAfterOverlay = exo.playWhenReady
-            exo.pause()
-        } else if (resumeAfterOverlay) {
-            resumeAfterOverlay = false
-            exo.playWhenReady = true
         }
     }
 
@@ -429,6 +422,22 @@ fun ShortsScreen(
     LaunchedEffect(commentsOpen) { onCommentsOpenChange(commentsOpen) }
     var downloadOpen by remember { mutableStateOf(false) }
     var overlayWasPlaying by remember { mutableStateOf(false) }
+    // One flag decides whether a pause may be undone: overlayWasPlaying. The comments panel,
+    // the download sheet and the screen becoming inactive all go through it, so a Short cannot
+    // resume under an open overlay or stay paused after it closes.
+    LaunchedEffect(active, commentsOpen, downloadOpen) {
+        val overlayOpen = commentsOpen || downloadOpen
+        if (!active || overlayOpen) {
+            if (exo.playWhenReady) {
+                overlayWasPlaying = true
+                exo.pause()
+            }
+        } else if (overlayWasPlaying) {
+            overlayWasPlaying = false
+            exo.playWhenReady = true
+        }
+    }
+
     var scrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableLongStateOf(0L) }
 

@@ -49,6 +49,7 @@ android {
             // Never fall back to the debug key: an unsigned release must fail loudly
             // instead of shipping something the updater can never replace.
             signingConfig = signingConfigs.findByName("release")?.takeIf { it.storeFile != null }
+
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -161,4 +162,20 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+// A release build with no keystore used to succeed and quietly emit an unsigned APK, which
+// then refuses to install over the signed build users already have. Fail the build instead,
+// and only when a release build actually runs so debug builds stay keystore-free.
+val releaseSigningConfig = android.signingConfigs.getByName("release")
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (releaseSigningConfig.storeFile == null) {
+            throw GradleException(
+                "No release keystore: set KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS and " +
+                    "KEY_PASSWORD (or put the key at app/release.keystore). Refusing to build " +
+                    "an unsigned release APK that cannot install over the signed build.",
+            )
+        }
+    }
 }

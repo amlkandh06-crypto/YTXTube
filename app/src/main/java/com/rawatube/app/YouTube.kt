@@ -535,14 +535,42 @@ object StreamCache {
 
     /**
      * Shorts and the next-up queue can resolve several videos at once; a single prefetch thread
-     * used to make the tapped video wait behind an unrelated prefetch. Four lanes keep the
+     * used to make the tapped video wait behind an unrelated prefetch. Six lanes keep the
      * critical one moving without hammering YouTube.
      */
     private val prefetcher = Executors.newFixedThreadPool(6)
 
+    /**
+     * Prefetches are speculative, so they are also expendable. The executor's queue is
+     * unbounded, and a feed could enqueue hundreds of extractions that then all ran; the
+     * semaphore caps how many speculative loads may be outstanding at once, and the set makes
+     * the "already queued" check atomic instead of a containsKey-then-execute race that queued
+     * the same video twice.
+     */
+    private val prefetchSlots = java.util.concurrent.Semaphore(8)
+    private val prefetchQueued = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     fun prefetch(id: String) {
-        if (get(id) != null || inflight.containsKey(id)) return
-        prefetcher.execute { runCatching { getOrLoad(id) } }
+        if (id.isBlank() || get(id) != null || inflight.containsKey(id)) return
+        if (!prefetchQueued.add(id)) return
+        if (!prefetchSlots.tryAcquire()) {
+            prefetchQueued.remove(id)
+            return
+        }
+        try {
+            prefetcher.execute {
+                try {
+                    runCatching { getOrLoad(id) }
+                } finally {
+                    prefetchQueued.remove(id)
+                    prefetchSlots.release()
+                }
+            }
+        } catch (t: Throwable) {
+            // A rejected task never runs, so its finally never releases the slot.
+            prefetchQueued.remove(id)
+            prefetchSlots.release()
+        }
     }
 
     fun prefetchAll(ids: Iterable<String>) {

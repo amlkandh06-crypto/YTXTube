@@ -1,6 +1,7 @@
 package com.rawatube.app
 
 import android.util.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,15 +32,22 @@ object CommentPosting {
 
     private val cache = HashMap<String, VideoParams>()
     private val lock = Mutex()
+
+    /**
+     * First-page loads in flight, one per video. The mutex used to be held across the network
+     * calls, so a reply or a like on any video waited for every page fetch happening anywhere
+     * in the app. Network work now runs outside the lock; this gate only makes concurrent
+     * callers for the same video wait for the one load instead of racing it.
+     */
+    private val firstPages = HashMap<String, CompletableDeferred<Unit>>()
     private const val MAX_PAGES = 8
 
     fun forget(videoId: String) { cache.remove(videoId) }
 
     suspend fun comment(videoId: String, text: String) = withContext(Dispatchers.IO) {
         Account.refreshConfigIfStale()
-        val params = lock.withLock {
-            val vp = cache.getOrPut(videoId) { VideoParams() }
-            if (!vp.started) loadFirstPage(videoId, vp)
+        val params = withVideoParams(videoId) { vp ->
+            ensureFirstPage(videoId, vp)
             vp.createComment
         } ?: throw IOException(I18n.t("ui_comments_off", "Comments are turned off or can't be posted on this video."))
         checkPosted(
@@ -48,15 +56,9 @@ object CommentPosting {
     }
 
     suspend fun reply(videoId: String, threadId: String, text: String) = withContext(Dispatchers.IO) {
-        val params = lock.withLock {
-            val vp = cache.getOrPut(videoId) { VideoParams() }
-            if (!vp.started) loadFirstPage(videoId, vp)
-            var pages = 1
-            while (vp.reply[threadId] == null && vp.next != null && pages < MAX_PAGES) {
-                loadPage(vp, vp.next!!)
-                pages++
-            }
-            vp.reply[threadId]
+        val params = withVideoParams(videoId) { vp ->
+            ensureFirstPage(videoId, vp)
+            findReplyParams(vp, threadId)
         } ?: throw IOException(I18n.t("ui_reply_missing", "Couldn't find that comment to reply to. Try again."))
         checkPosted(
             InnerTube.post("comment/create_comment_reply", JSONObject().put("commentText", text).put("createReplyParams", params)),
@@ -65,23 +67,60 @@ object CommentPosting {
 
 
     suspend fun setLiked(videoId: String, commentId: String, liked: Boolean) = withContext(Dispatchers.IO) {
-        val action = lock.withLock {
-            val vp = cache.getOrPut(videoId) { VideoParams() }
-            if (!vp.started) loadFirstPage(videoId, vp)
+        val action = withVideoParams(videoId) { vp ->
+            ensureFirstPage(videoId, vp)
             var pages = 1
-            while (vp.like[commentId] == null && vp.next != null && pages < MAX_PAGES) {
-                loadPage(vp, vp.next!!)
+            while (true) {
+                val cached = lock.withLock { vp.like[commentId] }
+                if (cached != null || pages >= MAX_PAGES) break
+                val token = lock.withLock { vp.next } ?: break
+                val parsed = fetchPage(token)
+                lock.withLock { applyPage(vp, parsed) }
                 pages++
             }
-            val (likeAction, unlikeAction) = vp.like[commentId] ?: (null to null)
+            val (likeAction, unlikeAction) = lock.withLock { vp.like[commentId] } ?: (null to null)
             if (liked) likeAction else unlikeAction
         } ?: throw IOException(I18n.t("ui_like_missing", "Couldn't find that comment to like. Try again."))
         InnerTube.post("comment/perform_comment_action", JSONObject().put("actions", JSONArray().put(action)))
         Unit
     }
 
-    private fun loadFirstPage(videoId: String, vp: VideoParams) {
-        vp.started = true
+    /** Runs [block] on the cached params for [videoId]; the lock is held only around state. */
+    private suspend fun <T> withVideoParams(videoId: String, block: suspend (VideoParams) -> T): T =
+        block(lock.withLock { cache.getOrPut(videoId) { VideoParams() } })
+
+    private suspend fun ensureFirstPage(videoId: String, vp: VideoParams) {
+        val pending = lock.withLock {
+            if (vp.started) {
+                firstPages[videoId]?.let { it to false }
+            } else {
+                vp.started = true
+                CompletableDeferred<Unit>().also { firstPages[videoId] = it } to true
+            }
+        } ?: return
+        val (gate, owner) = pending
+        if (!owner) {
+            // Another caller is already fetching this page; wait for its result instead of
+            // firing a second identical request.
+            gate.await()
+            return
+        }
+        try {
+            val token = fetchFirstPage(videoId)
+            if (token != null) {
+                val parsed = fetchPage(token)
+                lock.withLock { applyPage(vp, parsed) }
+            }
+            gate.complete(Unit)
+        } catch (t: Throwable) {
+            gate.completeExceptionally(t)
+            throw t
+        } finally {
+            lock.withLock { if (firstPages[videoId] === gate) firstPages.remove(videoId) }
+        }
+    }
+
+    private fun fetchFirstPage(videoId: String): String? {
         val next = InnerTube.post("next", JSONObject().put("videoId", videoId))
         var token: String? = null
         next.forEachObject { obj ->
@@ -89,15 +128,29 @@ object CommentPosting {
                 token = obj.collectStrings("token").firstOrNull()
             }
         }
-        token?.let { loadPage(vp, it) }
+        return token
     }
 
-    private fun loadPage(vp: VideoParams, token: String) {
-        val parsed = parsePage(InnerTube.post("next", JSONObject().put("continuation", token)))
+    private fun fetchPage(token: String) = parsePage(InnerTube.post("next", JSONObject().put("continuation", token)))
+
+    /** Mutates [vp]; callers hold [lock]. */
+    private fun applyPage(vp: VideoParams, parsed: ParsedPage) {
         if (vp.createComment == null) vp.createComment = parsed.createComment
         vp.reply.putAll(parsed.replyParams)
         vp.like.putAll(parsed.likeActions)
         vp.next = parsed.next
+    }
+
+    private suspend fun findReplyParams(vp: VideoParams, threadId: String): String? {
+        var pages = 1
+        while (true) {
+            val cached = lock.withLock { vp.reply[threadId] }
+            if (cached != null || pages >= MAX_PAGES) return cached
+            val token = lock.withLock { vp.next } ?: return null
+            val parsed = fetchPage(token)
+            lock.withLock { applyPage(vp, parsed) }
+            pages++
+        }
     }
 
     internal class ParsedPage(

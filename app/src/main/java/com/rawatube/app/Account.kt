@@ -167,7 +167,11 @@ object Account {
     )
 
     private var store: SecureStore? = null
-    private val entries = mutableListOf<StoredAccount>()
+    // A background scrape iterates this while the UI can add, remove or switch accounts, so a
+    // plain ArrayList threw ConcurrentModificationException during account switches. A
+    // copy-on-write list makes iteration a snapshot and each read/write atomic; compound
+    // read-modify-write sequences below are additionally serialised on the list itself.
+    private val entries = java.util.concurrent.CopyOnWriteArrayList<StoredAccount>()
     private val cookies = linkedMapOf<String, String>()
     private var clientVersion = FALLBACK_CLIENT_VERSION
     private var visitorData: String? = null
@@ -237,7 +241,7 @@ object Account {
             io.launch {
                 val emailRegex = Regex("""[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}""")
                 val now = System.currentTimeMillis()
-                entries.forEachIndexed { i, e ->
+                entries.toList().forEach { e ->
                     val lastTry = store?.get("scrape_at_" + e.id)?.toLongOrNull() ?: 0L
                     val due = now - lastTry > SCRAPE_INTERVAL_MS
                     if (due && (!isCleanAccountName(e.name) || e.email.isNullOrBlank())) {
@@ -255,15 +259,21 @@ object Account {
                                 val cleanName = nameMatch?.takeIf { isCleanAccountName(it) } ?: emailMatch ?: handleMatch?.takeIf { isCleanAccountName(it) }
                                 if (cleanName != null || emailMatch != null) {
                                     withContext(Dispatchers.Main) {
-                                        val cur = entries.getOrNull(i)
-                                        if (cur != null && cur.id == e.id) {
-                                            entries[i] = cur.copy(
+                                        val updated = synchronized(entries) {
+                                            val i = entries.indexOfFirst { it.id == e.id }
+                                            if (i < 0) return@synchronized null
+                                            val cur = entries[i]
+                                            val next = cur.copy(
                                                 name = cleanName ?: cur.name,
                                                 handle = handleMatch?.takeIf { isCleanAccountName(it) } ?: cur.handle ?: emailMatch,
                                                 email = emailMatch ?: cur.email,
                                             )
-                                            if (activeAccountId == cur.id) {
-                                                profile = Profile(entries[i].name, entries[i].handle, entries[i].avatar)
+                                            entries[i] = next
+                                            next
+                                        }
+                                        if (updated != null) {
+                                            if (activeAccountId == updated.id) {
+                                                profile = Profile(updated.name, updated.handle, updated.avatar)
                                             }
                                             persistAccounts()
                                             publish()
@@ -321,11 +331,14 @@ object Account {
 
     /** Switch the active identity (channel) of the current Google account. */
     fun switchIdentity(pageId: String?) {
-        val index = entries.indexOfFirst { it.id == activeAccountId }
-        if (index < 0) return
-        val old = entries[index]
-        if (old.pageId == pageId) return
-        entries[index] = old.copy(pageId = pageId)
+        val old = synchronized(entries) {
+            val index = entries.indexOfFirst { it.id == activeAccountId }
+            if (index < 0) return
+            val current = entries[index]
+            if (current.pageId == pageId) return
+            entries[index] = current.copy(pageId = pageId)
+            current
+        }
         val identity = identities.firstOrNull { it.pageId == pageId }
         profile = if (identity != null) Profile(identity.name, identity.handle ?: old.handle, identity.avatar ?: old.avatar)
             else Profile(old.name, old.handle, old.avatar)
@@ -373,8 +386,10 @@ object Account {
                 visitor = visitorData,
                 email = detectedEmail,
             )
-            val index = entries.indexOfFirst { it.id == id || sameSession(it.cookies, cookieHeader) }
-            if (index >= 0) entries[index] = entry else entries += entry
+            synchronized(entries) {
+                val index = entries.indexOfFirst { it.id == id || sameSession(it.cookies, cookieHeader) }
+                if (index >= 0) entries[index] = entry else entries += entry
+            }
             activeAccountId = id
             profile = p
             store?.apply {
@@ -564,7 +579,12 @@ object Account {
         publish()
         StreamCache.invalidateAll()
         CaptionTracks.invalidateAll()
-        android.webkit.CookieManager.getInstance().apply { removeAllCookies(null); flush() }
+        // CookieManager lives in the WebView provider: on a device whose WebView is missing or
+        // disabled these calls throw, and sign-out used to die here after the account was
+        // already removed from storage.
+        runCatching {
+            android.webkit.CookieManager.getInstance().apply { removeAllCookies(null); flush() }
+        }
     }
 
     /** Removes a saved account without touching the active session. */
@@ -580,17 +600,20 @@ object Account {
 
     private fun saveActive() {
         val id = activeAccountId ?: return
-        val index = entries.indexOfFirst { it.id == id }
-        if (index < 0) return
-        val old = entries[index]
-        entries[index] = old.copy(
-            name = profile?.name ?: old.name,
-            handle = profile?.handle ?: old.handle,
-            avatar = profile?.avatar ?: old.avatar,
-            cookies = cookieHeader(),
-            clientVersion = clientVersion,
-            visitor = visitorData,
-        )
+        val header = cookieHeader()
+        synchronized(entries) {
+            val index = entries.indexOfFirst { it.id == id }
+            if (index < 0) return
+            val old = entries[index]
+            entries[index] = old.copy(
+                name = profile?.name ?: old.name,
+                handle = profile?.handle ?: old.handle,
+                avatar = profile?.avatar ?: old.avatar,
+                cookies = header,
+                clientVersion = clientVersion,
+                visitor = visitorData,
+            )
+        }
     }
 
     private fun load(entry: StoredAccount) {

@@ -530,6 +530,11 @@ object Downloads {
         return true
     }
 
+    /** Pauses every download that is running, so a wipe does not race a writer. */
+    fun pauseAll() {
+        tasks.toList().forEach { runCatching { pause(it) } }
+    }
+
     fun pause(task: DownloadTask) {
         if (task.status != DownloadStatus.Downloading && task.status != DownloadStatus.Queued &&
             task.status != DownloadStatus.Processing
@@ -973,24 +978,30 @@ object Downloads {
 
         val pending = (0 until chunkCount).filter { it !in done }
         coroutineScope {
-            // All chunks in flight at once (bounded by the download
-            // dispatcher's per-host limit) — batching them in groups meant
-            // one throttled lane held up every lane behind it.
+            // PARALLEL_CHUNKS bounds what is in flight. Before this every 2 MB chunk of the
+            // file got its own coroutine and its own range request, so a 500 MB download queued
+            // 250 of them; OkHttp's per-host cap throttled the sockets, not the coroutines.
+            val gate = kotlinx.coroutines.sync.Semaphore(PARALLEL_CHUNKS)
             pending.map { index ->
                 async {
-                    val startBytes = synchronized(partials) { partials[index] } ?: 0L
-                    downloadChunk(url, file, index, chunkSize, total, initialBytes = startBytes,
-                        onPartial = { b ->
-                            synchronized(partials) { partials[index] = b }
-                            persistChunks()
-                        },
-                    ) { n ->
-                        counter.addAndGet(n)
-                        onProgress(n)
+                    gate.acquire()
+                    try {
+                        val startBytes = synchronized(partials) { partials[index] } ?: 0L
+                        downloadChunk(url, file, index, chunkSize, total, initialBytes = startBytes,
+                            onPartial = { b ->
+                                synchronized(partials) { partials[index] = b }
+                                persistChunks()
+                            },
+                        ) { n ->
+                            counter.addAndGet(n)
+                            onProgress(n)
+                        }
+                        synchronized(done) { done.add(index) }
+                        synchronized(partials) { partials.remove(index) }
+                        persistChunks()
+                    } finally {
+                        gate.release()
                     }
-                    synchronized(done) { done.add(index) }
-                    synchronized(partials) { partials.remove(index) }
-                    persistChunks()
                 }
             }.awaitAll()
         }

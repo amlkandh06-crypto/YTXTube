@@ -125,11 +125,11 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
+                    // This ran on every composition of the sign-in screen and raced
+                    // removeAllCookies against loadUrl, so a second sign-in wiped the session
+                    // it was about to use. Cookies are cleared on sign-out instead.
                     val cookies = CookieManager.getInstance()
-                    cookies.removeAllCookies(null)
-                    cookies.removeSessionCookies(null)
                     cookies.flush()
-                    runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
 
                     WebView(context).apply {
                         clearCache(true)

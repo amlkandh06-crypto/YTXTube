@@ -17,13 +17,15 @@ object SubtitleParser {
                 .header("Origin", "https://www.youtube.com")
                 .header("Referer", "https://www.youtube.com/")
                 .build()
-            val response = Net.client.newCall(req).execute()
-            if (!response.isSuccessful) {
-                Log.w(TAG, "Subtitle fetch failed: HTTP ${response.code}")
-                return emptyList()
+            // The response was never closed on a failed fetch, so the socket and its body
+            // leaked on every miss.
+            Net.client.newCall(req).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "Subtitle fetch failed: HTTP ${response.code}")
+                    return emptyList()
+                }
+                parse(response.body?.string().orEmpty())
             }
-            val body = response.body?.string().orEmpty()
-            parse(body)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to fetch subtitle cues from $url", e)
             emptyList()
