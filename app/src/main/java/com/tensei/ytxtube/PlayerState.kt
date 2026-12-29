@@ -237,7 +237,6 @@ class PlayerState(private val scope: CoroutineScope) {
     /** True while the stream actually on screen is an HDR rendition. */
     var playingHdr by mutableStateOf(false)
         private set
-        private set
 
     var decodedHeight by mutableStateOf<Int?>(null)
         private set
