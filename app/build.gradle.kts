@@ -17,13 +17,19 @@ android {
     }
 
     signingConfigs {
+        // The signing key never lives in the repository (see SECURITY.md).
+        // CI writes app/release.keystore from a secret; locally, either put the
+        // key there or point KEYSTORE_FILE at it and export the passwords.
         create("release") {
-            val keystoreFile = file("release.keystore")
-            if (keystoreFile.exists()) {
+            val keystoreFile = System.getenv("KEYSTORE_FILE")?.let { file(it) } ?: file("release.keystore")
+            val storePass = System.getenv("KEYSTORE_PASSWORD")
+            val alias = System.getenv("KEY_ALIAS")
+            val keyPass = System.getenv("KEY_PASSWORD")
+            if (keystoreFile.exists() && storePass != null && alias != null && keyPass != null) {
                 storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+                storePassword = storePass
+                keyAlias = alias
+                keyPassword = keyPass
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -40,7 +46,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.findByName("release")?.takeIf { file("release.keystore").exists() } ?: signingConfigs.getByName("debug")
+            // Never fall back to the debug key: an unsigned release must fail loudly
+            // instead of shipping something the updater can never replace.
+            signingConfig = signingConfigs.findByName("release")?.takeIf { it.storeFile != null }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

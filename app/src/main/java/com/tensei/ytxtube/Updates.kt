@@ -79,6 +79,8 @@ data class UpdateInfo(
     val notes: String,
     val apkUrl: String,
     val sizeBytes: Long,
+    /** "sha256:<hex>" exactly as the GitHub release API reports it, when present. */
+    val digest: String? = null,
 )
 
 /**
@@ -140,11 +142,14 @@ class UpdateState(private val scope: CoroutineScope) {
         }
     }
 
+    private var failure: String? = null
+
     fun download(context: Context) {
         val update = info ?: return
         if (downloading) return
         downloading = true
         error = null
+        failure = null
         progress = 0f
         downloadJob = scope.launch {
             val file = withContext(Dispatchers.IO) {
@@ -156,7 +161,7 @@ class UpdateState(private val scope: CoroutineScope) {
                 downloaded = file
                 install(context)
             } else {
-                error = "Download failed. Check your connection and try again."
+                error = failure ?: "Download failed. Check your connection and try again."
             }
         }
     }
@@ -214,6 +219,7 @@ class UpdateState(private val scope: CoroutineScope) {
             val assets = json.optJSONArray("assets") ?: return null
             var apkUrl: String? = null
             var size = 0L
+            var digest: String? = null
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
                 val name = asset.optString("name")
@@ -223,6 +229,7 @@ class UpdateState(private val scope: CoroutineScope) {
                 if (apkUrl == null || name.equals("YTXTube.apk", ignoreCase = true)) {
                     apkUrl = candidate
                     size = asset.optLong("size")
+                    digest = asset.optString("digest").ifBlank { null }
                 }
                 if (name.equals("YTXTube.apk", ignoreCase = true)) break
             }
@@ -233,6 +240,7 @@ class UpdateState(private val scope: CoroutineScope) {
                 notes = json.optString("body").orEmpty(),
                 apkUrl = url,
                 sizeBytes = size,
+                digest = digest,
             )
         }
     }
@@ -275,7 +283,31 @@ class UpdateState(private val scope: CoroutineScope) {
             }
         }
         if (target.length() <= 0L) error("Empty download")
+        // The APK is about to be handed to the system installer: check it is byte for
+        // byte the file GitHub published before anyone taps Install.
+        val expected = update.digest?.removePrefix("sha256:")?.trim()?.lowercase()
+        if (!expected.isNullOrEmpty()) {
+            val actual = sha256(target)
+            if (actual != expected) {
+                target.delete()
+                failure = "The update file didn't match its checksum. Nothing was installed — try again."
+                error("checksum mismatch")
+            }
+        }
         return target
+    }
+
+    private fun sha256(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }
 

@@ -86,61 +86,6 @@ private val ModeButtonShape = RoundedCornerShape(18.dp)
 
 
 @Composable
-fun SpeedButton(state: PlayerState) {
-    val c = MaterialTheme.colorScheme
-    val normal = PlaybackSpeed.isNormal(state.speed)
-    val sticky = PlaybackSpeed.remember && !normal
-    val bg by animateColorAsState(
-        when {
-            sticky -> c.primary
-            state.speedPanelOpen -> c.surfaceContainerHighest
-            else -> c.surfaceContainerHigh
-        },
-        tween(220), label = "speedBg",
-    )
-    val ink by animateColorAsState(if (sticky) c.onPrimary else c.onSurface, tween(220), label = "speedInk")
-    Box(
-        Modifier
-            .squishOn(sticky)
-            .size(width = 48.dp, height = 36.dp)
-            .pressable { state.speedPanelOpen = !state.speedPanelOpen }
-            .background(bg, ModeButtonShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (normal) Icon(Icons.Rounded.Speed, "Playback speed", tint = ink, modifier = Modifier.size(18.dp))
-        else Text(PlaybackSpeed.label(state.speed) + "×", color = ink, fontSize = 12.5.sp, fontWeight = FontWeight.Black)
-    }
-}
-
-
-@Composable
-fun AudioOnlyButton(state: PlayerState) {
-    val c = MaterialTheme.colorScheme
-    val on = AudioOnly.enabled
-    val bg by animateColorAsState(if (on) c.primary else c.surfaceContainerHigh, tween(220), label = "audioBg")
-    val ink by animateColorAsState(if (on) c.onPrimary else c.onSurface, tween(220), label = "audioInk")
-    Box(
-        Modifier
-            .squishOn(on)
-            .size(width = 44.dp, height = 36.dp)
-            .pressable { state.setAudioOnly(!on) }
-            .background(bg, ModeButtonShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            if (on) Icons.Rounded.Headphones else Icons.Outlined.Headphones,
-            if (on) "Audio only is on" else "Audio only",
-            tint = ink, modifier = Modifier.size(18.dp),
-        )
-    }
-}
-
-
-
-
-
-
-@Composable
 fun ColumnScope.SpeedPanel(state: PlayerState) {
     val reduced = rememberReducedMotion()
     AnimatedVisibility(

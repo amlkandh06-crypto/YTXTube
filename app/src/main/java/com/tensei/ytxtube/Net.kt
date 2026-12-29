@@ -29,25 +29,16 @@ object Net {
             // Retry idempotent requests on transient network errors / 5xx with
             // backoff, so a single dropped packet no longer fails a whole load.
             // 429 is left alone: NewPipeDownloader maps it to ReCaptchaException.
+            // Retry idempotent requests once on a transient failure or 5xx. No sleeping
+            // here: an interceptor runs on a dispatcher thread, and blocking it for
+            // backoff starves every other request sharing the pool.
             .addInterceptor { chain ->
                 val request = chain.request()
                 val idempotent = request.method == "GET" || request.method == "HEAD"
-                var lastError: java.io.IOException? = null
-                var attempt = 0
-                var response: okhttp3.Response? = null
-                while (attempt < 3) {
-                    try {
-                        response = chain.proceed(request)
-                        if (!idempotent || response.code < 500 || attempt == 2) return@addInterceptor response
-                        response.close()
-                    } catch (e: java.io.IOException) {
-                        lastError = e
-                        if (!idempotent || attempt == 2) throw e
-                    }
-                    attempt++
-                    try { Thread.sleep(if (attempt == 1) 500L else 1500L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
-                }
-                response ?: throw lastError ?: java.io.IOException("request failed")
+                val first = chain.proceed(request)
+                if (!idempotent || first.code < 500) return@addInterceptor first
+                first.close()
+                chain.proceed(request)
             }
             .build()
     }
@@ -82,20 +73,24 @@ class NewPipeDownloader private constructor(private val client: OkHttpClient) : 
         val countryCode = runCatching { LanguageSettings.effectiveCountryCode() }.getOrNull() ?: "US"
         val isYouTube = request.url().contains("youtube.com") || request.url().contains("youtubei")
 
+        // Set hl/gl on the parsed request body instead of rewriting the JSON as text:
+        // string surgery silently stops working the moment YouTube changes its formatting.
         var sendData = request.dataToSend()
         if (sendData != null && isYouTube && langCode.isNotEmpty()) {
             val raw = String(sendData, Charsets.UTF_8)
-            if (raw.contains("\"context\"") || raw.contains("\"client\"")) {
-                var modified = raw
-                if (modified.contains("\"hl\":")) {
-                    modified = modified.replace(Regex("\"hl\"\\s*:\\s*\"[^\"]*\""), "\"hl\":\"$langCode\"")
-                } else if (modified.contains("\"client\":{")) {
-                    modified = modified.replace("\"client\":{", "\"client\":{\"hl\":\"$langCode\",\"gl\":\"$countryCode\",")
-                }
-                if (modified.contains("\"gl\":")) {
-                    modified = modified.replace(Regex("\"gl\"\\s*:\\s*\"[^\"]*\""), "\"gl\":\"$countryCode\"")
-                }
-                sendData = modified.toByteArray(Charsets.UTF_8)
+            if (raw.contains("\"client\"")) {
+                sendData = runCatching {
+                    val json = org.json.JSONObject(raw)
+                    val context = json.optJSONObject("context")
+                    val client = context?.optJSONObject("client")
+                    if (client != null) {
+                        client.put("hl", langCode)
+                        client.put("gl", countryCode)
+                        json.toString().toByteArray(Charsets.UTF_8)
+                    } else {
+                        sendData
+                    }
+                }.getOrDefault(sendData)
             }
         }
         val body = sendData?.toRequestBody()

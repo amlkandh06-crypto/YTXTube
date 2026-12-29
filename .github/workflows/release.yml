@@ -30,7 +30,33 @@ jobs:
       - name: Grant Execute Permission for Gradlew
         run: chmod +x gradlew
 
+      # The signing key is a secret, never a file in the repository.
+      # Add these repository secrets before tagging:
+      #   KEYSTORE_BASE64    base64 of the release keystore (see SECURITY.md)
+      #   KEYSTORE_PASSWORD  store password
+      #   KEY_ALIAS          key alias
+      #   KEY_PASSWORD       key password
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 is not set. Add the signing secrets before releasing."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Lint
+        run: ./gradlew :app:lintDebug --stacktrace
+
       - name: Build Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Prepare APK Artifact
@@ -54,10 +80,10 @@ jobs:
           name: ${{ steps.release_title.outputs.title }}
           files: YTXTube.apk
           body: |
-            • Fixed Shorts — plays instantly, no stopping.
-            • Fixed downloads and merging — faster, with proper resume.
-            • Fixed History, Subscriptions and Comments.
-            • Fixed TV remote, Library and player issues.
+            • Security: the signing key is no longer in the repository; releases are signed from CI secrets.
+            • Downloads: files are saved through MediaStore, so they land in Download/YTXTube on modern Android.
+            • Updates are verified against the SHA-256 GitHub publishes before installing.
+            • Tests and lint now run before every release build.
           draft: false
           prerelease: false
         env:

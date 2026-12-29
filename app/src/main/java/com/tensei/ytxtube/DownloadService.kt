@@ -66,6 +66,20 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
+    /**
+     * Android 14 caps dataSync foreground services at 6 hours a day. When the system
+     * calls this, pause the queue instead of letting it look like a stalled download:
+     * the transfers are resumable and the user is told why they stopped.
+     */
+    override fun onTimeout(startId: Int) {
+        runCatching {
+            Downloads.tasks.filter {
+                it.status == DownloadStatus.Downloading || it.status == DownloadStatus.Processing
+            }.forEach { Downloads.pause(it) }
+        }
+        stopSelf(startId)
+    }
+
     companion object {
         private const val CHANNEL_ID = "downloads"
         private const val NOTIFICATION_ID = 4201

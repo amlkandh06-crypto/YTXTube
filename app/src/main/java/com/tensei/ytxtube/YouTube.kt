@@ -459,6 +459,8 @@ object YouTube {
 
 object StreamCache {
     private const val MAX_AGE_MS = 4 * 60 * 60 * 1000L
+    /** Entries kept at most; each holds a full StreamInfo, so an uncapped map grows all session. */
+    private const val MAX_ENTRIES = 40
     private class Entry(val info: StreamInfo, val loadedAt: Long)
     private val entries = ConcurrentHashMap<String, Entry>()
 
@@ -467,6 +469,15 @@ object StreamCache {
 
 
     fun invalidate(id: String) { entries.remove(id) }
+
+    /** Drops the oldest entries once the cache is over its cap. */
+    private fun trim() {
+        if (entries.size <= MAX_ENTRIES) return
+        entries.entries
+            .sortedBy { it.value.loadedAt }
+            .take(entries.size - MAX_ENTRIES)
+            .forEach { entries.remove(it.key) }
+    }
 
 
     fun invalidateAll() = entries.clear()
@@ -486,6 +497,7 @@ object StreamCache {
             try {
                 StreamInfo.getInfo(ServiceList.YouTube, YouTube.watchUrl(id)).also {
                     entries[id] = Entry(it, System.currentTimeMillis())
+                    trim()
                     Net.noteMediaHost(StreamSelection.pick(it).let { p -> (p.video ?: p.muxed)?.content })
                     CaptionTracks.put(id, CaptionTracks.fromStreamInfo(it))
                     if (it.subtitles.isEmpty()) runCatching { CaptionTracks.load(id) }
@@ -496,6 +508,7 @@ object StreamCache {
                     entries.remove(id)
                     StreamInfo.getInfo(ServiceList.YouTube, YouTube.watchUrl(id)).also {
                         entries[id] = Entry(it, System.currentTimeMillis())
+                        trim()
                         Net.noteMediaHost(StreamSelection.pick(it).let { p -> (p.video ?: p.muxed)?.content })
                         CaptionTracks.put(id, CaptionTracks.fromStreamInfo(it))
                         if (it.subtitles.isEmpty()) runCatching { CaptionTracks.load(id) }
