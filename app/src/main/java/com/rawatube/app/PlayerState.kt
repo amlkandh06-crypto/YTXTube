@@ -165,7 +165,12 @@ class PlayerState(private val scope: CoroutineScope) {
     }
 
     fun skipNext() {
-
+        val player = controller
+        if (isMusicMode && player != null && player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.play()
+            return
+        }
         if (isMusicMode && musicQueue.isNotEmpty()) {
             openMusicQueue(musicQueue, 0, expanded)
             return
@@ -177,28 +182,33 @@ class PlayerState(private val scope: CoroutineScope) {
         }
     }
 
+    /** Set only when Shorts paused playback, so a manual pause is never auto-resumed. */
+    private var pausedForShorts = false
+
     /** Pauses the main player when a Short takes over the screen. */
     fun pauseForShorts() {
-        if (isPlaying) controller?.pause()
+        val p = controller ?: return
+        if (p.isPlaying) {
+            pausedForShorts = true
+            p.pause()
+        }
+    }
+
+    /** Undoes exactly the pause that pauseForShorts made, and nothing else. */
+    fun resumeAfterShorts() {
+        if (!pausedForShorts) return
+        pausedForShorts = false
+        val p = controller ?: return
+        if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) p.prepare()
+        p.play()
     }
 
     fun skipPrevious() {
         val player = controller ?: return
         // In music mode the player holds a single item, so the player queue has no previous
         // track: the app's own queue is the only place the previous song exists.
-        if (isMusicMode) {
-            if (player.currentPosition > 3000) {
-                player.seekTo(0)
-            } else {
-                val previous = musicHistory.removeLastOrNull() ?: return
-                musicQueue = listOfNotNull(current).filter { it.id != previous.id } + musicQueue
-                known[previous.id] = previous
-                show(previous, startPlayback = true)
-            }
-            return
-        }
         // Past three seconds the button restarts the track; before that it goes to the
-        // previous item, which is what every music player does.
+        // previous item. In music mode that item is on the player's own timeline now.
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) {
             player.seekTo(0)
         } else {
@@ -348,22 +358,30 @@ class PlayerState(private val scope: CoroutineScope) {
 
 
 
-    /** Songs already played in music mode; the player itself holds only the current one. */
-    private val musicHistory = ArrayDeque<VideoItem>()
-
     fun openMusicQueue(items: List<VideoItem>, index: Int, expand: Boolean = true) {
         val item = items.getOrNull(index) ?: return
-        current?.takeIf { isMusicMode && it.id != item.id }?.let { played ->
-            musicHistory.addLast(played)
-            while (musicHistory.size > 50) musicHistory.removeFirst()
-        }
         isMusicMode = true
-        applyVideoTrack()
         musicQueue = items.drop(index + 1).filter { it.id != item.id }
+        // The player gets the whole queue as its timeline, not a single item: that is what
+        // makes the notification's and the headset's next/previous work in music mode.
+        val player = controller
+        if (player != null) {
+            val mediaItems = items.map(::mediaItemFor)
+            swapping = true
+            try {
+                player.setMediaItems(mediaItems, index, 0L)
+                player.prepare()
+                player.play()
+            } finally {
+                swapping = false
+            }
+        }
         if (expand) expanded = true
-        if (current?.id == item.id && error == null) return
-        known[item.id] = item
-        show(item, startPlayback = true)
+        items.forEach { known[it.id] = it }
+        if (current?.id != item.id || error != null) {
+            show(item, startPlayback = player == null)
+        }
+        applyVideoTrack()
     }
 
     fun playNextMusic(item: VideoItem) {
@@ -536,14 +554,20 @@ class PlayerState(private val scope: CoroutineScope) {
 
             swapping = true
             try {
-                // The index can move under us (a queue change, a session command), so it is
-                // clamped and the removal is skipped when the timeline no longer holds the
-                // item we just inserted: removeMediaItem on a stale index removes the new one.
-                val index = player.currentMediaItemIndex.coerceIn(0, (player.mediaItemCount - 1).coerceAtLeast(0))
-                player.addMediaItem(index + 1, mediaItemFor(item))
-                if (player.mediaItemCount > index + 1) {
-                    player.seekTo(index + 1, positionMs)
-                    if (player.mediaItemCount > index + 2) player.removeMediaItem(index)
+                // The index can move under us (a queue change, a session command). The insert
+                // point is clamped, and the old item is removed only after the seek and only
+                // when it is not the item we just added: removeMediaItem on a stale index
+                // would otherwise remove the new one.
+                val index = player.currentMediaItemIndex.coerceIn(0, player.mediaItemCount - 1)
+                val insertIndex = (index + 1).coerceAtMost(player.mediaItemCount)
+                player.addMediaItem(insertIndex, mediaItemFor(item))
+                player.seekTo(insertIndex, positionMs)
+                val oldIndex = player.currentMediaItemIndex - 1
+                if (oldIndex in 0 until player.mediaItemCount &&
+                    oldIndex != player.currentMediaItemIndex &&
+                    player.getMediaItemAt(oldIndex).mediaId != item.id
+                ) {
+                    player.removeMediaItem(oldIndex)
                 }
             } finally {
                 swapping = false
@@ -659,7 +683,11 @@ class PlayerState(private val scope: CoroutineScope) {
         val player = controller ?: return
         if (swapping || media.mediaId.isBlank()) return
 
-        if (player.currentMediaItemIndex > 0) player.removeMediaItems(0, player.currentMediaItemIndex)
+        // In music mode the timeline is the album/playlist the user chose: pruning what is
+        // behind the current index would make the notification's previous do nothing.
+        if (!isMusicMode && player.currentMediaItemIndex > 0) {
+            player.removeMediaItems(0, player.currentMediaItemIndex)
+        }
         if (media.mediaId != current?.id) show(itemFor(media), startPlayback = false)
     }
 

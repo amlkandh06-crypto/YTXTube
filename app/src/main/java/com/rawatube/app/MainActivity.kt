@@ -360,7 +360,15 @@ fun RawaTubeApp() {
     var isShortsCommentsOpen by remember { mutableStateOf(false) }
 
 
-    LaunchedEffect(tab) { if (tab == Tab.Shorts && player.isPlaying) player.togglePlay() }
+    // Entering Shorts pauses playback; leaving it resumes only if Shorts was the reason it
+    // stopped, so a pause the user made by hand stays paused.
+    LaunchedEffect(tab) {
+        if (tab == Tab.Shorts) {
+            player.pauseForShorts()
+        } else if (player.isMusicMode) {
+            player.resumeAfterShorts()
+        }
+    }
     LaunchedEffect(ShortsSuggestionSettings.enabled) {
         if (!ShortsSuggestionSettings.enabled && tab == Tab.Shorts) tab = Tab.Home
     }
