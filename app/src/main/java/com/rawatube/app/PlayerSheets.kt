@@ -402,7 +402,9 @@ private fun PlayerGlassSheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.46f))
+                // 0.32 is what Material's ModalBottomSheet uses; the player's hand-written
+                // sheet used 0.46, so the two sheet systems dimmed the screen differently.
+                .background(Color.Black.copy(alpha = 0.32f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -428,9 +430,9 @@ private fun PlayerGlassSheet(
                 Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(top = 10.dp)
-                    .size(width = 38.dp, height = 4.dp)
+                    .size(width = 32.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(c.onSurfaceVariant.copy(alpha = 0.35f)),
+                    .background(c.onSurfaceVariant.copy(alpha = 0.4f)),
             )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 10.dp, bottom = 8.dp),
