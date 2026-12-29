@@ -129,7 +129,7 @@ fun ScreenHeader(
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
-            letterSpacing = (-0.5).sp,
+            letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
             maxLines = 1,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
@@ -193,7 +193,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         fontFamily = RoundedHeavy,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 21.sp,
-        letterSpacing = (-0.6).sp,
+        letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.6).sp,
     )
 }
 
@@ -562,6 +562,15 @@ fun formatCount(n: Long): String {
             else -> trimmed(n / 10_000_000.0) + " करोड़"
         }
     }
+    // Arabic reads its own scale words: "1.2M" is not Arabic, "1.2 مليون" is.
+    if (lang == "ar") {
+        return when {
+            n < 1_000 -> n.toString()
+            n < 1_000_000 -> trimmed(n / 1_000.0) + " ألف"
+            n < 1_000_000_000 -> trimmed(n / 1_000_000.0) + " مليون"
+            else -> trimmed(n / 1_000_000_000.0) + " مليار"
+        }
+    }
     return when {
         n < 1_000 -> n.toString()
         n < 1_000_000 -> trimmed(n / 1_000.0) + "K"
@@ -571,7 +580,13 @@ fun formatCount(n: Long): String {
 }
 
 
-fun formatStatCount(n: Long): String = when {
+fun formatStatCount(n: Long): String = when (LanguageSettings.effectiveLanguageCode()) {
+    // The short scale words differ per language, so the stat counters reuse formatCount.
+    "ar", "hi" -> formatCount(n)
+    else -> formatStatCountLatin(n)
+}
+
+private fun formatStatCountLatin(n: Long): String = when {
     n < 1_000 -> n.toString()
     n < 1_000_000 -> statCompact(n / 1_000.0, "K")
     n < 1_000_000_000 -> statCompact(n / 1_000_000.0, "M")

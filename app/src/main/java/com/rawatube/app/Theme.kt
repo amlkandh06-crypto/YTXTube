@@ -60,7 +60,14 @@ val AppRoundedHeavy = FontFamily(
 )
 
 val RoundedHeavy: FontFamily
-    get() = if (ThemeSettings.useSystemFont) FontFamily.Default else AppRoundedHeavy
+    get() = when {
+        ThemeSettings.useSystemFont -> FontFamily.Default
+        // The rounded display family ships no Arabic face, so Android falls back to another
+        // Arabic font and one title comes out in two typefaces. Arabic gets the system sans
+        // family, which resolves to a real Arabic face and keeps the string in one voice.
+        LanguageSettings.isArabic -> FontFamily.SansSerif
+        else -> AppRoundedHeavy
+    }
 
 
 

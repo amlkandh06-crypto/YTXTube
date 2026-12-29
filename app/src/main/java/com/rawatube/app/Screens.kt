@@ -404,7 +404,7 @@ fun AllSubscriptionsScreen(
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 24.sp,
-                    letterSpacing = (-0.8).sp,
+                    letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.8).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -710,7 +710,7 @@ fun PlaylistScreen(
             Text(
                 playlist.title,
                 modifier = Modifier.weight(1f),
-                fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = (-0.8).sp,
+                fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.8).sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

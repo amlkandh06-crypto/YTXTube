@@ -129,6 +129,10 @@ object LanguageSettings {
         return code
     }
 
+    /** True when the interface is Arabic, which needs its own display family and tracking. */
+    val isArabic: Boolean
+        get() = effectiveLanguageCode() == "ar"
+
     fun effectiveCountryCode(): String {
         return when (effectiveLanguageCode()) {
             "hi", "bn", "mr", "te", "ta", "gu", "kn", "ml", "pa", "ur" -> "IN"

@@ -270,7 +270,7 @@ private fun SpeedReadout(value: () -> Float, modifier: Modifier) {
         Text(
             PlaybackSpeed.label(value()),
             fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 44.sp, lineHeight = 46.sp,
-            letterSpacing = (-1.4).sp,
+            letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-1.4).sp,
         )
         Text(
             "×", color = c.primary, fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 24.sp,

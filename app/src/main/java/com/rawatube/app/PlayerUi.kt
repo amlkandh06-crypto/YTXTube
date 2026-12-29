@@ -1950,7 +1950,7 @@ private fun VideoDetailsBlock(
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
             lineHeight = 22.sp,
-            letterSpacing = (-0.4).sp,
+            letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.4).sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

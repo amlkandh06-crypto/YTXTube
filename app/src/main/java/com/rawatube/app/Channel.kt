@@ -317,7 +317,7 @@ fun ChannelScreen(
                 modifier = Modifier.weight(1f),
                 fontSize = 22.sp,
                 maxLines = 1,
-                letterSpacing = (-0.6).sp,
+                letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.6).sp,
             )
         }
         },

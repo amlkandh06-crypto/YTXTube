@@ -153,7 +153,7 @@ fun SettingsScreen(
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
                     color = c.onSurface,
                 )
             }

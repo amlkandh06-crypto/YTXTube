@@ -552,7 +552,7 @@ private fun MusicScreenHeader(
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
-            letterSpacing = (-0.5).sp,
+            letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
             maxLines = 1,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -592,7 +592,7 @@ private fun MusicSectionHeader(
                 fontFamily = RoundedHeavy,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                letterSpacing = (-0.3).sp,
+                letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.3).sp,
                 color = c.onSurface,
             )
         }
@@ -1234,7 +1234,7 @@ private fun MusicMixScreen(
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1266,7 +1266,7 @@ private fun MusicMixScreen(
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 21.sp,
-                        letterSpacing = (-0.4).sp,
+                        letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.4).sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = c.onSurface,
