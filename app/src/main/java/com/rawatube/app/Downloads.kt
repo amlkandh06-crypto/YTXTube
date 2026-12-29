@@ -95,6 +95,17 @@ class DownloadTask(
 
     /** The work copy: private storage while downloading, deleted once the file is published. */
     val file: File get() = Downloads.fileFor(fileName)
+
+    /**
+     * The finished file's length, read from disk once. The download row asked for it on every
+     * rebuild, which is a stat() per frame of a scrolling list.
+     */
+    private var cachedLength = -1L
+    val lengthBytes: Long
+        get() {
+            if (cachedLength < 0) cachedLength = runCatching { file.length() }.getOrDefault(0L)
+            return cachedLength
+        }
     /** content:// URI of the published file in the app's Downloads folder, when it has one. */
     var savedUri by mutableStateOf<String?>(null)
         internal set

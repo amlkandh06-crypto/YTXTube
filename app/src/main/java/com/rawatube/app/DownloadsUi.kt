@@ -475,7 +475,9 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
 }
 
 private fun statusText(task: DownloadTask): String = when (task.status) {
-    DownloadStatus.Complete -> "Downloaded · ${formatBytes(if (task.total > 0) task.total else task.file.length())}"
+    // No stat() on the file here: this runs on every rebuild of the row, and the task already
+    // knows how many bytes it wrote.
+    DownloadStatus.Complete -> "Downloaded · ${formatBytes(if (task.total > 0) task.total else task.lengthBytes)}"
     DownloadStatus.Downloading -> "Downloading ${(task.progress * 100).toInt()}%"
     DownloadStatus.Processing -> I18n.t("ui_combining", "Combining video and audio…")
     DownloadStatus.Queued -> I18n.t("ui_waiting_download", "Waiting to download")
