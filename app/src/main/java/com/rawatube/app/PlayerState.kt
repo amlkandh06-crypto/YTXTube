@@ -1209,7 +1209,10 @@ class PlayerState(private val scope: CoroutineScope) {
 
         if (selectedSubtitleLanguage != null && activeCues.isNotEmpty()) {
             val pos = positionMs
-            captionText = activeCues.firstOrNull { pos in it.startMs..it.endMs }?.text
+            // Writing the same text again still invalidates every reader of captionText, so
+            // the caption row was rebuilt four times a second while nothing on screen moved.
+            val cue = activeCues.firstOrNull { pos in it.startMs..it.endMs }?.text
+            if (cue != captionText) captionText = cue
         } else if (selectedSubtitleLanguage == null) {
             captionText = null
         }

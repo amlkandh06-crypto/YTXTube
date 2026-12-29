@@ -53,6 +53,19 @@ class RawaTubeApplication : Application(), ImageLoaderFactory {
         }
 
 
+        // The watch-history and seen-Shorts writes are debounced, so drain them when the app
+        // leaves the foreground: a stop or a kill right after a tap would lose the newest one.
+        runCatching {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(
+                object : androidx.lifecycle.DefaultLifecycleObserver {
+                    override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+                        runCatching { WatchHistory.flush() }
+                        runCatching { SeenShorts.flush() }
+                    }
+                },
+            )
+        }
+
         YoutubeStreamExtractor.setFetchIosClient(true)
         HdrItags.install()
         ThemeSettings.init(this)

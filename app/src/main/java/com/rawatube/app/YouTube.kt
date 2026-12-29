@@ -1279,8 +1279,13 @@ object SeenShorts {
         }
     }
 
-    /** Writes the seen set once the swipes have settled. */
-    private fun flush() {
+    /** Writes the seen set once the swipes have settled, or when the app goes to the back. */
+    fun flush() {
+        writeJob?.cancel()
+        writeJob = null
+        // Never initialised means the stored set was never read; writing an empty string here
+        // would erase it.
+        if (!initialized) return
         val context = writeContext ?: return
         val text = synchronized(memorySeen) { memorySeen.joinToString(",") }
         runCatching {

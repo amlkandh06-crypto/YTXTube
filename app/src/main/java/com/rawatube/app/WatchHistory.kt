@@ -91,6 +91,22 @@ object WatchHistory {
         }
     }
 
+    /**
+     * Writes the pending change now. Called when the app leaves the foreground: the debounced
+     * write loses the newest entry if the process is killed or stopped right after a tap.
+     */
+    fun flush() {
+        val snapshot = synchronized(lock) {
+            writeJob?.cancel()
+            writeJob = null
+            // Nothing was ever read, so there is nothing to drain - and writing now would
+            // replace the stored history with an empty list.
+            if (!loaded) return
+            videos
+        }
+        write(snapshot)
+    }
+
     /** Shorts get their own Library history row, split from video history. */
     fun recordShort(video: VideoItem) = record(video.copy(isShort = true))
 
