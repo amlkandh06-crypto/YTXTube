@@ -93,7 +93,7 @@ class DownloadTask(
 
     /** The work copy: private storage while downloading, deleted once the file is published. */
     val file: File get() = Downloads.fileFor(fileName)
-    /** content:// URI of the published file in Download/YTXTube Downloads, when it has one. */
+    /** content:// URI of the published file in the app's Downloads folder, when it has one. */
     var savedUri by mutableStateOf<String?>(null)
         internal set
     val localUri: String get() = savedUri ?: Uri.fromFile(file).toString()
@@ -125,6 +125,10 @@ data class DownloadOption(
 
 object Downloads {
     private const val MAX_ACTIVE = 2
+    /** Folder the app publishes finished downloads into. */
+    const val PUBLISH_DIR = "RawaTube Downloads"
+    /** Folder the app used before it was renamed; still read, never written. */
+    const val LEGACY_PUBLISH_DIR = "YTXTube Downloads"
     private const val PERSIST_KEY = "tasks"
     private const val PREFS = "downloads"
 
@@ -149,6 +153,12 @@ object Downloads {
         }
 
     private lateinit var dir: File
+
+    /** The pre-rename folder, scanned on restore so old downloads stay visible. */
+    private val legacyDir: File?
+        get() = runCatching {
+            File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS + "/" + LEGACY_PUBLISH_DIR)
+        }.getOrNull()
     private var appContext: Context? = null
     private lateinit var prefs: android.content.SharedPreferences
 
@@ -192,7 +202,7 @@ object Downloads {
 
     fun defaultDownloadDir(): File {
         val pubDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        return File(pubDownloads, "YTXTube Downloads")
+        return File(pubDownloads, PUBLISH_DIR)
     }
 
     fun init(context: Context) {
@@ -208,7 +218,7 @@ object Downloads {
         dir = targetDir.apply { runCatching { mkdirs() } }
         publishPath = prefs.getString(KEY_PUBLISH_PATH, null)
             ?.takeIf { it.isNotBlank() }
-            ?: (Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads")
+            ?: (Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR)
         initialized = true
         restore()
         persist()
@@ -240,13 +250,13 @@ object Downloads {
     fun fileFor(name: String): File = File(workDir(), name)
 
     /** Folder inside shared storage that finished downloads are published to. */
-    private var publishPath: String = Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads"
+    private var publishPath: String = Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR
 
     fun currentPublishPath(): String = publishPath
 
     /** Sets the destination folder, as a path relative to shared storage, e.g. "Music/YTXTube". */
     fun setPublishPath(relative: String) {
-        val clean = relative.trim().trim('/').ifBlank { Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads" }
+        val clean = relative.trim().trim('/').ifBlank { Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR }
         publishPath = clean
         prefs?.edit()?.putString(KEY_PUBLISH_PATH, clean)?.apply()
     }
@@ -1400,7 +1410,10 @@ object Downloads {
 
         runCatching {
             val existing = tasks.mapTo(HashSet()) { it.fileName }
-            dir.listFiles()?.forEach { f ->
+            // The app was called YTXTube before the rename, so a file the user downloaded
+            // then still lives in the old folder. Scan both, newest name first.
+            val roots = listOfNotNull(dir, legacyDir).distinctBy { it.absolutePath }
+            roots.flatMap { root -> root.listFiles()?.toList().orEmpty() }.forEach { f ->
                 if (!f.isFile || f.length() <= 0L) return@forEach
                 val name = f.name
                 if (name.endsWith(".part") || name.startsWith(".")) return@forEach
