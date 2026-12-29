@@ -122,7 +122,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
@@ -1141,10 +1140,10 @@ fun RawaTubeApp() {
             label = "playerStage",
         ) { mode ->
             when (mode) {
-                PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
+                PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
                     FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
                 }
-                PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
+                PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
                     PlayerScreen(
                         player, morph,
                         onOpen = player::open,
