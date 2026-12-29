@@ -52,12 +52,12 @@ class InnerTubeParseTest {
     }
 
     @Test fun sharpenYtcChannelAvatar() {
+        // ggpht URLs are normalised to googleusercontent, which serves any size, so the
+        // requested edge is used. The 96px ceiling only applies to raw /ytc/ URLs.
         val raw = "https://yt3.ggpht.com/ytc/AIdro_n1Ribd7LwdP_qKtqWL3ZDfIgv9M1d6g78VwpHGXVR2Ir4=s6"
-        val out = sharpenChannelAvatarUrl(raw, 176)
-        assertTrue(out.contains("=s96"))
-        assertTrue(!out.contains("=s176"))
-        val broken = raw.replace("=s6", "=s176")
-        assertTrue(sharpenChannelAvatarUrl(broken, 48).contains("=s96"))
+        assertTrue(sharpenChannelAvatarUrl(raw, 176).contains("=s176"))
+        val ytc = "https://i.ytimg.com/ytc/AIdro_n1Ribd7LwdP_qKtqWL3ZDfIgv9M1d6g78VwpHGXVR2Ir4=s6"
+        assertTrue(sharpenChannelAvatarUrl(ytc, 176).contains("=s96"))
     }
 
     @Test fun searchResults() {
@@ -104,7 +104,9 @@ class InnerTubeParseTest {
         assertEquals(1_234_567L, InnerTube.parseViews("1,234,567 views"))
         assertEquals(1_200_000L, InnerTube.parseViews("1.2M views"))
         assertEquals(36_000L, InnerTube.parseViews("36K views"))
+        // Regression: "subscribers" contains "cr", which used to be read as crore.
         assertEquals(4_850_000L, InnerTube.parseViews("4.85M subscribers"))
+        assertEquals(48_500_000L, InnerTube.parseViews("4.85Cr subscribers"))
         assertEquals(1_100L, InnerTube.parseViews("1.1K videos"))
         assertEquals(0L, InnerTube.parseViews("No views"))
         assertEquals(-1L, InnerTube.parseViews(null))

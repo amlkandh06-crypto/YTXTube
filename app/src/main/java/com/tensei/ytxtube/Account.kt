@@ -2385,7 +2385,9 @@ object InnerTube {
     internal fun parseViews(text: String?): Long {
         val t = text?.lowercase()?.replace(",", "")?.trim() ?: return -1
         if (t.startsWith("no ") || t.startsWith("कोई ") || t.startsWith("sin ")) return 0
-        if ("करोड़" in t || "cr" in t) {
+        // "cr" only counts as crore when it directly follows the number: a plain
+        // substring test also matched "subsCribers", which turned 4.85M into 48.5M.
+        if ("करोड़" in t || Regex("""[\d.]\s*cr\b""").containsMatchIn(t)) {
             val num = Regex("([\\d.]+)").find(t)?.groupValues?.get(1)?.toDoubleOrNull() ?: return -1
             return (num * 10_000_000).toLong()
         }
