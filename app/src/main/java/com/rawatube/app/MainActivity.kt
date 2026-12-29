@@ -1139,20 +1139,29 @@ fun RawaTubeApp() {
             },
             label = "playerStage",
         ) { mode ->
-            when (mode) {
-                PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
-                    FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
+            // The video surface is one shared texture, and a stage mounts it through
+            // LocalVideoSurface. Two stages mounting it at once re-attach it to the incoming
+            // one and the outgoing stage loses its picture mid-transition, so the stage that
+            // is on its way out is given nothing to mount and only its chrome fades.
+            val leaving = mode != stageMode
+            CompositionLocalProvider(
+                LocalVideoSurface provides if (pip.active || leaving) NoVideoSurface else sharedSurface,
+            ) {
+                when (mode) {
+                    PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
+                        FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
+                    }
+                    PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
+                        PlayerScreen(
+                            player, morph,
+                            onOpen = player::open,
+                            onCollapse = { player.expanded = false },
+                            onFullscreen = { toggleFullscreen() },
+                            onSignIn = { signingIn = true },
+                        )
+                    }
+                    PlayerStageMode.None -> Unit
                 }
-                PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
-                    PlayerScreen(
-                        player, morph,
-                        onOpen = player::open,
-                        onCollapse = { player.expanded = false },
-                        onFullscreen = { toggleFullscreen() },
-                        onSignIn = { signingIn = true },
-                    )
-                }
-                PlayerStageMode.None -> Unit
             }
         }
 

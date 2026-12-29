@@ -371,7 +371,9 @@ fun PlayerSheetHost(
         visible = visible,
         enter = fadeIn(tween(if (rememberReducedMotion()) 0 else 180, easing = Motion.Emphasized)),
         exit = fadeOut(tween(if (rememberReducedMotion()) 0 else 150, easing = Motion.Emphasized)),
-        content = content,
+        // Wrapped because AnimatedVisibility hands its content an AnimatedVisibilityScope
+        // receiver and this host takes a plain composable.
+        content = { content() },
     )
 }
 
