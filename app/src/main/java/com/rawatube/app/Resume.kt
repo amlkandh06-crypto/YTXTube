@@ -78,10 +78,15 @@ class ResumeSaver(private val player: Player) : Player.Listener {
         }
     }
 
+    // Kept because player.duration is already the new item's duration by the time a
+    // transition is reported, and a 0 there made the save for the video just left be skipped.
+    private var lastDuration = 0L
+
     fun saveNow() {
         val id = player.currentMediaItem?.mediaId ?: return
         lastId = id
-        ResumeStore.save(id, player.currentPosition, player.duration)
+        player.duration.takeIf { it > 0 }?.let { lastDuration = it }
+        ResumeStore.save(id, player.currentPosition, lastDuration)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -93,7 +98,11 @@ class ResumeSaver(private val player: Player) : Player.Listener {
 
         val oldId = oldPosition.mediaItem?.mediaId
         if (oldId != null && oldId != newPosition.mediaItem?.mediaId) {
-            val duration = player.duration.takeIf { lastId == oldId } ?: 0L
+            val duration = if (lastId == oldId) {
+                player.duration.takeIf { it > 0 } ?: lastDuration
+            } else {
+                lastDuration
+            }
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) ResumeStore.save(oldId, Long.MAX_VALUE, Long.MAX_VALUE)
             else if (duration > 0) ResumeStore.save(oldId, oldPosition.positionMs, duration)
         } else saveNow()
