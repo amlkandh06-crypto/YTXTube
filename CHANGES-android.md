@@ -49,7 +49,7 @@ Applied on top of the pass above, in order. Every item is in except the split of
 | 4 | Arabic plural forms (zero/one/two/few/many/other) | `I18n.kt` |
 | 5 | Live chat polls only while it is on screen, with backoff, and pauses in the background | `LiveChat.kt` |
 | 6 | Display mode is chosen per playback instead of pinning the highest refresh rate | `MainActivity.kt` |
-| 7 | The WebView for sign-in is created on first use, and the PoToken pre-warm waits until a video has actually played | `YTXTubeApplication.kt`, `SignIn.kt` |
+| 7 | The WebView for sign-in is created on first use, and the PoToken pre-warm waits until a video has actually played | `RawaTubeApplication.kt`, `SignIn.kt` |
 | 8 | Cancelling an update download really cancels it | `Updates.kt` |
 | 9 | A missing or mismatched update checksum is reported, never skipped | `Updates.kt` |
 | 10 | The SponsorBlock cache is bounded | `SponsorBlock.kt` |
@@ -102,7 +102,9 @@ KEYSTORE_FILE=/path/to/release.keystore KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_
 
 The app is **RawaTube** now: `app_name`, the 41 translated strings in `LanguageSettings.kt`, the
 settings and update screens, and the download folder (`RawaTube Downloads`). The package id stays
-`com.tensei.ytxtube` so nothing breaks, and `Downloads.legacyDir` still reads the old
+`com.rawatube.app`, and `Downloads.migrateLegacyFolder()` moves a user's existing downloads
+out of the old folder on first launch, so nothing is lost. The old folder name is the one
+string kept on purpose.
 `YTXTube Downloads` folder, so downloads made before the rename stay in the list. Log tags, the
 GitHub repo URL, the `User-Agent` and the updater's asset name were deliberately left as they were.
 
