@@ -440,8 +440,11 @@ fun LibraryScreen(
                 item {
                     EmptyState(
                         icon = Icons.Rounded.VideoLibrary,
-                        title = "Your library",
-                        body = "Sign in with Google for your history, Watch later, liked videos and playlists.",
+                        title = I18n.t("library_your_library", "Your library"),
+                        body = I18n.t(
+                            "library_signin_body",
+                            "Sign in with Google for your history, Watch later, liked videos and playlists.",
+                        ),
                         action = { PillButton("Sign in with Google", onSignIn) },
                     )
                 }
@@ -482,7 +485,7 @@ fun LibraryScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 4.dp, modifier = Modifier.size(28.dp))
                     }
                     else -> Text(
-                        lib.history.error ?: "Nothing watched yet.",
+                        lib.history.error ?: I18n.t("library_nothing_watched", "Nothing watched yet."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.Body,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
@@ -902,8 +905,8 @@ fun SearchScreen(
                 } else if (state.suggestions.isEmpty() && matchingHistory.isEmpty()) {
                     EmptyState(
                         icon = Icons.Rounded.Search,
-                        title = "Keep typing",
-                        body = "Suggestions appear as you enter a search.",
+                        title = I18n.t("search_keep_typing", "Keep typing"),
+                        body = I18n.t("search_suggestions_body", "Suggestions appear as you enter a search."),
                     )
                 } else {
                     LazyColumn(contentPadding = contentPadding) {
@@ -976,9 +979,9 @@ fun SearchScreen(
             state.loading && state.results.isEmpty() -> SkeletonFeed(rows = 4)
             state.error != null -> EmptyState(
                 icon = Icons.Rounded.CloudOff,
-                title = "Search didn't load",
+                title = I18n.t("search_failed", "Search didn't load"),
                 body = state.error.orEmpty(),
-                action = { PillButton("Try again", { state.submit() }) },
+                action = { PillButton(I18n.t("ui_try_again", "Try again"), { state.submit() }) },
             )
             state.submitted.isEmpty() -> {
                 val history = SearchHistory.queries

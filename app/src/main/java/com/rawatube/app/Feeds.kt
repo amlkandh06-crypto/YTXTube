@@ -316,9 +316,9 @@ fun FeedList(
             feed.error != null && listVideos.isEmpty() -> item {
                 EmptyState(
                     icon = Icons.Rounded.CloudOff,
-                    title = "Couldn't load this",
+                    title = I18n.t("feed_failed", "Couldn't load this"),
                     body = feed.error.orEmpty(),
-                    action = { PillButton("Try again", { feed.refresh() }) },
+                    action = { PillButton(I18n.t("ui_try_again", "Try again"), { feed.refresh() }) },
                 )
             }
             feed.loading && listVideos.isEmpty() -> items(4) { SkeletonCard() }

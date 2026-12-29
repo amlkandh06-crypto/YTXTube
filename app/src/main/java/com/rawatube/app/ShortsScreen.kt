@@ -533,7 +533,7 @@ fun ShortsScreen(
         info = loaded
         if (loaded == null) {
             loading = false
-            playError = "Couldn't load this Short."
+            playError = I18n.t("short_failed", "Couldn't load this Short.")
             return@LaunchedEffect
         }
         likeCount = loaded.likeCount

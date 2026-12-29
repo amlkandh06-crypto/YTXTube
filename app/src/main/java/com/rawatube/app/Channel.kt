@@ -283,8 +283,8 @@ fun ChannelScreen(
         val d = state.details
         when {
             d == null && state.error != null -> Box(Modifier.padding(top = top)) { EmptyState(
-                Icons.Rounded.CloudOff, "Couldn't load this channel", state.error.orEmpty(),
-                action = { PillButton("Try again", state::load) },
+                Icons.Rounded.CloudOff, I18n.t("channel_failed", "Couldn't load this channel"), state.error.orEmpty(),
+                action = { PillButton(I18n.t("ui_try_again", "Try again"), state::load) },
             ) }
             d == null -> Box(Modifier.fillMaxWidth().padding(top = top + 60.dp), Alignment.Center) {
                 CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(36.dp))

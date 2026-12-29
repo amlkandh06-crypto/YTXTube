@@ -1307,7 +1307,7 @@ private fun MusicMixScreen(
                 }
                 error != null -> EmptyState(
                     icon = Icons.Rounded.MusicNote,
-                    title = "Couldn't load this mix",
+                    title = I18n.t("mix_failed", "Couldn't load this mix"),
                     body = error,
                     action = { PillButton("Retry", onClick = onRetry) },
                 )
