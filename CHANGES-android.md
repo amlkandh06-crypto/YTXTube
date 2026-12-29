@@ -2,10 +2,12 @@
 
 Branch `improve`, based on `d8c30b4`.
 
-Build status: CI builds this branch on every push (`.github/workflows/build.yml`). As of the last
-run the unit tests, lint and `assembleDebug` all pass and the debug APK is attached to the run.
-The Android build could not run in the agent sandbox (no emulator, 2-minute command limit), so the
-first real compile happens in CI.
+Build status: CI builds this branch on every push (`.github/workflows/build.yml`). Unit tests pass
+(35 tests, 6 files). Lint does **not** pass yet: the app has nine real `NewApi`/`WrongConstant`
+errors in its own code, and `assembleDebug` is skipped while lint fails, so no APK is attached to
+recent runs. The last run that produced an APK was 52437147810, which predates the second pass.
+The Android build could not run in the agent sandbox (no emulator, 2-minute command limit), so CI is
+the compiler of record.
 
 ## Done in this pass
 
@@ -61,15 +63,15 @@ Applied on top of the pass above, in order. Every item is in except the split of
 | 19 | The `!!` in the download sheet is gone | `DownloadsUi.kt` |
 | 20 | HDR output is restored from the saved setting instead of forced | `MainActivity.kt` |
 | 21 | **Split `YtxTubeApp`**: section 1 done (`AppBackHandlers` in `AppNavigation.kt`, one ordered back-rule set, which also removed a duplicated handler). Sections 2-6 (chrome, mini player, destinations host, overlays, effects) still to extract | `AppNavigation.kt`, `MainActivity.kt` |
-| 22 | Lint is hard on branch builds | `.github/workflows/build.yml` |
+| 22 | Lint is hard on branch builds. It currently fails on nine real API-level errors in the app's own code, which are being fixed one by one; warnings get a baseline so they cannot hide an error | `.github/workflows/build.yml` |
 | 23 | CI builds an unsigned release through R8 on every push | `.github/workflows/build.yml` |
 | 24 | 35 unit tests in 6 files (was 17 in 4): caption formats, SponsorBlock categories, translation coverage, and the existing parsers | `app/src/test/` |
 
 ## Build status
 
 CI builds this branch on every push (`.github/workflows/build.yml`): unit tests, lint, then
-`assembleDebug`, with the APK uploaded as an artifact. The last fully green run on this branch built the debug APK
-with 35 unit tests and hard lint.
+`assembleDebug`, with the APK uploaded as an artifact. Recent runs stop at lint (see above), so the
+debug APK has not been rebuilt since the second pass.
 
 The Android build cannot run in the agent sandbox itself (no emulator, and every shell command is
 capped at two minutes, shorter than one `:app:compileDebugKotlin`), so CI is the compiler of record.
