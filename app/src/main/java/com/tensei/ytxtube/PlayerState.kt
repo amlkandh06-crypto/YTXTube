@@ -233,6 +233,10 @@ class PlayerState(private val scope: CoroutineScope) {
         private set
 
     var playingFormat by mutableStateOf<String?>(null)
+
+    /** True while the stream actually on screen is an HDR rendition. */
+    var playingHdr by mutableStateOf(false)
+        private set
         private set
 
     var decodedHeight by mutableStateOf<Int?>(null)
@@ -760,6 +764,7 @@ class PlayerState(private val scope: CoroutineScope) {
         player.playWhenReady = playWhenReady
         val info = StreamCache.get(item.id) ?: return
         val picked = StreamSelection.pick(info)
+        playingHdr = picked.hdr
         details = details?.copy(
             quality = picked.playedHeight?.let { "${it}p${if (picked.hdr) " HDR" else ""}" },
         )

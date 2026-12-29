@@ -5,9 +5,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -134,6 +136,13 @@ data class AccountSummary(
 )
 
 object Account {
+    /**
+     * Background work for the account layer used to run on ad-hoc CoroutineScope objects
+     * created on the spot, which nothing could cancel and which outlived every screen.
+     */
+    private val io: CoroutineScope by lazy {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
     var profile by mutableStateOf<Profile?>(null)
         private set
     val signedIn get() = profile != null
@@ -221,14 +230,18 @@ object Account {
         // Keep the web session warm: refresh the client config in the
         // background when it has aged, so feeds and posting don't rot.
         if (signedIn) {
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { refreshConfigIfStale() }
+            io.launch { refreshConfigIfStale() }
         }
 
         if (entries.isNotEmpty()) {
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            io.launch {
                 val emailRegex = Regex("""[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}""")
+                val now = System.currentTimeMillis()
                 entries.forEachIndexed { i, e ->
-                    if (!isCleanAccountName(e.name) || e.email.isNullOrBlank()) {
+                    val lastTry = store?.get("scrape_at_" + e.id)?.toLongOrNull() ?: 0L
+                    val due = now - lastTry > SCRAPE_INTERVAL_MS
+                    if (due && (!isCleanAccountName(e.name) || e.email.isNullOrBlank())) {
+                        store?.put("scrape_at_" + e.id, now.toString())
                         runCatching {
                             val req = Request.Builder().url("https://www.youtube.com/?hl=en")
                                 .header("User-Agent", Net.USER_AGENT)
@@ -706,6 +719,9 @@ object Account {
     // personalised feed broken until the next app start. An hour is cheap — the
     // refresh is one request — and it keeps the client version current.
     private const val CONFIG_FRESH_MS = 60 * 60 * 1000L
+
+    /** Profile scraping is a nicety; retrying it on every cold start was pure waste. */
+    private const val SCRAPE_INTERVAL_MS = 24 * 60 * 60 * 1000L
 
     internal fun clientVersion() = clientVersion
     internal fun visitorData() = visitorData

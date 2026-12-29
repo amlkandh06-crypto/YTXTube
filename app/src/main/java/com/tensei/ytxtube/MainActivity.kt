@@ -153,20 +153,60 @@ class MainActivity : ComponentActivity() {
             )
         }
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
-        setHighestRefreshRate()
-        enableHdrOutput()
+        // Neither the top refresh rate nor the HDR colour mode is pinned at launch any
+        // more: both are switched per playback (see applyPlaybackDisplayMode). A 120 Hz
+        // panel used to run at 120 Hz on every static screen.
+        applyPlaybackDisplayMode(playing = false, hdr = false)
 
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        // The notification permission is asked for the first time something actually
+        // needs it (first playback or download), not before the user has done anything.
         setContent { YtxTubeTheme { YtxTubeApp() } }
     }
 
     override fun onResume() {
         super.onResume()
-        setHighestRefreshRate()
+        applyPlaybackDisplayMode(lastPlaying, lastHdr)
+    }
+
+    private var lastPlaying = false
+    private var lastHdr = false
+    private var askedForNotifications = false
+
+    private val storagePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /**
+     * API 24-28 need WRITE_EXTERNAL_STORAGE before a finished download can be copied
+     * into Download/. Newer versions publish through MediaStore and need nothing.
+     */
+    internal fun ensureLegacyStoragePermission() {
+        if (Build.VERSION.SDK_INT > 28) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        runCatching { storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+    }
+
+    /** Asks once, the first time a notification would actually be posted. */
+    internal fun ensureNotificationPermission() {
+        if (askedForNotifications) return
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        askedForNotifications = true
+        runCatching { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
+
+    /** Called while a video is on screen: high refresh rate and HDR only then. */
+    internal fun applyPlaybackDisplayMode(playing: Boolean, hdr: Boolean) {
+        lastPlaying = playing
+        lastHdr = hdr
+        setHighestRefreshRate(playing)
+        setHdrOutput(playing && hdr)
     }
 
     override fun onPause() {
@@ -202,8 +242,16 @@ class MainActivity : ComponentActivity() {
         intentHandler?.invoke(intent)
     }
 
-    private fun setHighestRefreshRate() {
+    private fun setHighestRefreshRate(playing: Boolean) {
         runCatching {
+            if (!playing) {
+                // 0 = the system's default mode, which is where the panel should sit
+                // whenever nothing is playing.
+                val lp = window.attributes
+                lp.preferredDisplayModeId = 0
+                window.attributes = lp
+                return
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val disp = display ?: return
                 val currentMode = disp.mode
@@ -240,13 +288,16 @@ class MainActivity : ComponentActivity() {
      * HDR video only reaches the panel when the window opts into the HDR color mode.
      * Without this the compositor tone-maps 10-bit BT.2020 frames back to SDR.
      */
-    private fun enableHdrOutput() {
+    private fun setHdrOutput(enabled: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
             @Suppress("DEPRECATION")
             val disp = display ?: return
-            if (disp.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true) {
-                window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_HDR
+            val canDoHdr = disp.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
+            window.colorMode = if (enabled && canDoHdr) {
+                android.content.pm.ActivityInfo.COLOR_MODE_HDR
+            } else {
+                android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT
             }
         }
     }
@@ -430,6 +481,14 @@ fun YtxTubeApp() {
     }
 
     val isVideoPlaying = player.isPlaying && !player.isMusicMode
+
+    // Display mode (refresh rate + HDR colour mode) follows playback instead of being
+    // pinned for the whole session, and the notification permission is asked for the
+    // first time something is actually playing.
+    SideEffect {
+        mainActivity?.applyPlaybackDisplayMode(playing = isVideoPlaying, hdr = player.playingHdr)
+        if (player.current != null) mainActivity?.ensureNotificationPermission()
+    }
     val isShortsPlaying = (tab == Tab.Shorts || shortsEntry != null) && mainActivity?.shortsPlayerHolder?.isPlaying == true
 
     LaunchedEffect(isVideoPlaying, isShortsPlaying, player.videoAspect) {

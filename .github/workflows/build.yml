@@ -32,10 +32,14 @@ jobs:
 
       - name: Lint
         run: ./gradlew :app:lintDebug --stacktrace
-        continue-on-error: true
 
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+
+      # R8 and the ProGuard keep rules only run for a release build, so a missing keep
+      # rule used to surface after tagging. Build unsigned here to exercise them.
+      - name: Assemble release (unsigned, runs R8)
+        run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Upload test report on failure
         if: failure()

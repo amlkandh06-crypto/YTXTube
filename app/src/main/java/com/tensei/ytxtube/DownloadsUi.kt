@@ -152,6 +152,11 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                     Button(
                         onClick = {
                             if (choice != null) {
+                                // Ask for the legacy storage permission before the first
+                                // publish on API <= 28, otherwise the file never leaves
+                                // private storage and stays invisible to a file manager.
+                                (androidx.compose.ui.platform.LocalContext.current as? MainActivity)
+                                    ?.ensureLegacyStoragePermission()
                                 val added = Downloads.enqueue(video, choice)
                                 onDownloadStarted?.invoke(if (added) "Downloading ${choice.label} • ${video.title}" else "Already in downloads")
                                 onDismiss()
