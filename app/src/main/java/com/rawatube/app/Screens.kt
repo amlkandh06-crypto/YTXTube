@@ -973,9 +973,7 @@ fun SearchScreen(
                     }
                 }
             }
-            state.loading && state.results.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 48.dp), Alignment.Center) {
-                CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(36.dp))
-            }
+            state.loading && state.results.isEmpty() -> SkeletonFeed(rows = 4)
             state.error != null -> EmptyState(
                 icon = Icons.Rounded.CloudOff,
                 title = "Search didn't load",

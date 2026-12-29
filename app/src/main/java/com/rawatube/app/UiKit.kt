@@ -287,6 +287,77 @@ fun Thumbnail(
 }
 
 /**
+ * A feed placeholder shaped like the cards it stands in for: the 16:9 picture, the avatar and
+ * the two text lines, at the card's real height. The first load used to be a spinner in the
+ * middle of an empty screen, so the feed jumped from nothing to everything.
+ */
+@Composable
+fun SkeletonCard(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val reduced = rememberReducedMotion()
+    val base = c.surfaceContainerHigh
+    val pulse = if (reduced) {
+        0.6f
+    } else {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+        val value by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.75f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(900, easing = Motion.Emphasized),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "skeletonPulse",
+        )
+        value
+    }
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(Corners.Card))
+                .background(base.copy(alpha = pulse)),
+        )
+        Spacer(Modifier.height(9.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(base.copy(alpha = pulse)),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.9f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(Corners.Badge))
+                        .background(base.copy(alpha = pulse)),
+                )
+                Spacer(Modifier.height(7.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(Corners.Badge))
+                        .background(base.copy(alpha = pulse)),
+                )
+            }
+        }
+    }
+}
+
+/** A column of [rows] card skeletons, for a feed that has nothing to show yet. */
+@Composable
+fun SkeletonFeed(rows: Int = 4, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        repeat(rows) { SkeletonCard() }
+    }
+}
+
+/**
  * One chip for every filter row in the app. It is the shape the settings chips already used:
  * the selected chip takes the theme accent, the rest sit on surfaceContainerHigh, so a theme
  * change reaches the home filters and the channel tabs too. Before this there were four

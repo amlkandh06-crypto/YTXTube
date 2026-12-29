@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -274,6 +275,28 @@ fun FeedList(
         }
     }
     LaunchedEffect(nearEnd, listVideos.size) { if (nearEnd && listVideos.isNotEmpty()) feed.loadMore() }
+    // From 600dp the feed is two columns of the same card, so a tablet or a landscape phone
+    // stops showing one full-width video per screen. The list stays a LazyColumn and the cards
+    // are chunked into rows, which keeps the header, the Shorts shelf and paging as they were.
+    val columns = if (LocalConfiguration.current.screenWidthDp >= 600) 2 else 1
+    fun LazyListScope.videoRows(videos: List<VideoItem>) {
+        items(videos.chunked(columns), key = { row -> row.joinToString("-") { it.id } }) { row ->
+            Row(
+                // animateItem belongs on the item's own root, which is this row now.
+                Modifier.fillMaxWidth().then(if (reduced) Modifier else Modifier.animateItem()),
+                horizontalArrangement = if (columns > 1) Arrangement.spacedBy(10.dp) else Arrangement.Start,
+            ) {
+                row.forEach { video ->
+                    VideoCard(
+                        video,
+                        onClick = { onOpen(video) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
     PullToRefresh(enabled = pullToRefresh, refreshing = feed.refreshing, onRefresh = feed::refresh, topPadding = indicatorTop) {
     LazyColumn(state = list, contentPadding = contentPadding) {
         header()
@@ -281,29 +304,11 @@ fun FeedList(
         // videos; mirror that instead of mixing Shorts in as video cards.
         val shelfAt = if (shortsShelf.isNotEmpty()) minOf(4, listVideos.size) else -1
         if (shelfAt >= 0) {
-            items(listVideos.take(shelfAt), key = { it.id }) { video ->
-                VideoCard(
-                    video,
-                    onClick = { onOpen(video) },
-                    modifier = if (reduced) Modifier else Modifier.animateItem(),
-                )
-            }
+            videoRows(listVideos.take(shelfAt))
             item(key = "shorts_shelf") { ShortsShelf(shortsShelf, onOpenShort) }
-            items(listVideos.drop(shelfAt), key = { it.id }) { video ->
-                VideoCard(
-                    video,
-                    onClick = { onOpen(video) },
-                    modifier = if (reduced) Modifier else Modifier.animateItem(),
-                )
-            }
+            videoRows(listVideos.drop(shelfAt))
         } else {
-            items(listVideos, key = { it.id }) { video ->
-                VideoCard(
-                    video,
-                    onClick = { onOpen(video) },
-                    modifier = if (reduced) Modifier else Modifier.animateItem(),
-                )
-            }
+            videoRows(listVideos)
         }
         when {
 
@@ -316,6 +321,7 @@ fun FeedList(
                     action = { PillButton("Try again", { feed.refresh() }) },
                 )
             }
+            feed.loading && listVideos.isEmpty() -> items(4) { SkeletonCard() }
             feed.loading || feed.hasMore -> item {
                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
                     CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))
