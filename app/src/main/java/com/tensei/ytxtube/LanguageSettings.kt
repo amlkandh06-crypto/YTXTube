@@ -263,15 +263,32 @@ object I18n {
                 "year" -> "há $count ano${if (count == 1L) "" else "s"}"
                 else -> "há $count $unit"
             }
-            "ar" -> when (unit) {
-                "second" -> "منذ $count ثانية"
-                "minute" -> "منذ $count دقيقة"
-                "hour" -> "منذ $count ساعة"
-                "day" -> "منذ $count يوم"
-                "week" -> "منذ $count أسبوع"
-                "month" -> "منذ $count شهر"
-                "year" -> "منذ $count سنة"
-                else -> "منذ $count $unit"
+            "ar" -> {
+                // Arabic has four count categories, not one: 1 has no number, 2 is a
+                // dual, 3-10 takes the plural, 11+ goes back to the singular accusative.
+                // «منذ 2 يوم» and «منذ 3 يوم» were both wrong.
+                val forms = when (unit) {
+                    "second" -> listOf("ثانية", "ثانيتين", "ثوانٍ", "ثانية")
+                    "minute" -> listOf("دقيقة", "دقيقتين", "دقائق", "دقيقة")
+                    "hour" -> listOf("ساعة", "ساعتين", "ساعات", "ساعة")
+                    "day" -> listOf("يوم", "يومين", "أيام", "يومًا")
+                    "week" -> listOf("أسبوع", "أسبوعين", "أسابيع", "أسبوعًا")
+                    "month" -> listOf("شهر", "شهرين", "أشهر", "شهرًا")
+                    "year" -> listOf("سنة", "سنتين", "سنوات", "سنة")
+                    else -> null
+                }
+                if (forms == null) {
+                    "منذ $count $unit"
+                } else {
+                    val n = count % 100
+                    val word = when {
+                        count == 1L -> forms[0]
+                        count == 2L -> forms[1]
+                        n in 3..10 -> forms[2]
+                        else -> forms[3]
+                    }
+                    if (count == 1L || count == 2L) "منذ $word" else "منذ $count $word"
+                }
             }
             "zh" -> when (unit) {
                 "second" -> "${count}秒前"

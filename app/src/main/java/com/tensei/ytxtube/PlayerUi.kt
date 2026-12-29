@@ -199,6 +199,20 @@ fun PlayerScreen(
     DisposableEffect(Unit) {
         onDispose { state.liveChat.stop() }
     }
+    // Keep the poll loop in step with the screen being on: a live chat nobody is
+    // looking at should not keep asking YouTube every few seconds.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> state.liveChat.visible = true
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> state.liveChat.visible = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
 
     val interactive = state.expanded || morph.dragging

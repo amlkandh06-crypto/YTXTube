@@ -136,8 +136,23 @@ class LiveChatState(private val scope: CoroutineScope) {
                 if (channelId == null) channelId = start.channelId
                 if (sendParams == null) sendParams = start.sendParams
                 var cursor = start.continuation
+                var failures = 0
                 while (isActive) {
-                    val page = withContext(Dispatchers.IO) { LiveChatFeed.page(cursor) }
+                    // Polling is paused while the app is not visible: a 2.5 s loop in the
+                    // background is pure battery and data for messages nobody is reading.
+                    if (!visible) {
+                        delay(1_000)
+                        continue
+                    }
+                    val page = runCatching { withContext(Dispatchers.IO) { LiveChatFeed.page(cursor) } }
+                        .getOrNull()
+                    if (page == null) {
+                        // Back off instead of hammering a failing endpoint.
+                        failures = (failures + 1).coerceAtMost(5)
+                        delay((2_500L shl (failures - 1)).coerceAtMost(30_000L))
+                        continue
+                    }
+                    failures = 0
                     if (page.messages.isNotEmpty()) {
                         val seen = messages.mapTo(HashSet()) { it.id }
                         messages = (messages + page.messages.filter { seen.add(it.id) }).takeLast(220)
@@ -146,7 +161,7 @@ class LiveChatState(private val scope: CoroutineScope) {
                     page.next?.takeIf { it.isNotBlank() }?.let { cursor = it }
                     live = true
                     loading = false
-                    delay(2_500)
+                    delay(6_000)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -156,6 +171,12 @@ class LiveChatState(private val scope: CoroutineScope) {
             }
         }
     }
+
+    /** Set from the player screen: false pauses the poll loop without dropping state. */
+    var visible: Boolean = true
+        set(value) {
+            field = value
+        }
 
     fun stop() {
         job?.cancel()
