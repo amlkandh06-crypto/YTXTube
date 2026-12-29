@@ -3,6 +3,11 @@ package com.rawatube.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,6 +37,11 @@ object WatchHistory {
     // read-modify-write the list, so the state is guarded: without it two quick plays lost an
     // entry and a clear during a play resurrected the list.
     private val lock = Any()
+
+    // record() runs inside the tap handler that opens a video, so the 200-entry JSON is built
+    // and written on a background scope instead of on the frame the user is waiting for.
+    private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var writeJob: Job? = null
 
     @Volatile
     private var loaded = false
@@ -75,7 +85,9 @@ object WatchHistory {
             loadLocked()
             val fresh = video.copy(localUri = null)
             videos = (listOf(fresh) + videos.filter { it.id != fresh.id }).take(MAX)
-            persistLocked()
+            val snapshot = videos
+            writeJob?.cancel()
+            writeJob = writeScope.launch { write(snapshot) }
         }
     }
 
@@ -86,14 +98,15 @@ object WatchHistory {
         synchronized(lock) {
             loadLocked()
             videos = emptyList()
-            prefs.edit().remove(KEY).apply()
+            writeJob?.cancel()
+            writeScope.launch { runCatching { prefs.edit().remove(KEY).apply() } }
         }
     }
 
-    private fun persistLocked() {
+    private fun write(snapshot: List<VideoItem>) {
         runCatching {
             val array = JSONArray()
-            videos.forEach { item ->
+            snapshot.forEach { item ->
                 array.put(
                     JSONObject()
                         .put("id", item.id)

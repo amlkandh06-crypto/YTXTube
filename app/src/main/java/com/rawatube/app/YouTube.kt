@@ -7,7 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.text.HtmlCompat
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.MediaFormat
@@ -1236,6 +1241,13 @@ object SeenShorts {
     private val memorySeen = LinkedHashSet<String>()
     private var initialized = false
 
+    // Every Shorts swipe called markSeen, which joined 5000 ids into ~55KB of text and wrote
+    // it to prefs on the main thread, inside a lock. The in-memory set stays exact; the file
+    // write is debounced and runs off the main thread.
+    private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var writeJob: Job? = null
+    private var writeContext: Context? = null
+
     fun init(context: Context) {
         if (initialized) return
         initialized = true
@@ -1258,10 +1270,22 @@ object SeenShorts {
                 val oldest = memorySeen.firstOrNull() ?: break
                 memorySeen.remove(oldest)
             }
-            runCatching {
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                prefs.edit().putString(KEY_SEEN, memorySeen.joinToString(",")).apply()
+            writeContext = context.applicationContext
+            writeJob?.cancel()
+            writeJob = writeScope.launch {
+                delay(1500)
+                flush()
             }
+        }
+    }
+
+    /** Writes the seen set once the swipes have settled. */
+    private fun flush() {
+        val context = writeContext ?: return
+        val text = synchronized(memorySeen) { memorySeen.joinToString(",") }
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_SEEN, text).apply()
         }
     }
 

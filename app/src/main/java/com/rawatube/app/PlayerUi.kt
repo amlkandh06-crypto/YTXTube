@@ -807,9 +807,11 @@ fun LiquidMiniPlayer(
                         backdrop = backdrop,
                         shape = { shape },
                         effects = {
+                            // The lens and its chromatic aberration re-sample the backdrop for
+                            // every pixel of an 18dp refraction on a bar that sits on the home
+                            // screen all the time. Vibrancy and blur keep the glass look.
                             vibrancy()
-                            blur(18f.dp.toPx())
-                            lens(18f.dp.toPx(), 18f.dp.toPx(), chromaticAberration = true)
+                            blur(16f.dp.toPx())
                         },
                         onDrawSurface = { drawRect(glassTint) },
                     )
@@ -980,7 +982,6 @@ fun MiniPlayer(
             }
         }
 
-        val progress = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
         Box(
             Modifier
                 .align(Alignment.BottomStart)
@@ -988,12 +989,7 @@ fun MiniPlayer(
                 .height(2.dp)
                 .background(Color.White.copy(alpha = 0.38f)),
         ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progress)
-                    .background(Color(0xFFFF0000)),
-            )
+            PlaybackProgressFill(state, Color(0xFFFF0000))
         }
     }
 }
@@ -1076,7 +1072,6 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
         }
 
 
-        val progress = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
         Box(
             Modifier
                 .align(Alignment.BottomStart)
@@ -1084,14 +1079,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
                 .height(3.dp)
                 .background(c.onSurface.copy(alpha = 0.1f))
         ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progress)
-                    .background(
-                        Brush.horizontalGradient(listOf(c.primary, c.tertiary)),
-                    ),
-            )
+            PlaybackProgressFill(state, Brush.horizontalGradient(listOf(c.primary, c.tertiary)))
         }
     }
 }
@@ -1897,14 +1885,34 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
         }
     }
 
-    val progress = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
     Box(
         Modifier
             .align(Alignment.BottomStart)
-            .fillMaxWidth(progress)
-            .height(2.dp)
-            .background(c.primary),
-    )
+            .fillMaxWidth()
+            .height(2.dp),
+    ) {
+        PlaybackProgressFill(state, c.primary)
+    }
+}
+
+/**
+ * The progress fill reads the position itself. Reading it in the player's body rebuilt the
+ * whole mini player - blur, lens and all - four times a second.
+ */
+@Composable
+private fun PlaybackProgressFill(state: PlayerState, color: Color) {
+    val progress = if (state.durationMs > 0) {
+        (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(color))
+}
+
+@Composable
+private fun PlaybackProgressFill(state: PlayerState, brush: Brush) {
+    val progress = if (state.durationMs > 0) {
+        (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(brush))
 }
 
 @Composable

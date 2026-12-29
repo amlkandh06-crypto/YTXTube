@@ -730,10 +730,10 @@ fun VideoContent(
                         Modifier.height(EdgeScrubTimeRowHeight),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(formatDuration(state.scrubPreviewMs ?: state.positionMs), color = Color.White, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold)
-                        Text(I18n.t("ui_text", " / ") + formatDuration(state.durationMs),
-                            color = Color.White.copy(alpha = 0.72f), fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
+                        LiveTimeText(state, state.scrubPreviewMs, Color.White, Modifier)
+                        LiveTimeText(
+                            state, state.scrubPreviewMs, Color.White.copy(alpha = 0.72f),
+                            Modifier.weight(1f), prefix = I18n.t("ui_text", " / "),
                         )
                         state.askSegment?.let { segment ->
                             SkipSegmentPill(segment, enabled = true) { touched(); state.skipSegment(segment) }
@@ -822,9 +822,9 @@ fun VideoContent(
             }
             Scrubber(
                 segments = segments,
-                positionMs = state.positionMs,
-                bufferedMs = state.bufferedMs,
-                durationMs = state.durationMs,
+                positionMsProvider = { state.positionMs },
+                bufferedMsProvider = { state.bufferedMs },
+                durationMsProvider = { state.durationMs },
                 enabled = interactive,
                 active = scrubActive,
                 relativeDrag = true,
@@ -964,9 +964,9 @@ fun AudioOnlyStage(
             var scrubPreview by remember { mutableStateOf<Long?>(null) }
             Scrubber(
                 segments = if (SponsorBlock.enabled) state.segments.filter { it.action != SponsorBlock.Action.Off } else emptyList(),
-                positionMs = state.positionMs,
-                bufferedMs = state.bufferedMs,
-                durationMs = state.durationMs,
+                positionMsProvider = { state.positionMs },
+                bufferedMsProvider = { state.bufferedMs },
+                durationMsProvider = { state.durationMs },
                 enabled = interactive,
                 onPreview = { scrubPreview = it },
                 onSeek = { scrubPreview = null; state.seekTo(it) },
@@ -979,15 +979,15 @@ fun AudioOnlyStage(
             )
             Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                 val time = Modifier.width(56.dp)
-                Text(formatDuration(scrubPreview ?: state.positionMs), color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold, modifier = time)
+                LiveTimeText(state, scrubPreview, c.onSurfaceVariant, time)
 
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     val ask = state.askSegment
                     if (ask != null) SkipSegmentPill(ask, enabled = interactive) { state.skipSegment(ask) }
                     else SkippedNote(state, Modifier)
                 }
-                Text(
-                    formatDuration(state.durationMs), color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold,
+                LiveDurationText(
+                    state, c.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = time,
                 )
             }
@@ -1690,12 +1690,54 @@ private val FullscreenScrubKnobDragging = 6.dp
 
 
 
+/**
+ * The position and duration labels read the state themselves. Reading them in VideoContent's
+ * body meant the player controls, the gradient, the captions and the speed badge were all
+ * rebuilt on every 250ms tick.
+ */
+@Composable
+private fun LiveTimeText(
+    state: PlayerState,
+    preview: Long?,
+    color: Color,
+    modifier: Modifier = Modifier,
+    prefix: String = "",
+) {
+    Text(
+        prefix + formatDuration(preview ?: state.positionMs),
+        color = color,
+        fontSize = TextSize.Secondary,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun LiveDurationText(
+    state: PlayerState,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+) {
+    Text(
+        formatDuration(state.durationMs),
+        color = color,
+        fontSize = TextSize.Secondary,
+        fontWeight = FontWeight.ExtraBold,
+        modifier = modifier,
+        textAlign = textAlign ?: androidx.compose.ui.text.style.TextAlign.Start,
+    )
+}
+
 @Composable
 private fun Scrubber(
     segments: List<SponsorBlock.Segment>,
-    positionMs: Long,
-    bufferedMs: Long,
-    durationMs: Long,
+    // Providers, not values: the ticker writes position four times a second, and reading it
+    // in the caller's body rebuilt the whole player surface with every tick. The read now
+    // happens here, so only the scrubber itself recomposes.
+    positionMsProvider: () -> Long,
+    bufferedMsProvider: () -> Long,
+    durationMsProvider: () -> Long,
     enabled: Boolean,
     onPreview: (Long) -> Unit,
     onSeek: (Long) -> Unit,
@@ -1715,6 +1757,9 @@ private fun Scrubber(
     knobDragging: Dp = 9.dp,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val positionMs = positionMsProvider()
+    val bufferedMs = bufferedMsProvider()
+    val durationMs = durationMsProvider()
     val currentPositionMs by rememberUpdatedState(positionMs)
     val duration = durationMs.coerceAtLeast(1L)
     val playedFraction = dragFraction ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)

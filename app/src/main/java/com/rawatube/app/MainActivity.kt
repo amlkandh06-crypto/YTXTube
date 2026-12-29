@@ -413,6 +413,9 @@ fun RawaTubeApp() {
     // feed requests and per-Short extraction.
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(2_000)
+        // The Shorts tab already refuses to prefetch on a metered connection; this warm-up
+        // did not, so it spent data on a feed nobody had asked for yet.
+        if (!ShortsPrefetch.allowed()) return@LaunchedEffect
         runCatching {
             val page = InnerTube.shorts()
             if (page.videos.isNotEmpty()) {
