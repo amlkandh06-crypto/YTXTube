@@ -275,28 +275,6 @@ fun FeedList(
         }
     }
     LaunchedEffect(nearEnd, listVideos.size) { if (nearEnd && listVideos.isNotEmpty()) feed.loadMore() }
-    // From 600dp the feed is two columns of the same card, so a tablet or a landscape phone
-    // stops showing one full-width video per screen. The list stays a LazyColumn and the cards
-    // are chunked into rows, which keeps the header, the Shorts shelf and paging as they were.
-    val columns = if (LocalConfiguration.current.screenWidthDp >= 600) 2 else 1
-    fun LazyListScope.videoRows(videos: List<VideoItem>) {
-        items(videos.chunked(columns), key = { row -> row.joinToString("-") { it.id } }) { row ->
-            Row(
-                // animateItem belongs on the item's own root, which is this row now.
-                Modifier.fillMaxWidth().then(if (reduced) Modifier else Modifier.animateItem()),
-                horizontalArrangement = if (columns > 1) Arrangement.spacedBy(10.dp) else Arrangement.Start,
-            ) {
-                row.forEach { video ->
-                    VideoCard(
-                        video,
-                        onClick = { onOpen(video) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
     PullToRefresh(enabled = pullToRefresh, refreshing = feed.refreshing, onRefresh = feed::refresh, topPadding = indicatorTop) {
     LazyColumn(state = list, contentPadding = contentPadding) {
         header()
@@ -304,11 +282,29 @@ fun FeedList(
         // videos; mirror that instead of mixing Shorts in as video cards.
         val shelfAt = if (shortsShelf.isNotEmpty()) minOf(4, listVideos.size) else -1
         if (shelfAt >= 0) {
-            videoRows(listVideos.take(shelfAt))
+            items(listVideos.take(shelfAt), key = { it.id }) { video ->
+                VideoCard(
+                    video,
+                    onClick = { onOpen(video) },
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
+                )
+            }
             item(key = "shorts_shelf") { ShortsShelf(shortsShelf, onOpenShort) }
-            videoRows(listVideos.drop(shelfAt))
+            items(listVideos.drop(shelfAt), key = { it.id }) { video ->
+                VideoCard(
+                    video,
+                    onClick = { onOpen(video) },
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
+                )
+            }
         } else {
-            videoRows(listVideos)
+            items(listVideos, key = { it.id }) { video ->
+                VideoCard(
+                    video,
+                    onClick = { onOpen(video) },
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
+                )
+            }
         }
         when {
 

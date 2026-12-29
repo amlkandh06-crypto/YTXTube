@@ -397,19 +397,6 @@ fun RawaTubeApp() {
     val appFlipRotation = remember { androidx.compose.animation.core.Animatable(0f) }
     val appContext = LocalContext.current
 
-    // One offline message for the whole app. Without this a dropped connection showed up as
-    // whatever network error string the screen that happened to be loading produced.
-    var offline by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) {
-        val cm = appContext.getSystemService(android.net.ConnectivityManager::class.java)
-        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) { offline = false }
-            override fun onLost(network: android.net.Network) { offline = true }
-        }
-        runCatching { cm?.registerDefaultNetworkCallback(callback) }
-        onDispose { runCatching { cm?.unregisterNetworkCallback(callback) } }
-    }
-
     // In-app self-update was removed with the original developer's repo: it downloaded
     // releases from his GitHub. It comes back when RawaTube has a release repo of its own.
     // Warm the Shorts feed + the first few stream extractions in the
@@ -779,10 +766,12 @@ fun RawaTubeApp() {
                     cameraDistance = 16f
                 }
         ) {
-        // A tab that leaves the screen is disposed instead of being stacked in memory; its
-        // saveable state goes to tabState and comes back when it returns, so Home, Library
-        // and Downloads keep their scroll position. Music stays composed even when hidden
-        // because MusicFeedState is not saveable and it owns the audio state.
+        // Only the selected tab is composed. A hidden tab used to stay composed at alpha 0 so
+        // Music kept its state, but alpha 0 does not stop hit testing: Music is drawn after
+        // Home, so it sat on top of it invisibly and took every touch, which is why the home
+        // screen stopped responding. The saveable holder keeps each tab's scroll position
+        // instead, and the music screen's own state lives in LibraryData and the player, not
+        // in this composition.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -807,7 +796,7 @@ fun RawaTubeApp() {
                     animationSpec = tween(if (reduced) 0 else 180, easing = Motion.Emphasized),
                     label = "tabAlpha",
                 )
-                if (selected || t == Tab.Music) {
+                if (selected) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -1086,32 +1075,6 @@ fun RawaTubeApp() {
                     .padding(end = 10.dp),
             )
         }
-        MotionVisibility(visible = offline) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 10.dp, start = 16.dp, end = 16.dp)
-                    .clip(RoundedCornerShape(Corners.Sheet))
-                    .background(c.surfaceContainerHigh)
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Rounded.CloudOff,
-                    contentDescription = null,
-                    tint = c.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    I18n.t("offline_message", "You're offline. RawaTube will retry when the connection is back."),
-                    color = c.onSurface,
-                    fontSize = TextSize.Secondary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-
         MotionVisibility(
             visible = showBottomBar && !TvMode.isTv,
             enter = slideInVertically(tween(260, easing = Motion.Emphasized)) { it } + fadeIn(tween(160)),
@@ -1168,54 +1131,23 @@ fun RawaTubeApp() {
             }
         }
 
-        // Fullscreen used to swap in with no transition while the mini player had a full
-        // morph. It now enters and leaves on the same spring the morph settles with, so
-        // expanding reads as one movement instead of a cut.
-        val stageMode = when {
-            showFullscreen -> PlayerStageMode.Fullscreen
-            showPlayer -> PlayerStageMode.Mini
-            else -> PlayerStageMode.None
-        }
-        AnimatedContent(
-            targetState = stageMode,
-            transitionSpec = {
-                if (reduced) {
-                    fadeIn(snap()) togetherWith fadeOut(snap())
-                } else {
-                    (fadeIn(tween(160, easing = Motion.Emphasized)) +
-                        scaleIn(
-                            initialScale = 0.92f,
-                            animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
-                        )) togetherWith
-                        (fadeOut(tween(140, easing = Motion.Emphasized)) +
-                            scaleOut(targetScale = 0.97f, animationSpec = tween(180, easing = Motion.Emphasized)))
-                }
-            },
-            label = "playerStage",
-        ) { mode ->
-            // The video surface is one shared texture, and a stage mounts it through
-            // LocalVideoSurface. Two stages mounting it at once re-attach it to the incoming
-            // one and the outgoing stage loses its picture mid-transition, so the stage that
-            // is on its way out is given nothing to mount and only its chrome fades.
-            val leaving = mode != stageMode
-            CompositionLocalProvider(
-                LocalVideoSurface provides if (pip.active || leaving) NoVideoSurface else sharedSurface,
-            ) {
-                when (mode) {
-                    PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
-                        FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
-                    }
-                    PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
-                        PlayerScreen(
-                            player, morph,
-                            onOpen = player::open,
-                            onCollapse = { player.expanded = false },
-                            onFullscreen = { toggleFullscreen() },
-                            onSignIn = { signingIn = true },
-                        )
-                    }
-                    PlayerStageMode.None -> Unit
-                }
+        // Kept as one stage at a time. An AnimatedContent here composed both the fullscreen
+        // and the mini player together, and both mount the single shared video surface, which
+        // re-attaches it mid-transition. The player is not a place to trade correctness for a
+        // fade.
+        if (showFullscreen) {
+            Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
+                FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
+            }
+        } else if (showPlayer) {
+            Box(Modifier.fillMaxSize().glassSource(playerBackdrop)) {
+                PlayerScreen(
+                    player, morph,
+                    onOpen = player::open,
+                    onCollapse = { player.expanded = false },
+                    onFullscreen = { toggleFullscreen() },
+                    onSignIn = { signingIn = true },
+                )
             }
         }
 
@@ -1372,7 +1304,3 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
     }
     return null
 }
-
-
-/** What occupies the player stage: nothing, the mini player, or fullscreen. */
-private enum class PlayerStageMode { None, Mini, Fullscreen }

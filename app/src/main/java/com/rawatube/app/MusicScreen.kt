@@ -193,7 +193,7 @@ fun MusicScreen(
     val state = remember { MusicFeedState(scope) }
 
 
-    val listState = remember { androidx.compose.foundation.lazy.LazyListState() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var lastScrollSignal by remember { mutableIntStateOf(scrollToTop) }
     LaunchedEffect(scrollToTop) {
         if (scrollToTop != lastScrollSignal) {
