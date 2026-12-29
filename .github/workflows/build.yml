@@ -39,7 +39,7 @@ jobs:
       # R8 and the ProGuard keep rules only run for a release build, so a missing keep
       # rule used to surface after tagging. Build unsigned here to exercise them.
       - name: Assemble release (unsigned, runs R8)
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease -PallowUnsignedRelease=true --stacktrace
 
       - name: Upload reports on failure
         if: failure()

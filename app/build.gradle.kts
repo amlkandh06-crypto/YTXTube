@@ -167,10 +167,13 @@ dependencies {
 // A release build with no keystore used to succeed and quietly emit an unsigned APK, which
 // then refuses to install over the signed build users already have. Fail the build instead,
 // and only when a release build actually runs so debug builds stay keystore-free.
+// CI builds an unsigned release on purpose to exercise R8, and says so with
+// -PallowUnsignedRelease=true; without that flag a missing keystore is an error.
+val allowUnsignedRelease = providers.gradleProperty("allowUnsignedRelease").orNull == "true"
 val releaseSigningConfig = android.signingConfigs.getByName("release")
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
     doFirst {
-        if (releaseSigningConfig.storeFile == null) {
+        if (!allowUnsignedRelease && releaseSigningConfig.storeFile == null) {
             throw GradleException(
                 "No release keystore: set KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS and " +
                     "KEY_PASSWORD (or put the key at app/release.keystore). Refusing to build " +
