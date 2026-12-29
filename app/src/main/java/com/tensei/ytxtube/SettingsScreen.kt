@@ -1730,8 +1730,11 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
                             StreamCache.invalidateAll()
                             Downloads.deleteAllDownloadsAndWork()
                             runCatching {
-                                context.cacheDir.deleteRecursively()
-                                context.externalCacheDir?.deleteRecursively()
+                                // Clear the contents, not the cache directories themselves:
+                                // libraries expect cacheDir to exist, and a deleted root makes
+                                // the next cache write fail.
+                                clearCacheContents(context.cacheDir)
+                                context.externalCacheDir?.let { clearCacheContents(it) }
                             }
                             val fresh = calculateStorageData(context)
                             cachedStorageData = fresh
@@ -2229,4 +2232,10 @@ private fun SettingsSwitchRow(
             colors = SwitchDefaults.colors(checkedTrackColor = c.primary),
         )
     }
+
+/** Deletes what is inside a cache directory and keeps the directory itself. */
+private fun clearCacheContents(dir: java.io.File) {
+    dir.listFiles()?.forEach { child -> runCatching { child.deleteRecursively() } }
+}
+
 }

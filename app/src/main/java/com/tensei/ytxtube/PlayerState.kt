@@ -425,8 +425,13 @@ class PlayerState(private val scope: CoroutineScope) {
 
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         val dislikes = fetchDislikeCount(item.id)
-                        if (current?.id == item.id && dislikes >= 0) {
-                            details = details?.copy(dislikes = dislikes)
+                        // Compose state is written on the main thread, and the id is checked
+                        // again there so a slow response for the previous video cannot land
+                        // on the video the user has already switched to.
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                            if (current?.id == item.id && dislikes >= 0) {
+                                details = details?.copy(dislikes = dislikes)
+                            }
                         }
                     }
                 }
