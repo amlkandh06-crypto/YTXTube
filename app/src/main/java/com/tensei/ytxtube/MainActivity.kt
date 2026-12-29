@@ -224,7 +224,10 @@ class MainActivity : ComponentActivity() {
         // refresh rate or an HDR colour mode can leave the next activity flickering.
         runCatching {
             applyPlaybackDisplayMode(playing = false, hdr = false)
-            window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT
+            // Window#setColorMode is API 26; below that there is no HDR colour mode to reset.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT
+            }
         }
         super.onDestroy()
     }
