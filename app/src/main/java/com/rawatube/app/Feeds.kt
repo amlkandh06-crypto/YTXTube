@@ -188,6 +188,13 @@ class LibraryData(scope: CoroutineScope) {
         else FeedPage(emptyList(), null)
     }
     val history = FeedState(scope) { InnerTube.history(it) }
+
+    /**
+     * Held here, not in MusicScreen: the tab leaves the composition whenever another tab is
+     * selected, and a remembered state inside it meant three requests and a spinner every
+     * time the user came back to music.
+     */
+    val music = MusicFeedState(scope)
     var channels by mutableStateOf<List<ChannelRef>>(emptyList())
         private set
     var playlists by mutableStateOf<List<PlaylistRef>>(emptyList())
@@ -211,7 +218,7 @@ class LibraryData(scope: CoroutineScope) {
     }
 
     fun reset() {
-        home.reset(); subscriptions.reset(); history.reset()
+        home.reset(); subscriptions.reset(); history.reset(); music.reset()
         channels = emptyList(); playlists = emptyList()
     }
 }

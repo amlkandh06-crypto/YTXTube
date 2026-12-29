@@ -119,6 +119,18 @@ class MusicFeedState(private val scope: CoroutineScope) {
         if (!initialLoaded && !loading) loadAll(lib)
     }
 
+    /** Drops everything held for the previous account. */
+    fun reset() {
+        job?.cancel()
+        job = null
+        shelves = emptyList()
+        recentPlays = emptyList()
+        likedTracks = emptyList()
+        initialLoaded = false
+        loading = false
+        error = null
+    }
+
     fun loadAll(lib: LibraryData) {
         RecentMusic.load()
         initialLoaded = true
@@ -190,7 +202,8 @@ fun MusicScreen(
     scrollToTop: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
-    val state = remember { MusicFeedState(scope) }
+    // Owned by LibraryData, so leaving the tab no longer throws the loaded feed away.
+    val state = lib.music
 
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
