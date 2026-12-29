@@ -186,6 +186,7 @@ object Downloads {
 
     private const val KEY_CUSTOM_DIR = "custom_download_dir"
     private const val KEY_PUBLISH_PATH = "publish_path"
+    private const val KEY_FILE_IDS = "file_ids"
 
     val currentDownloadDir: File get() = if (::dir.isInitialized) dir else defaultDownloadDir()
 
@@ -676,6 +677,7 @@ object Downloads {
 
         task.error = null
         task.status = DownloadStatus.Complete
+        rememberFileId(task.fileName, task.videoId)
         persist()
         Log.i(TAG, "download ${task.key} complete: ${task.total} bytes at ${task.savedUri ?: "private storage"}")
     }
@@ -1316,6 +1318,19 @@ object Downloads {
         File(workFile(task, "audio").path + ".chunks").delete()
     }
 
+    /** fileName -> videoId, so a restored or renamed file never has its id guessed. */
+    private fun rememberFileId(fileName: String, videoId: String) {
+        runCatching {
+            val map = JSONObject(prefs?.getString(KEY_FILE_IDS, "{}") ?: "{}")
+            map.put(fileName, videoId)
+            prefs?.edit()?.putString(KEY_FILE_IDS, map.toString())?.apply()
+        }
+    }
+
+    private fun knownFileId(fileName: String): String? = runCatching {
+        JSONObject(prefs?.getString(KEY_FILE_IDS, "{}") ?: "{}").optString(fileName).ifBlank { null }
+    }.getOrNull()
+
     private fun persist() {
         if (!initialized) return
         runCatching {
@@ -1398,7 +1413,9 @@ object Downloads {
                 }
                 if (!name.endsWith(ext)) return@forEach
                 val stem = name.removeSuffix(ext)
-                val id = stem.takeLast(11)
+                // The file name is not a reliable id (a title can end in 11 characters),
+                // so prefer the id recorded when the download finished.
+                val id = knownFileId(name) ?: stem.takeLast(11)
                 if (id.length != 11) return@forEach
                 val label = stem.dropLast(12).trim()
                 val cut = label.lastIndexOf(" [")

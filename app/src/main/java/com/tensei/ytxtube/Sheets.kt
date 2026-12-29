@@ -41,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -198,7 +199,7 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
                 itemsIndexed(player.queue, key = { i, v -> "$i-${v.id}" }) { index, video ->
                     Box(Modifier.padding(horizontal = 20.dp)) {
                         VideoRow(video, onClick = { player.playFromQueue(index); onDismiss() }) {
-                            Box(Modifier.size(40.dp).pressable { player.removeFromQueue(index) }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(40.dp).minimumInteractiveComponentSize().pressable { player.removeFromQueue(index) }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.Close, "Remove from queue", tint = c.onSurfaceVariant)
                             }
                         }

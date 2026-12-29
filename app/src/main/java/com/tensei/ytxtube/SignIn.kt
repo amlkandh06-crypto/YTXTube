@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +90,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                 Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(c.surfaceContainerHigh)
+                    .background(c.surfaceContainerHigh).minimumInteractiveComponentSize()
                     .pressable(onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {
@@ -253,14 +254,14 @@ fun AccountAction(onClick: () -> Unit) {
     }
     if (profile == null) {
         Box(
-            Modifier.size(42.dp).pressable(onClick = onClick).clip(CircleShape).then(glass),
+            Modifier.size(42.dp).minimumInteractiveComponentSize().pressable(onClick = onClick).clip(CircleShape).then(glass),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.AccountCircle, "Sign in", tint = c.onSurface, modifier = Modifier.size(23.dp))
         }
     } else {
         Box(
-            Modifier.size(46.dp).pressable(onClick = onClick).clip(CircleShape).then(glass).padding(4.dp),
+            Modifier.size(46.dp).minimumInteractiveComponentSize().pressable(onClick = onClick).clip(CircleShape).then(glass).padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
             ChannelAvatar(profile.avatar, profile.name, size = 38)

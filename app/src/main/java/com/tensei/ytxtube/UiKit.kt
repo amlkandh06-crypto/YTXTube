@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -169,7 +170,7 @@ fun CircleAction(icon: ImageVector, contentDescription: String, onClick: () -> U
     val c = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(38.dp).minimumInteractiveComponentSize()
             .pressable(onClick = onClick)
             .clip(CircleShape)
             .background(c.surfaceContainerHigh),
@@ -403,7 +404,7 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(40.dp).minimumInteractiveComponentSize()
                     .pressable(onClick = { menu(video) }),
                 contentAlignment = Alignment.Center,
             ) {

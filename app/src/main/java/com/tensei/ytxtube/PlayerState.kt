@@ -764,6 +764,7 @@ class PlayerState(private val scope: CoroutineScope) {
         val info = StreamCache.get(item.id) ?: return
         val picked = StreamSelection.pick(info)
         playingHdr = picked.hdr
+        YTXTubeApplication.notePlaybackHappened()
         details = details?.copy(
             quality = picked.playedHeight?.let { "${it}p${if (picked.hdr) " HDR" else ""}" },
         )

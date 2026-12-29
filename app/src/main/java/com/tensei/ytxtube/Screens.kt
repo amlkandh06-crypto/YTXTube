@@ -46,6 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -918,7 +919,7 @@ fun SearchScreen(
                     }
                     if (state.query.isNotEmpty()) {
                         Box(
-                            modifier = Modifier.size(40.dp).pressable {
+                            modifier = Modifier.size(40.dp).minimumInteractiveComponentSize().pressable {
                                 state.updateQuery("")
                                 showSearchKeyboard()
                             },
@@ -987,7 +988,7 @@ fun SearchScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(36.dp).minimumInteractiveComponentSize()
                                         .pressable { SearchHistory.remove(query) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1093,7 +1094,7 @@ fun SearchScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(36.dp).minimumInteractiveComponentSize()
                                         .pressable { SearchHistory.remove(query) },
                                     contentAlignment = Alignment.Center,
                                 ) {

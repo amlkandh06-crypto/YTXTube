@@ -78,6 +78,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -446,7 +447,7 @@ fun CommentsPanel(
                         Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(44.dp).pressable { close() }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).minimumInteractiveComponentSize().pressable { close() }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Close, "Close comments", tint = c.onSurfaceVariant)
                     }
                 }
@@ -506,7 +507,7 @@ private fun Composer(state: CommentsState) {
         state.replyingTo?.let { target ->
             Row(Modifier.padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${I18n.t("replying_to", "Replying to")} ${target.displayName()}", color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Box(Modifier.size(28.dp).pressable { state.replyingTo = null }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(28.dp).minimumInteractiveComponentSize().pressable { state.replyingTo = null }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Close, "Cancel reply", tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
             }
@@ -539,7 +540,7 @@ private fun Composer(state: CommentsState) {
             Spacer(Modifier.width(8.dp))
             val canSend = state.draft.isNotBlank() && !state.posting
             Box(
-                Modifier.size(46.dp).pressable(enabled = canSend) { send() }.clip(CircleShape)
+                Modifier.size(46.dp).minimumInteractiveComponentSize().pressable(enabled = canSend) { send() }.clip(CircleShape)
                     .background(if (canSend) c.primary else c.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {

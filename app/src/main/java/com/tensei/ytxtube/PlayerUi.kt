@@ -109,6 +109,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -1061,7 +1062,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
             Box(
                 Modifier
                     .size(38.dp)
-                    .clip(CircleShape)
+                    .clip(CircleShape).minimumInteractiveComponentSize()
                     .pressable(enabled = interactive, onClick = state::togglePlay),
                 contentAlignment = Alignment.Center
             ) {
@@ -1084,7 +1085,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
             Box(
                 Modifier
                     .size(38.dp)
-                    .clip(CircleShape)
+                    .clip(CircleShape).minimumInteractiveComponentSize()
                     .pressable(enabled = interactive, onClick = state::close),
                 contentAlignment = Alignment.Center
             ) {
@@ -1645,7 +1646,7 @@ private fun MusicLyricsPanel(
                 }
                 Spacer(Modifier.width(4.dp))
                 Box(
-                    Modifier.size(30.dp).clip(CircleShape).pressable(onClick = onDismiss),
+                    Modifier.size(30.dp).clip(CircleShape).minimumInteractiveComponentSize().pressable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1869,7 +1870,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
 
         Box(
             Modifier
-                .size(38.dp)
+                .size(38.dp).minimumInteractiveComponentSize()
                 .pressable(enabled = interactive, onClick = state::togglePlay)
                 .then(glassCircle),
             contentAlignment = Alignment.Center,
@@ -1892,7 +1893,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
 
         Box(
             Modifier
-                .size(38.dp)
+                .size(38.dp).minimumInteractiveComponentSize()
                 .pressable(enabled = interactive, onClick = state::skipNext)
                 .then(glassCircle),
             contentAlignment = Alignment.Center,
@@ -1907,7 +1908,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
 
         Box(
             Modifier
-                .size(36.dp)
+                .size(36.dp).minimumInteractiveComponentSize()
                 .pressable(enabled = interactive, onClick = state::close)
                 .then(glassCircle),
             contentAlignment = Alignment.Center,

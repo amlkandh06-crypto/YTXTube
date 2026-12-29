@@ -94,6 +94,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -698,7 +699,7 @@ private fun SettingsFloatingDialog(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(c.surfaceContainerHigh)
+                        .background(c.surfaceContainerHigh).minimumInteractiveComponentSize()
                         .pressable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -729,7 +730,7 @@ private fun SettingsFloatingDialog(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(c.surfaceContainerHigh)
+                        .background(c.surfaceContainerHigh).minimumInteractiveComponentSize()
                         .pressable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2177,7 +2178,7 @@ private fun SettingsAccountRow(
             Box(
                 Modifier
                     .size(26.dp)
-                    .clip(CircleShape)
+                    .clip(CircleShape).minimumInteractiveComponentSize()
                     .pressable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {

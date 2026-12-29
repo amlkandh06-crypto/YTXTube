@@ -14,11 +14,22 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
     companion object {
         lateinit var appContext: Context
             private set
+        private const val KEY_PLAYED_BEFORE = "played_before"
+
+        private lateinit var prefs: android.content.SharedPreferences
+
+        /** Called on the first playback of a session; unlocks the next launch's pre-warm. */
+        fun notePlaybackHappened() {
+            if (::prefs.isInitialized && !prefs.getBoolean(KEY_PLAYED_BEFORE, false)) {
+                prefs.edit().putBoolean(KEY_PLAYED_BEFORE, true).apply()
+            }
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        prefs = getSharedPreferences("app_state", MODE_PRIVATE)
         TvMode.init(this)
         LanguageSettings.init(this)
         GlassQuality.init(this)
@@ -29,8 +40,17 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
 
 
         val poTokenGenerator = PoTokenGenerator()
-        poTokenGenerator.initialize()
         YoutubeStreamExtractor.setPoTokenProvider(YtxPoTokenProvider(poTokenGenerator))
+        // Pre-warming a WebView costs startup time and holds it for the whole session, and
+        // it only matters once something has actually played. Warm it on the first launch
+        // after playback started; the on-demand path in YtxPoTokenProvider still covers a
+        // cold first play, so correctness never depends on the pre-warm.
+        if (prefs.getBoolean(KEY_PLAYED_BEFORE, false)) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                { runCatching { poTokenGenerator.initialize() } },
+                2_500L,
+            )
+        }
 
 
         YoutubeStreamExtractor.setFetchIosClient(true)

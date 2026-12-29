@@ -38,6 +38,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,7 +159,7 @@ private fun SpeedStepButton(
     val c = MaterialTheme.colorScheme
     Box(
         Modifier
-            .size(40.dp)
+            .size(40.dp).minimumInteractiveComponentSize()
             .pressable(pressedScale = 0.9f, onClick = onClick)
             .clip(CircleShape)
             .background(c.surfaceContainerHighest),

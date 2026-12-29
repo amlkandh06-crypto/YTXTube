@@ -43,6 +43,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -442,7 +443,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                         Box(
                             Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
+                                .clip(CircleShape).minimumInteractiveComponentSize()
                                 .pressable(onClick = { state.dismiss() }),
                             contentAlignment = Alignment.Center,
                         ) {

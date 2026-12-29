@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -491,7 +492,7 @@ fun LiveChatPanel(
                 Text(I18n.t("ui_live_chat", "Live chat"), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(42.dp).pressable(onClick = onClose),
+                    Modifier.size(42.dp).minimumInteractiveComponentSize().pressable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -622,7 +623,7 @@ private fun LiveChatComposer(state: LiveChatState) {
         Spacer(Modifier.width(6.dp))
         Box(
             Modifier
-                .size(38.dp)
+                .size(38.dp).minimumInteractiveComponentSize()
                 .pressable(enabled = canSend) { send() }
                 .clip(CircleShape)
                 .background(if (canSend) c.primary else c.surfaceContainerHighest),
