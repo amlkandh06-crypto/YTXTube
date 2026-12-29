@@ -536,10 +536,15 @@ class PlayerState(private val scope: CoroutineScope) {
 
             swapping = true
             try {
-                val index = player.currentMediaItemIndex
+                // The index can move under us (a queue change, a session command), so it is
+                // clamped and the removal is skipped when the timeline no longer holds the
+                // item we just inserted: removeMediaItem on a stale index removes the new one.
+                val index = player.currentMediaItemIndex.coerceIn(0, (player.mediaItemCount - 1).coerceAtLeast(0))
                 player.addMediaItem(index + 1, mediaItemFor(item))
-                player.seekTo(index + 1, positionMs)
-                player.removeMediaItem(index)
+                if (player.mediaItemCount > index + 1) {
+                    player.seekTo(index + 1, positionMs)
+                    if (player.mediaItemCount > index + 2) player.removeMediaItem(index)
+                }
             } finally {
                 swapping = false
             }
