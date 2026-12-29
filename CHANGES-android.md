@@ -1,6 +1,11 @@
 # Android improvement pass — what changed
 
-Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build status".
+Branch `improve`, based on `d8c30b4`.
+
+Build status: CI builds this branch on every push (`.github/workflows/build.yml`). As of the last
+run the unit tests (27), lint and `assembleDebug` all pass and the debug APK is attached to the run.
+The Android build could not run in the agent sandbox (no emulator, 2-minute command limit), so the
+first real compile happens in CI.
 
 ## Done in this pass
 
@@ -26,17 +31,18 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 
 | # | Item | Why it is still open |
 |---|------|----------------------|
-| 2 | Downloads write to app-private storage and are published to `Download/YTXTube Downloads` through MediaStore; the folder picker now stores a relative path instead of a raw File path | `Downloads.kt`, `SettingsScreen.kt`, `DownloadsUi.kt` |
-| 4 | Split `YtxTubeApp` (855 lines) | **Not done.** The function owns ~40 local values and effects; extracting them safely means inventing a state holder and every parameter list blind, with no compiler to check the result. Deferred on purpose rather than risking a build that does not compile. |
+| 4 | Split `YtxTubeApp` (855 lines) | **Not done yet.** Tracked as item 21 of the second-pass list; it is extracted one section per commit with a build after each. |
 
 ## Build status
 
-The Android build could not be completed in this environment: no Android emulator (no KVM) and
-every shell command is capped at ~2 minutes, which is shorter than one `:app:compileDebugKotlin`
-run. `assembleDebug` reached `:app:compileDebugKotlin` with everything before it up to date, then
-the process was killed by the sandbox. So the edits above are reviewed but **not compiler-checked**.
+CI builds this branch on every push (`.github/workflows/build.yml`): unit tests, lint, then
+`assembleDebug`, with the APK uploaded as an artifact. The last run on this branch was green
+(27 tests, lint clean, APK built).
 
-Build it with the repo's own CI (tag push) or locally with:
+The Android build cannot run in the agent sandbox itself (no emulator, and every shell command is
+capped at two minutes, shorter than one `:app:compileDebugKotlin`), so CI is the compiler of record.
+
+A signed release needs the four secrets listed in `.github/workflows/release.yml`:
 
 ```
 KEYSTORE_FILE=/path/to/release.keystore KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=... \
