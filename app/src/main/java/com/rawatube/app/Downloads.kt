@@ -1492,7 +1492,7 @@ object Downloads {
 
         runCatching {
             val existing = tasks.mapTo(HashSet()) { it.fileName }
-            // The app was called YTXTube before the rename, so a file the user downloaded
+            // The app had another name before the rename, so a file the user downloaded
             // then still lives in the old folder. Scan both, newest name first.
             val roots = listOfNotNull(dir, legacyDir).distinctBy { it.absolutePath }
             roots.flatMap { root -> root.listFiles()?.toList().orEmpty() }.forEach { f ->

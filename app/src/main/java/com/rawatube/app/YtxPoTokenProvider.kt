@@ -5,9 +5,9 @@ import com.rawatube.app.potoken.PoTokenGenerator
 import org.schabi.newpipe.extractor.services.youtube.PoTokenProvider
 import org.schabi.newpipe.extractor.services.youtube.PoTokenResult
 
-class YtxPoTokenProvider(private val generator: PoTokenGenerator) : PoTokenProvider {
+class RawaPoTokenProvider(private val generator: PoTokenGenerator) : PoTokenProvider {
     companion object {
-        private const val TAG = "YtxPoTokenProvider"
+        private const val TAG = "RawaPoTokenProvider"
     }
 
     private fun resolvePoToken(videoId: String?): PoTokenResult? {

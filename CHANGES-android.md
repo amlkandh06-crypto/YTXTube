@@ -34,12 +34,12 @@ the compiler of record. Nothing here was run on a device: no screenshot, no D-pa
 
 | # | Item | Why it is still open |
 |---|------|----------------------|
-| 4 | Split `YtxTubeApp` (855 lines) | **Not done yet.** Tracked as item 21 of the second-pass list; it is extracted one section per commit with a build after each. |
+| 4 | Split `RawaTubeApp` (855 lines) | **Not done yet.** Tracked as item 21 of the second-pass list; it is extracted one section per commit with a build after each. |
 
 ## Second pass (24 items)
 
 Applied on top of the pass above, in order. Every item is in except the split of
-`YtxTubeApp`, which is one section per commit (1 of 6 sections extracted).
+`RawaTubeApp`, which is one section per commit (1 of 6 sections extracted).
 
 | # | Item | Where |
 |---|------|-------|
@@ -63,7 +63,7 @@ Applied on top of the pass above, in order. Every item is in except the split of
 | 18 | A downloaded file's id is recorded when the download finishes, so restore reads the index and only falls back to the file name | `Downloads.kt` |
 | 19 | The `!!` in the download sheet is gone | `DownloadsUi.kt` |
 | 20 | HDR output is restored from the saved setting instead of forced | `MainActivity.kt` |
-| 21 | **Split `YtxTubeApp`**: section 1 done (`AppBackHandlers` in `AppNavigation.kt`, one ordered back-rule set, which also removed a duplicated handler). Sections 2-6 (chrome, mini player, destinations host, overlays, effects) still to extract | `AppNavigation.kt`, `MainActivity.kt` |
+| 21 | **Split `RawaTubeApp`**: section 1 done (`AppBackHandlers` in `AppNavigation.kt`, one ordered back-rule set, which also removed a duplicated handler). Sections 2-6 (chrome, mini player, destinations host, overlays, effects) still to extract | `AppNavigation.kt`, `MainActivity.kt` |
 | 22 | Lint is hard on branch builds. It currently fails on nine real API-level errors in the app's own code, which are being fixed one by one; warnings get a baseline so they cannot hide an error | `.github/workflows/build.yml` |
 | 23 | CI builds an unsigned release through R8 on every push | `.github/workflows/build.yml` |
 | 24 | 35 unit tests in 6 files (was 17 in 4): caption formats, SponsorBlock categories, translation coverage, and the existing parsers | `app/src/test/` |

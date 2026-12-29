@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
 
         // The notification permission is asked for the first time something actually
         // needs it (first playback or download), not before the user has done anything.
-        setContent { YtxTubeTheme { YtxTubeApp() } }
+        setContent { RawaTubeTheme { RawaTubeApp() } }
     }
 
     override fun onResume() {
@@ -343,7 +343,7 @@ private val MiniWidth = 368.dp
 private val MiniGap = 8.dp
 
 @Composable
-fun YtxTubeApp() {
+fun RawaTubeApp() {
     val c = MaterialTheme.colorScheme
     val player = rememberPlayerState()
     val scope = rememberCoroutineScope()
@@ -476,7 +476,7 @@ fun YtxTubeApp() {
     // LocalActivity is the supported way to reach the host activity; casting the context
     // is what lint's ContextCastToActivity warns about.
     val activity = androidx.activity.compose.LocalActivity.current
-        ?: error("YtxTubeApp must be hosted by an Activity")
+        ?: error("RawaTubeApp must be hosted by an Activity")
     val mainActivity = activity as? MainActivity
     val orientation = rememberOrientationController(activity)
     val playerOpen = player.current != null && player.expanded

@@ -40,10 +40,10 @@ class RawaTubeApplication : Application(), ImageLoaderFactory {
 
 
         val poTokenGenerator = PoTokenGenerator()
-        YoutubeStreamExtractor.setPoTokenProvider(YtxPoTokenProvider(poTokenGenerator))
+        YoutubeStreamExtractor.setPoTokenProvider(RawaPoTokenProvider(poTokenGenerator))
         // Pre-warming a WebView costs startup time and holds it for the whole session, and
         // it only matters once something has actually played. Warm it on the first launch
-        // after playback started; the on-demand path in YtxPoTokenProvider still covers a
+        // after playback started; the on-demand path in RawaPoTokenProvider still covers a
         // cold first play, so correctness never depends on the pre-warm.
         if (prefs.getBoolean(KEY_PLAYED_BEFORE, false)) {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(

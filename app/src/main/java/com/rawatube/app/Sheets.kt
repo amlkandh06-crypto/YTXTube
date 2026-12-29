@@ -293,7 +293,7 @@ fun AppearanceSettings() {
         Spacer(Modifier.height(14.dp))
         val choices = buildList {
             if (ThemeSettings.wallpaperAvailable) add(null to "Wallpaper")
-            YTX_THEMES.forEach { add(it.hex to it.name) }
+            RAWA_THEMES.forEach { add(it.hex to it.name) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             choices.forEach { (hex, name) ->

@@ -593,7 +593,7 @@ fun LibraryScreen(
             item(key = "playlistsTitle") { SectionTitle("Playlists") }
             // Playlists sit right under History so the cards are always
             // visible without scrolling past Subscriptions. The old pinned
-            // "YTX Music Downloads" entry stays gone; local on-device
+            // The old "Music Downloads" entry stays gone; local on-device
             // playlists join the account ones, deduped by id.
             val pinned = listOf(
                 PlaylistRef("WL", "Watch later", null, null),

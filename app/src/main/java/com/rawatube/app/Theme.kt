@@ -507,7 +507,7 @@ private fun youTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorSch
 )
 
 
-val YTX_THEMES = listOf(ThemeChoice("YouTube", SEED_YOUTUBE)) + THEME_CHOICES
+val RAWA_THEMES = listOf(ThemeChoice("YouTube", SEED_YOUTUBE)) + THEME_CHOICES
 
 
 fun schemeFor(context: Context, seedHex: String?, dark: Boolean): ColorScheme =
@@ -529,7 +529,7 @@ fun isDarkTheme(): Boolean = when (ThemeSettings.mode) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun YtxTubeTheme(content: @Composable () -> Unit) {
+fun RawaTubeTheme(content: @Composable () -> Unit) {
     val dark = isDarkTheme()
     val isAmoled = ThemeSettings.mode == "amoled"
     val context = LocalContext.current

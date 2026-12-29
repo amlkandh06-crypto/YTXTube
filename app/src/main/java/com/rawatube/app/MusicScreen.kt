@@ -537,7 +537,7 @@ private fun MusicScreenHeader(
                 .clip(RoundedCornerShape(8.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFFFF0033), Color(0xFFFF5E62)),
+                        listOf(Color(0xFF1D3A3E), Color(0xFF2E5A5F)),
                     ),
                 ),
             contentAlignment = Alignment.Center,

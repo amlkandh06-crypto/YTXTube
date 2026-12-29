@@ -802,7 +802,7 @@ private fun AppearanceThemeContent(context: Context) {
             val dark = isDarkTheme()
             val choices = buildList {
                 if (ThemeSettings.wallpaperAvailable) add(null to I18n.t("wallpaper_accent", "Wallpaper"))
-                YTX_THEMES.forEach { add(it.hex to it.name) }
+                RAWA_THEMES.forEach { add(it.hex to it.name) }
             }
 
             Row(
@@ -1478,11 +1478,11 @@ private data class StorageData(
     val deviceTotal: Long,
     val deviceUsed: Long,
     val deviceFree: Long,
-    val ytxApp: Long,
-    val ytxCache: Long,
-    val ytxDownloads: Long,
-    val ytxData: Long,
-    val ytxTotal: Long,
+    val rawaApp: Long,
+    val rawaCache: Long,
+    val rawaDownloads: Long,
+    val rawaData: Long,
+    val rawaTotal: Long,
 )
 
 private fun getFolderSize(dir: File?): Long {
@@ -1518,11 +1518,11 @@ private fun fastStorageData(): StorageData {
             deviceTotal = total,
             deviceUsed = used,
             deviceFree = free,
-            ytxApp = cachedStorageData?.ytxApp ?: 18_000_000L,
-            ytxCache = cachedStorageData?.ytxCache ?: 0L,
-            ytxDownloads = cachedStorageData?.ytxDownloads ?: 0L,
-            ytxData = cachedStorageData?.ytxData ?: 0L,
-            ytxTotal = cachedStorageData?.ytxTotal ?: 18_000_000L,
+            rawaApp = cachedStorageData?.rawaApp ?: 18_000_000L,
+            rawaCache = cachedStorageData?.rawaCache ?: 0L,
+            rawaDownloads = cachedStorageData?.rawaDownloads ?: 0L,
+            rawaData = cachedStorageData?.rawaData ?: 0L,
+            rawaTotal = cachedStorageData?.rawaTotal ?: 18_000_000L,
         )
     }.getOrDefault(
         cachedStorageData ?: StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 0L, 0L, 0L, 18_000_000L)
@@ -1545,11 +1545,11 @@ private fun calculateStorageData(context: Context): StorageData {
             deviceTotal = total,
             deviceUsed = used,
             deviceFree = free,
-            ytxApp = appSize,
-            ytxCache = cacheSize,
-            ytxDownloads = downloadsSize,
-            ytxData = dataSize,
-            ytxTotal = appSize + cacheSize + downloadsSize + dataSize,
+            rawaApp = appSize,
+            rawaCache = cacheSize,
+            rawaDownloads = downloadsSize,
+            rawaData = dataSize,
+            rawaTotal = appSize + cacheSize + downloadsSize + dataSize,
         )
     }.getOrDefault(
         StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 24_000_000L, 0L, 10_000_000L, 52_000_000L)
@@ -1646,7 +1646,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = I18n.t("used_by_ytxtube", "Used by RawaTube"),
+                text = I18n.t("used_by_rawatube", "Used by RawaTube"),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = c.onSurface,
@@ -1663,7 +1663,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "${I18n.t("total_space", "Total space")}: ${if (isCalculating && storageData.ytxTotal <= 18_000_000L) "..." else formatStorageBytes(storageData.ytxTotal)}",
+            text = "${I18n.t("total_space", "Total space")}: ${if (isCalculating && storageData.rawaTotal <= 18_000_000L) "..." else formatStorageBytes(storageData.rawaTotal)}",
             fontSize = 12.sp,
             color = c.primary,
             fontWeight = FontWeight.SemiBold,
@@ -1671,10 +1671,10 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
 
         Spacer(Modifier.height(10.dp))
 
-        StorageItemRow(label = I18n.t("app_core_engine", "App & Core engine"), sizeStr = formatStorageBytes(storageData.ytxApp))
-        StorageItemRow(label = I18n.t("stream_video_cache", "Stream & video cache"), sizeStr = if (isCalculating && storageData.ytxCache == 0L) "..." else formatStorageBytes(storageData.ytxCache))
-        StorageItemRow(label = I18n.t("downloaded_media", "Downloaded videos & music"), sizeStr = if (isCalculating && storageData.ytxDownloads == 0L) "..." else formatStorageBytes(storageData.ytxDownloads))
-        StorageItemRow(label = I18n.t("saved_offline_data", "Saved offline data & config"), sizeStr = if (isCalculating && storageData.ytxData == 0L) "..." else formatStorageBytes(storageData.ytxData))
+        StorageItemRow(label = I18n.t("app_core_engine", "App & Core engine"), sizeStr = formatStorageBytes(storageData.rawaApp))
+        StorageItemRow(label = I18n.t("stream_video_cache", "Stream & video cache"), sizeStr = if (isCalculating && storageData.rawaCache == 0L) "..." else formatStorageBytes(storageData.rawaCache))
+        StorageItemRow(label = I18n.t("downloaded_media", "Downloaded videos & music"), sizeStr = if (isCalculating && storageData.rawaDownloads == 0L) "..." else formatStorageBytes(storageData.rawaDownloads))
+        StorageItemRow(label = I18n.t("saved_offline_data", "Saved offline data & config"), sizeStr = if (isCalculating && storageData.rawaData == 0L) "..." else formatStorageBytes(storageData.rawaData))
 
         Spacer(Modifier.height(14.dp))
 
