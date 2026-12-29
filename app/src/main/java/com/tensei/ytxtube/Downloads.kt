@@ -1270,7 +1270,16 @@ object Downloads {
                     val s = vCur!!
                     vBuffer.clear()
                     vBuffer.put(s.data)
-                    info.set(0, s.data.size, (s.pts - base).coerceAtLeast(0L), s.flags)
+                    // s.flags come from MediaExtractor; MediaCodec wants its own buffer flags.
+                    // Only the key-frame bit matters for muxing, and the values are not
+                    // interchangeable even though SAMPLE_FLAG_SYNC happens to equal
+                    // BUFFER_FLAG_KEY_FRAME.
+                    val codecFlags = if (s.flags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    info.set(0, s.data.size, (s.pts - base).coerceAtLeast(0L), codecFlags)
                     m.writeSampleData(vOut, vBuffer, info)
                     fillVideo()
                     vCur = reorder.poll()

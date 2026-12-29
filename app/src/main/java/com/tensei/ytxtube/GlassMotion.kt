@@ -161,7 +161,9 @@ class InteractiveHighlight(
     val offset: Offset get() = positionAnimation.value - startPosition
 
     private val shader =
-        if (GlassQuality.effectsSupported) {
+        // RuntimeShader (the AGSL shader behind the liquid glass) only exists from API 33,
+        // so older devices fall back to the plain glass path.
+        if (GlassQuality.effectsSupported && android.os.Build.VERSION.SDK_INT >= 33) {
             RuntimeShader(
                 """
 uniform float2 size;

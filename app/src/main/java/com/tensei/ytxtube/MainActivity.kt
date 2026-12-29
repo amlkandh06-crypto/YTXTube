@@ -291,8 +291,10 @@ class MainActivity : ComponentActivity() {
     private fun setHdrOutput(enabled: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
+            // Context#getDisplay is API 30; below that the window manager owns the display.
             @Suppress("DEPRECATION")
-            val disp = display ?: return
+            val disp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+                else windowManager.defaultDisplay
             val canDoHdr = disp.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
             window.colorMode = if (enabled && canDoHdr) {
                 android.content.pm.ActivityInfo.COLOR_MODE_HDR
