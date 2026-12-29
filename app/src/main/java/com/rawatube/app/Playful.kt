@@ -134,7 +134,7 @@ fun FlourishIcon(icon: ImageVector, description: String?, active: Boolean, kind:
 
 @Composable
 fun RollingText(text: String, color: Color, up: Boolean, fontSize: TextUnit = 14.sp) {
-    AnimatedContent(
+    MotionContent(
         targetState = text,
         transitionSpec = {
             val dir = if (up) 1 else -1

@@ -244,7 +244,7 @@ fun ChannelTabStrip(selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifi
                     isDark -> Color(0xFF272727)
                     else -> Color(0xFFE5E5E5)
                 },
-                animationSpec = tween(220, easing = Motion.Emphasized),
+                animationSpec = motion(tween(220, easing = Motion.Emphasized)),
                 label = "channelTabBackground",
             )
             val foreground by animateColorAsState(
@@ -253,12 +253,12 @@ fun ChannelTabStrip(selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifi
                     isDark || isAmoled -> Color.White
                     else -> Color(0xFF0F0F0F)
                 },
-                animationSpec = tween(180, easing = Motion.Emphasized),
+                animationSpec = motion(tween(180, easing = Motion.Emphasized)),
                 label = "channelTabForeground",
             )
             val scale by animateFloatAsState(
                 targetValue = if (isSelected) 1f else 0.94f,
-                animationSpec = spring(dampingRatio = 0.7f, stiffness = 700f),
+                animationSpec = motion(spring(dampingRatio = 0.7f, stiffness = 700f)),
                 label = "channelTabScale",
             )
             Box(
@@ -293,6 +293,8 @@ fun ChannelScreen(
     onMessage: (String) -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    // Reordering cards is decorative: the system "remove animations" setting turns it off.
+    val reduced = rememberReducedMotion()
     val list = rememberLazyListState()
     val nearEnd by remember {
         derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= list.layoutInfo.totalItemsCount - 4 }
@@ -331,7 +333,7 @@ fun ChannelScreen(
             }
             else -> LazyColumn(state = list, contentPadding = contentPadding.withTop(top)) {
                 item(key = "header") {
-                    AnimatedVisibility(
+                    MotionVisibility(
                         visible = true,
                         enter = fadeIn(tween(260, easing = Motion.Emphasized)) +
                             slideInVertically(tween(320, easing = Motion.Emphasized)) { it / 8 },
@@ -372,7 +374,7 @@ fun ChannelScreen(
                 when (state.activeTab) {
                     ChannelTab.Videos -> {
                         items(state.videos, key = { it.id }) { video ->
-                            VideoCard(video, onClick = { onOpen(video) }, modifier = Modifier.animateItem())
+                            VideoCard(video, onClick = { onOpen(video) }, modifier = if (reduced) Modifier else Modifier.animateItem())
                         }
                         if (state.loading || state.hasMore) item {
                             Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
@@ -397,7 +399,7 @@ fun ChannelScreen(
                             }
                         } else {
                             items(state.shorts.chunked(3), key = { row -> row.first().id }) { row ->
-                                ShortsRow(row, onOpenShort, Modifier.animateItem())
+                                ShortsRow(row, onOpenShort, if (reduced) Modifier else Modifier.animateItem())
                             }
                             if (state.shortsLoading) item {
                                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
@@ -423,7 +425,7 @@ fun ChannelScreen(
                             }
                         } else {
                             items(state.liveVideos, key = { it.id }) { video ->
-                                VideoCard(video, onClick = { onOpen(video) }, modifier = Modifier.animateItem())
+                                VideoCard(video, onClick = { onOpen(video) }, modifier = if (reduced) Modifier else Modifier.animateItem())
                             }
                         }
                     }
@@ -458,12 +460,12 @@ private fun ChannelSubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (subscribed) c.secondaryContainer else c.onSurface,
-        animationSpec = tween(240, easing = Motion.Emphasized),
+        animationSpec = motion(tween(240, easing = Motion.Emphasized)),
         label = "subscribeContainer",
     )
     val content by animateColorAsState(
         targetValue = if (subscribed) c.onSecondaryContainer else c.surface,
-        animationSpec = tween(240, easing = Motion.Emphasized),
+        animationSpec = motion(tween(240, easing = Motion.Emphasized)),
         label = "subscribeContent",
     )
     Row(

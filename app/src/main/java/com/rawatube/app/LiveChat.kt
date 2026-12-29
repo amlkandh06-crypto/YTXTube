@@ -465,6 +465,7 @@ fun LiveChatPanel(
     onClose: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    val reduced = rememberReducedMotion()
     val list = rememberLazyListState()
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) runCatching { list.animateScrollToItem(state.messages.lastIndex) }
@@ -535,7 +536,9 @@ fun LiveChatPanel(
                         verticalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
                         items(state.messages, key = { it.id }) { message ->
-                            LiveChatRow(message)
+                            // A new chat line used to pop in fully formed. It fades and slides
+                            // into place now, and the setting removes that too.
+                            Box(if (reduced) Modifier else Modifier.animateItem()) { LiveChatRow(message) }
                         }
                     }
                 }

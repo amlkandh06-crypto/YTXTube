@@ -239,7 +239,7 @@ fun PlayerScreen(
             }
         }
     }
-    val ambientColor by animateColorAsState(dominantColor, tween(600), label = "ambient")
+    val ambientColor by animateColorAsState(dominantColor, motion(tween(600)), label = "ambient")
     // Only drift while something is actually playing: a paused player was asking for a
     // frame every vsync for a gradient nobody sees move.
     val ambientDrift = if (GlassQuality.effectsSupported && state.isPlaying) {
@@ -604,7 +604,7 @@ private fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
             .pressable(onClick = onClick)
             .clip(RoundedCornerShape(radius))
             .background(if (subscribed) c.secondaryContainer else c.onSurface)
-            .animateContentSize(spring(dampingRatio = 0.7f, stiffness = 500f))
+            .animateContentSize(motionFinite(spring(dampingRatio = 0.7f, stiffness = 500f)))
             .padding(horizontal = if (subscribed) 10.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -747,8 +747,8 @@ private fun ActionPill(
     onClick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val bg by androidx.compose.animation.animateColorAsState(if (active) c.primary else c.surfaceContainerHigh, tween(220), label = "pillBg")
-    val tint by androidx.compose.animation.animateColorAsState(if (active) c.onPrimary else c.onSurface, tween(220), label = "pillInk")
+    val bg by androidx.compose.animation.animateColorAsState(if (active) c.primary else c.surfaceContainerHigh, motion(tween(220)), label = "pillBg")
+    val tint by androidx.compose.animation.animateColorAsState(if (active) c.onPrimary else c.onSurface, motion(tween(220)), label = "pillInk")
     Row(
         modifier = Modifier
             .squishOn(active)
@@ -756,7 +756,7 @@ private fun ActionPill(
             .pressable(onClick = onClick)
 
             .background(bg, shape)
-            .animateContentSize(spring(dampingRatio = 0.7f, stiffness = 500f))
+            .animateContentSize(motionFinite(spring(dampingRatio = 0.7f, stiffness = 500f)))
             .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -937,7 +937,7 @@ fun MiniPlayer(
             }
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = miniControlsVisible || state.isBuffering || !state.isPlaying,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(250)),
@@ -1192,7 +1192,7 @@ fun BitChordMusicPlayer(
     }
     val albumScale by animateFloatAsState(
         targetValue = if (state.isPlaying) 1.0f else 0.92f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        animationSpec = motion(spring(dampingRatio = 0.7f, stiffness = 400f)),
         label = "album_scale",
     )
 
@@ -1590,7 +1590,7 @@ private fun MusicLyricsPanel(
     LaunchedEffect(Unit) { entered = true }
     val entrance by animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 330f),
+        animationSpec = motion(spring(dampingRatio = 0.82f, stiffness = 330f)),
         label = "lyrics-entrance",
     )
     Box(
@@ -1757,7 +1757,7 @@ private fun SyncedLyrics(
                 val active = index == current
                 val activation by animateFloatAsState(
                     targetValue = if (active) 1f else 0f,
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 430f),
+                    animationSpec = motion(spring(dampingRatio = 0.62f, stiffness = 430f)),
                     label = "lyric-line",
                 )
                 val resting = when {

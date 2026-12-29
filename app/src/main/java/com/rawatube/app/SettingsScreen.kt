@@ -14,14 +14,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -104,7 +102,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -143,18 +140,12 @@ fun SettingsScreen(
     var updateFeedback by remember { mutableStateOf<String?>(null) }
 
     val isOverlayOpen = activeFloatingSection != null || showSignOutConfirm || checkingUpdate || updateFeedback != null
-    val blurRadius by animateDpAsState(
-        targetValue = if (isOverlayOpen && Build.VERSION.SDK_INT >= 31) 16.dp else 0.dp,
-        animationSpec = tween(220),
-        label = "settingsBlur",
-    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(c.surface)
-                .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
         ) {
             BackScreenHeader(onBack = onBack) {
                 Text(
@@ -266,11 +257,14 @@ fun SettingsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.28f))
+                    // The scrim carries the separation the full-screen blur used to give:
+                    // blurring the whole settings column on every dialog open cost a
+                    // full-screen offscreen pass to hide what this scrim already covers.
+                    .background(Color.Black.copy(alpha = 0.38f))
             )
         }
 
-        AnimatedContent(
+        MotionContent(
             targetState = activeFloatingSection,
             transitionSpec = {
                 (scaleIn(spring(dampingRatio = 0.82f, stiffness = 420f), initialScale = 0.90f) + fadeIn(tween(180))) togetherWith
@@ -323,7 +317,7 @@ fun SettingsScreen(
             }
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = showSignOutConfirm,
             enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 400f), initialScale = 0.88f) + fadeIn(tween(160)),
             exit = scaleOut(tween(120), targetScale = 0.92f) + fadeOut(tween(120)),
@@ -419,7 +413,7 @@ fun SettingsScreen(
             }
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = checkingUpdate || updateFeedback != null,
             enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 400f), initialScale = 0.88f) + fadeIn(tween(160)),
             exit = scaleOut(tween(120), targetScale = 0.92f) + fadeOut(tween(120)),
@@ -1596,7 +1590,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         }
         val animatedProgress by animateFloatAsState(
             targetValue = animatedTarget,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
+            animationSpec = motion(spring(dampingRatio = 0.72f, stiffness = 260f)),
             label = "storageProgress",
         )
 
@@ -1911,7 +1905,13 @@ private fun SettingsProfileCard(
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AnimatedContent(
+            // The chevron used to jump from 0 to 90 degrees. It turns now.
+            val chevron by animateFloatAsState(
+                targetValue = if (expanded) 90f else 0f,
+                animationSpec = motion(spring(dampingRatio = 0.7f, stiffness = 600f)),
+                label = "accountChevron",
+            )
+            MotionContent(
                 targetState = profile,
                 modifier = Modifier.weight(1f),
                 transitionSpec = {
@@ -1989,13 +1989,13 @@ private fun SettingsProfileCard(
                         .padding(4.dp)
                         .size(18.dp)
                         .graphicsLayer {
-                            rotationZ = if (expanded) 90f else 0f
+                            rotationZ = chevron
                         },
                 )
             }
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = expanded && profile != null,
             enter = fadeIn(tween(180)) + expandVertically(tween(260)),
             exit = fadeOut(tween(140)) + shrinkVertically(tween(200)),
@@ -2074,12 +2074,12 @@ private fun SettingsAccountRow(
     val c = MaterialTheme.colorScheme
     val background by animateColorAsState(
         targetValue = if (active) c.primaryContainer.copy(alpha = 0.55f) else Color.Transparent,
-        animationSpec = tween(260),
+        animationSpec = motion(tween(260)),
         label = "accountBackground",
     )
     val activeProgress by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        animationSpec = motion(spring(dampingRatio = 0.62f, stiffness = 420f)),
         label = "accountActive",
     )
 

@@ -109,6 +109,9 @@ private fun SpeedPanelContent(state: PlayerState) {
 
 
     val value = remember { Animatable(state.speed).apply { updateBounds(PlaybackSpeed.MIN, PlaybackSpeed.MAX) } }
+    // The ruler settles on a speed with a spring and a fling. With animations removed it
+    // goes straight to the value instead of sliding there.
+    val reduced = rememberReducedMotion()
     var driving by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
 
@@ -143,7 +146,9 @@ private fun SpeedPanelContent(state: PlayerState) {
             }
         }
     }
-    fun glideTo(speed: Float) = drive { value.animateTo(speed, spring(dampingRatio = 0.85f, stiffness = 380f)) }
+    fun glideTo(speed: Float) = drive {
+        if (reduced) value.snapTo(speed) else value.animateTo(speed, spring(dampingRatio = 0.85f, stiffness = 380f))
+    }
 
     Column(
         Modifier
@@ -189,8 +194,12 @@ private fun SpeedPanelContent(state: PlayerState) {
                     onDragStopped = { velocity ->
                         val v = -velocity / pxPerUnit
                         drive {
-                            if (abs(v) > 0.05f) value.animateDecay(v, exponentialDecay(frictionMultiplier = 2f))
-                            value.animateTo(PlaybackSpeed.snap(value.value), spring(dampingRatio = 1f, stiffness = 900f))
+                            if (reduced) {
+                                value.snapTo(PlaybackSpeed.snap(value.value))
+                            } else {
+                                if (abs(v) > 0.05f) value.animateDecay(v, exponentialDecay(frictionMultiplier = 2f))
+                                value.animateTo(PlaybackSpeed.snap(value.value), spring(dampingRatio = 1f, stiffness = 900f))
+                            }
                         }
                     },
                 )
@@ -235,7 +244,7 @@ private fun SpeedPanelContent(state: PlayerState) {
             }
             Spacer(Modifier.width(10.dp))
             val atOne = PlaybackSpeed.isNormal(state.speed)
-            val resetAlpha by animateFloatAsState(if (atOne) 0.35f else 1f, tween(200), label = "resetAlpha")
+            val resetAlpha by animateFloatAsState(if (atOne) 0.35f else 1f, motion(tween(200)), label = "resetAlpha")
             Box(
                 Modifier
                     .graphicsLayer { alpha = resetAlpha }
@@ -276,7 +285,7 @@ private fun RememberCheck(checked: Boolean, modifier: Modifier, onToggle: () -> 
     val c = MaterialTheme.colorScheme
     val reduced = rememberReducedMotion()
     val radius by animateDpAsState(if (checked) 9.dp else 7.dp, if (reduced) tween(0) else spring(dampingRatio = 0.6f, stiffness = 500f), label = "checkShape")
-    val fill by animateColorAsState(if (checked) c.primary else c.surfaceContainerHighest, tween(200), label = "checkFill")
+    val fill by animateColorAsState(if (checked) c.primary else c.surfaceContainerHighest, motion(tween(200)), label = "checkFill")
     val mark by animateFloatAsState(if (checked) 1f else 0f, if (reduced) tween(0) else spring(dampingRatio = 0.5f, stiffness = 600f), label = "checkMark")
     Row(modifier.pressable(pressedScale = 0.98f, onClick = onToggle).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(24.dp).background(fill, RoundedCornerShape(radius)), contentAlignment = Alignment.Center) {

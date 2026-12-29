@@ -6,7 +6,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -474,11 +476,23 @@ fun TvSideRail(
     ) {
         tabs.forEach { t ->
             val isSel = t == selected
+            // On a remote the selection moved with no transition at all: the rail colour,
+            // the icon and the label all snapped. They now travel together.
+            val railFill by animateColorAsState(
+                targetValue = if (isSel) c.primary.copy(alpha = 0.16f) else Color.Transparent,
+                animationSpec = motion(tween(180, easing = Motion.Emphasized)),
+                label = "railFill",
+            )
+            val railInk by animateColorAsState(
+                targetValue = if (isSel) c.primary else c.onSurfaceVariant,
+                animationSpec = motion(tween(180, easing = Motion.Emphasized)),
+                label = "railInk",
+            )
             Column(
                 modifier = Modifier
                     .width(64.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(if (isSel) c.primary.copy(alpha = 0.16f) else Color.Transparent)
+                    .background(railFill)
                     .pressable(pressedScale = 0.94f) { onSelect(t) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -486,7 +500,7 @@ fun TvSideRail(
                 Icon(
                     if (isSel) t.selectedIcon else t.icon,
                     contentDescription = t.label,
-                    tint = if (isSel) c.primary else c.onSurfaceVariant,
+                    tint = railInk,
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.height(3.dp))
@@ -494,7 +508,7 @@ fun TvSideRail(
                     t.label,
                     fontSize = 10.sp,
                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSel) c.primary else c.onSurfaceVariant,
+                    color = railInk,
                     maxLines = 1,
                 )
             }

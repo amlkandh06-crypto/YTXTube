@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -21,6 +22,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInHorizontally
@@ -742,7 +745,7 @@ fun RawaTubeApp() {
         Box(
             Modifier
                 .fillMaxSize()
-                .layerBackdrop(pageBackdrop)
+                .glassSource(pageBackdrop)
                 .background(c.surface)
                 .graphicsLayer {
                     rotationY = appFlipRotation.value
@@ -759,7 +762,18 @@ fun RawaTubeApp() {
                 .widthIn(max = if (TvMode.isTv) 1280.dp else Dp.Unspecified)
                 .fillMaxHeight(),
         ) {
-            listOf(Tab.Home, Tab.Music, Tab.Library, Tab.Downloads).forEach { t ->
+            // Every tab used to enter the same way, with no sense of which way the bar was
+            // moving. A tab to the right now comes in from the right, and the one leaving
+            // goes out the other side, so the movement follows the order of the bar.
+            val tabOrder = listOf(Tab.Home, Tab.Music, Tab.Library, Tab.Downloads)
+            var previousTab by remember { mutableStateOf(tab) }
+            // Keyed on the tab, so it is decided once per change: remembering the previous
+            // tab afterwards must not flip the direction while the fade is still running.
+            val tabDirection = remember(tab) {
+                if (tabOrder.indexOf(tab) >= tabOrder.indexOf(previousTab)) 1f else -1f
+            }
+            LaunchedEffect(tab) { previousTab = tab }
+            tabOrder.forEach { t ->
                 val selected = tab == t
                 val tabAlpha by animateFloatAsState(
                     targetValue = if (selected) 1f else 0f,
@@ -770,7 +784,11 @@ fun RawaTubeApp() {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { alpha = tabAlpha },
+                            .graphicsLayer {
+                                alpha = tabAlpha
+                                translationX = (1f - tabAlpha) * tabDirection * 28.dp.toPx() *
+                                    (if (selected) 1f else -1f)
+                            },
                     ) {
                         tabState.SaveableStateProvider(t.name) {
                             when (t) {
@@ -914,12 +932,12 @@ fun RawaTubeApp() {
                 onSignedOut = { lib.reset(); lib.home.refresh(); player.refreshAccountState() },
                 onAccountSwitched = {
                     scope.launch {
-                        appFlipRotation.animateTo(90f, tween(240, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                        appFlipRotation.animateTo(90f, tween(if (reduced) 0 else 240, easing = androidx.compose.animation.core.FastOutLinearInEasing))
                         lib.reset()
                         lib.home.refresh()
                         player.refreshAccountState()
                         appFlipRotation.snapTo(-90f)
-                        appFlipRotation.animateTo(0f, tween(300, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                        appFlipRotation.animateTo(0f, tween(if (reduced) 0 else 300, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
                     }
                 },
                 contentPadding = PaddingValues(bottom = navBottom),
@@ -1041,7 +1059,7 @@ fun RawaTubeApp() {
                     .padding(end = 10.dp),
             )
         }
-        AnimatedVisibility(
+        MotionVisibility(
             visible = showBottomBar && !TvMode.isTv,
             enter = slideInVertically(tween(260, easing = Motion.Emphasized)) { it } + fadeIn(tween(160)),
             exit = slideOutVertically(tween(200, easing = Motion.Emphasized)) { it } + fadeOut(tween(140)),
@@ -1097,19 +1115,45 @@ fun RawaTubeApp() {
             }
         }
 
-        if (showFullscreen) {
-            Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
-                FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
-            }
-        } else if (showPlayer) {
-            Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
-                PlayerScreen(
-                    player, morph,
-                    onOpen = player::open,
-                    onCollapse = { player.expanded = false },
-                    onFullscreen = { toggleFullscreen() },
-                    onSignIn = { signingIn = true },
-                )
+        // Fullscreen used to swap in with no transition while the mini player had a full
+        // morph. It now enters and leaves on the same spring the morph settles with, so
+        // expanding reads as one movement instead of a cut.
+        val stageMode = when {
+            showFullscreen -> PlayerStageMode.Fullscreen
+            showPlayer -> PlayerStageMode.Mini
+            else -> PlayerStageMode.None
+        }
+        AnimatedContent(
+            targetState = stageMode,
+            transitionSpec = {
+                if (reduced) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    (fadeIn(tween(160, easing = Motion.Emphasized)) +
+                        scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
+                        )) togetherWith
+                        (fadeOut(tween(140, easing = Motion.Emphasized)) +
+                            scaleOut(targetScale = 0.97f, animationSpec = tween(180, easing = Motion.Emphasized)))
+                }
+            },
+            label = "playerStage",
+        ) { mode ->
+            when (mode) {
+                PlayerStageMode.Fullscreen -> Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
+                    FullscreenPlayer(player, onExit = { exitFullscreen() }, onMinimize = { minimizeFromFullscreen() })
+                }
+                PlayerStageMode.Mini -> Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
+                    PlayerScreen(
+                        player, morph,
+                        onOpen = player::open,
+                        onCollapse = { player.expanded = false },
+                        onFullscreen = { toggleFullscreen() },
+                        onSignIn = { signingIn = true },
+                    )
+                }
+                PlayerStageMode.None -> Unit
             }
         }
 
@@ -1126,38 +1170,23 @@ fun RawaTubeApp() {
             )
         }
 
-        when (player.sheet) {
-            PlayerSheet.Quality -> QualitySheet(player, onDismiss = { player.sheet = null })
-            PlayerSheet.Subtitles -> SubtitlesSheet(player, onDismiss = { player.sheet = null })
-            PlayerSheet.Settings -> Unit
-            PlayerSheet.Comments -> Unit
-            PlayerSheet.Queue -> QueueSheet(player, onDismiss = { player.sheet = null })
-            PlayerSheet.Speed -> Unit
-            PlayerSheet.Audio -> Unit
-            null -> Unit
+        // Every player sheet opens and closes the same way now; see PlayerSheetHost.
+        PlayerSheetHost(player.sheet == PlayerSheet.Quality) {
+            QualitySheet(player, onDismiss = { player.sheet = null })
         }
-
-        AnimatedVisibility(
-            visible = player.sheet == PlayerSheet.Settings,
-            enter = fadeIn(tween(180, easing = Motion.Emphasized)),
-            exit = fadeOut(tween(150)),
-        ) {
+        PlayerSheetHost(player.sheet == PlayerSheet.Subtitles) {
+            SubtitlesSheet(player, onDismiss = { player.sheet = null })
+        }
+        PlayerSheetHost(player.sheet == PlayerSheet.Queue) {
+            QueueSheet(player, onDismiss = { player.sheet = null })
+        }
+        PlayerSheetHost(player.sheet == PlayerSheet.Settings) {
             PlayerSettingsSheet(player, glassBackdrop, onDismiss = { player.sheet = null })
         }
-
-        AnimatedVisibility(
-            visible = player.sheet == PlayerSheet.Speed,
-            enter = fadeIn(tween(180, easing = Motion.Emphasized)),
-            exit = fadeOut(tween(150)),
-        ) {
+        PlayerSheetHost(player.sheet == PlayerSheet.Speed) {
             SpeedSheet(player, glassBackdrop, onDismiss = { player.sheet = null })
         }
-
-        AnimatedVisibility(
-            visible = player.sheet == PlayerSheet.Audio,
-            enter = fadeIn(tween(180, easing = Motion.Emphasized)),
-            exit = fadeOut(tween(150)),
-        ) {
+        PlayerSheetHost(player.sheet == PlayerSheet.Audio) {
             AudioTrackSheet(player, glassBackdrop, onDismiss = { player.sheet = null })
         }
 
@@ -1171,7 +1200,7 @@ fun RawaTubeApp() {
             )
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = downloadNotice != null,
             enter = slideInVertically(tween(280, easing = Motion.Emphasized)) { it } + fadeIn(),
             exit = slideOutVertically(tween(200, easing = Motion.Emphasized)) { it } + fadeOut(),
@@ -1281,3 +1310,7 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
     }
     return null
 }
+
+
+/** What occupies the player stage: nothing, the mini player, or fullscreen. */
+private enum class PlayerStageMode { None, Mini, Fullscreen }

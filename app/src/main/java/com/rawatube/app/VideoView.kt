@@ -94,7 +94,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -480,7 +479,7 @@ fun VideoContent(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .layerBackdrop(videoBackdrop)
+                    .glassSource(videoBackdrop)
                     .aspectFit(state.videoAspect, mode = state.aspectMode)
                     .graphicsLayer {
                         val n = nudge.value
@@ -498,11 +497,15 @@ fun VideoContent(
                     radius = 0,
                 )
                 // The surface still holds the previous item's last frame until the new one
-                // draws, which used to hide the new thumbnail behind the old picture.
+                // draws, and the poster used to vanish the instant the first frame arrived.
+                // The surface now fades in over it, so the picture resolves instead of cutting.
+                val frameAlpha by animateFloatAsState(
+                    targetValue = if (state.firstFrameRendered) 1f else 0f,
+                    animationSpec = motion(tween(150)),
+                    label = "firstFrame",
+                )
                 LocalVideoSurface.current(
-                    Modifier.fillMaxSize().graphicsLayer {
-                        alpha = if (state.firstFrameRendered) 1f else 0f
-                    },
+                    Modifier.fillMaxSize().graphicsLayer { alpha = frameAlpha },
                 )
                 if (scrubbing && scrubPreviewMs != null) {
                     ScrubVideoPreview(
@@ -525,7 +528,7 @@ fun VideoContent(
         }
         val zoomAlpha by animateFloatAsState(
             targetValue = if (showZoomPill || controlsVisible) 1f else 0f,
-            animationSpec = tween(300),
+            animationSpec = motion(tween(300)),
             label = "zoomPillAlpha"
         )
         if (state.videoZoom > 1.05f && zoomAlpha > 0f) {
@@ -1728,10 +1731,10 @@ private fun Scrubber(
     val chromeActive = active || dragging
     val playedColor by animateColorAsState(
         if (chromeActive) ScrubberActiveRed else played,
-        tween(160, easing = Motion.Emphasized),
+        motion(tween(160, easing = Motion.Emphasized)),
         label = "scrubPlayed",
     )
-    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, label = "knob")
+    val knobRadius by animateDpAsState(if (dragging) knobDragging else knob, motion(spring()), label = "knob")
     val h = if (edgeToEdge) 2.dp else trackHeight
     val insetEnds = !edgeToEdge
     Canvas(

@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
 
@@ -92,7 +91,7 @@ fun CollapsingHeaderLayout(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val headerBackdrop = rememberLayerBackdrop()
     Box(Modifier.fillMaxSize().nestedScroll(connection)) {
-        Box(Modifier.fillMaxSize().layerBackdrop(headerBackdrop)) {
+        Box(Modifier.fillMaxSize().glassSource(headerBackdrop)) {
             content(with(density) { headerPx.toDp() })
         }
 

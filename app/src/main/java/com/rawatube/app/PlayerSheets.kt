@@ -2,6 +2,10 @@ package com.rawatube.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -263,7 +268,7 @@ private fun SpeedChip(
     val c = MaterialTheme.colorScheme
     val fill by animateColorAsState(
         targetValue = if (selected) c.secondaryContainer else c.surfaceContainerHigh.copy(alpha = 0.55f),
-        animationSpec = tween(180),
+        animationSpec = motion(tween(180)),
         label = "speedChipFill",
     )
     Column(modifier.pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -350,6 +355,26 @@ private fun TrackRow(
     }
 }
 
+/**
+ * One open and close behaviour for every player sheet. Three of them used to fade in over
+ * 180 ms, three appeared with no transition at all, and the comments panel had a third set of
+ * timings. They now share this: the surface fades in on the emphasized curve, the panel rises
+ * on the same spring the mini player morph settles with, and it fades out a little quicker
+ * than it came in. With the system "remove animations" setting on it swaps instantly.
+ */
+@Composable
+fun PlayerSheetHost(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    MotionVisibility(
+        visible = visible,
+        enter = fadeIn(tween(if (rememberReducedMotion()) 0 else 180, easing = Motion.Emphasized)),
+        exit = fadeOut(tween(if (rememberReducedMotion()) 0 else 150, easing = Motion.Emphasized)),
+        content = content,
+    )
+}
+
 @Composable
 private fun PlayerGlassSheet(
     title: String,
@@ -359,6 +384,10 @@ private fun PlayerGlassSheet(
 ) {
     val c = MaterialTheme.colorScheme
     BackHandler(onBack = onDismiss)
+    // The panel rises into place instead of appearing flat, on the morph's own spring.
+    val reduced = rememberReducedMotion()
+    val rise = remember { Animatable(if (reduced) 0f else 26f) }
+    LaunchedEffect(Unit) { if (rise.value != 0f) rise.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 550f)) }
     val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
     val spec = glassSpec(
         shape = shape,
@@ -382,6 +411,7 @@ private fun PlayerGlassSheet(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .graphicsLayer { translationY = rise.value.dp.toPx() }
                 .heightIn(max = 620.dp)
                 .liquidGlass(backdrop, spec)
                 .clickable(

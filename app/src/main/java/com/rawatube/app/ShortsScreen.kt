@@ -130,7 +130,6 @@ import androidx.media3.exoplayer.source.preload.TargetPreloadStatusControl
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import coil.compose.AsyncImage
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -689,7 +688,7 @@ fun ShortsScreen(
                 ) {
                     // Everything the glass samples lives in this layer. The buttons are drawn
                     // outside it so a backdrop can never contain the surface that samples it.
-                    Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                    Box(Modifier.fillMaxSize().glassSource(backdrop)) {
                     if (index == page && playError == null) {
 
 
@@ -1050,7 +1049,7 @@ fun ShortsScreen(
             }
         }
 
-        AnimatedVisibility(
+        MotionVisibility(
             visible = feed.refreshing,
             enter = fadeIn(tween(160)) + slideInVertically(tween(220)) { -it / 2 },
             exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 2 },
@@ -1241,7 +1240,7 @@ private fun ShortsAction(
 ) {
     val scale by animateFloatAsState(
         targetValue = if (active) 1.16f else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 450f),
+        animationSpec = motion(spring(dampingRatio = 0.45f, stiffness = 450f)),
         label = "actionScale",
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

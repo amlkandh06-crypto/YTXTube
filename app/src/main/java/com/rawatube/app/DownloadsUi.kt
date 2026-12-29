@@ -52,6 +52,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -419,8 +421,15 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
 
         if (running || task.status == DownloadStatus.Paused || task.status == DownloadStatus.Failed) {
             Spacer(Modifier.height(8.dp))
+            // The bar used to snap to every reported percentage. It eases to it instead, so a
+            // download reads as steady progress rather than a series of jumps.
+            val shownProgress by animateFloatAsState(
+                targetValue = task.progress,
+                animationSpec = motion(tween(320, easing = Motion.Emphasized)),
+                label = "downloadProgress",
+            )
             LinearProgressIndicator(
-                progress = { task.progress },
+                progress = { shownProgress },
                 modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
                 color = if (task.status == DownloadStatus.Failed) c.error else c.primary,
                 trackColor = c.onSurfaceVariant.copy(alpha = 0.18f),

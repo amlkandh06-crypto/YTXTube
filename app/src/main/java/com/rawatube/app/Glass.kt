@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
@@ -184,6 +185,15 @@ fun Modifier.liquidGlass(backdrop: Backdrop, spec: GlassSpec): Modifier =
         // removing the glass entirely.
         fallbackGlass(spec)
     }
+
+/**
+ * Marks a layer as the source the glass above it samples. That capture is an extra offscreen
+ * pass on every frame, so it is skipped when the shaders cannot run or the viewer turned
+ * Liquid Glass off: with no glass there is nothing to sample, and a weak device stops paying
+ * for a layer nothing reads.
+ */
+fun Modifier.glassSource(backdrop: Backdrop): Modifier =
+    if (GlassQuality.effectsSupported) layerBackdrop(backdrop) else this
 
 private fun Modifier.fallbackGlass(spec: GlassSpec): Modifier =
     if (!GlassQuality.effectsSupported) {

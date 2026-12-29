@@ -244,6 +244,8 @@ fun FeedList(
     onOpenShort: (VideoItem) -> Unit = {},
 ) {
     val c = MaterialTheme.colorScheme
+    // Reordering cards is decorative: the system "remove animations" setting turns it off.
+    val reduced = rememberReducedMotion()
     val listVideos = videos ?: feed.videos
     val scope = rememberCoroutineScope()
     LaunchedEffect(listVideos, channelAvatarSeed) {
@@ -283,7 +285,7 @@ fun FeedList(
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
-                    modifier = Modifier.animateItem(),
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
                 )
             }
             item(key = "shorts_shelf") { ShortsShelf(shortsShelf, onOpenShort) }
@@ -291,7 +293,7 @@ fun FeedList(
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
-                    modifier = Modifier.animateItem(),
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
                 )
             }
         } else {
@@ -299,7 +301,7 @@ fun FeedList(
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
-                    modifier = Modifier.animateItem(),
+                    modifier = if (reduced) Modifier else Modifier.animateItem(),
                 )
             }
         }

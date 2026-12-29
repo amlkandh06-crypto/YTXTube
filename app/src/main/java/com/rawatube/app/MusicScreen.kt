@@ -87,7 +87,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -341,7 +340,7 @@ fun MusicScreen(
             var headerHeight by remember { mutableIntStateOf(0) }
             val density = LocalDensity.current
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().layerBackdrop(headerBackdrop)) {
+                Box(Modifier.fillMaxSize().glassSource(headerBackdrop)) {
                     Column(Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(with(density) { headerHeight.toDp() }))
                         when {

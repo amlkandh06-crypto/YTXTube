@@ -355,7 +355,7 @@ fun CommentsPanel(
         val slide = remember { Animatable(1f) }
         LaunchedEffect(Unit) { if (reduced) slide.snapTo(0f) else slide.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 550f)) }
         fun close() = scope.launch {
-            if (!reduced) slide.animateTo(1f, tween(240, easing = Motion.Emphasized))
+            if (!reduced) slide.animateTo(1f, tween(150, easing = Motion.Emphasized))
             onClose()
         }
         BackHandler { close() }
