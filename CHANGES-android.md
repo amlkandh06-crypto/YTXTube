@@ -2,12 +2,13 @@
 
 Branch `improve`, based on `d8c30b4`.
 
-Build status: CI builds this branch on every push (`.github/workflows/build.yml`). Unit tests pass
-(35 tests, 6 files). Lint does **not** pass yet: the app has nine real `NewApi`/`WrongConstant`
-errors in its own code, and `assembleDebug` is skipped while lint fails, so no APK is attached to
-recent runs. The last run that produced an APK was 52437147810, which predates the second pass.
+Build status: CI builds this branch on every push (`.github/workflows/build.yml`). The first fully
+green run was `cc74646` (run 52445773895): 35 unit tests, hard lint, `assembleDebug`, and the
+unsigned release build through R8 all passed, with the debug APK attached. Lint only got there after
+the app's own 95 error-level issues were fixed in source; no check is disabled and there is no lint
+baseline file.
 The Android build could not run in the agent sandbox (no emulator, 2-minute command limit), so CI is
-the compiler of record.
+the compiler of record. Nothing here was run on a device: no screenshot, no D-pad or PiP check.
 
 ## Done in this pass
 
@@ -69,9 +70,23 @@ Applied on top of the pass above, in order. Every item is in except the split of
 
 ## Build status
 
-CI builds this branch on every push (`.github/workflows/build.yml`): unit tests, lint, then
-`assembleDebug`, with the APK uploaded as an artifact. Recent runs stop at lint (see above), so the
-debug APK has not been rebuilt since the second pass.
+CI builds this branch on every push (`.github/workflows/build.yml`): unit tests, hard lint, then
+`assembleDebug` and an unsigned release build through R8, with the debug APK uploaded as the
+`RawaTube-debug` artifact.
+
+What hard lint needed, all fixed in source rather than suppressed:
+
+- 8 `NewApi` guards: picture-in-picture behind API 26, `RuntimeShader` behind API 33, `display`
+  behind API 30 with `windowManager.defaultDisplay` below it, `parameterTypes.size` instead of the
+  API 26 `parameterCount`, and the colour-mode reset behind API 26.
+- `WrongConstant` at both muxer sample sites: `MediaExtractor` flags are now mapped to
+  `MediaCodec.BUFFER_FLAG_KEY_FRAME` instead of being passed through.
+- `ContextCastToActivity`: the host activity comes from `LocalActivity`, not a cast of the context.
+- 88 `UnsafeOptInUsageError`: media3's `@UnstableApi` is opted into per file, on the five files that
+  use the transformer and muxer directly.
+
+`tools/newapi-check.sh <rev>` re-checks any commit's diff for API calls that lack a version guard,
+so this class of breakage is caught before a push instead of by CI.
 
 The Android build cannot run in the agent sandbox itself (no emulator, and every shell command is
 capped at two minutes, shorter than one `:app:compileDebugKotlin`), so CI is the compiler of record.
@@ -82,3 +97,16 @@ A signed release needs the four secrets listed in `.github/workflows/release.yml
 KEYSTORE_FILE=/path/to/release.keystore KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=... \
   ./gradlew :app:assembleRelease
 ```
+
+## Name and icon
+
+The app is **RawaTube** now: `app_name`, the 41 translated strings in `LanguageSettings.kt`, the
+settings and update screens, and the download folder (`RawaTube Downloads`). The package id stays
+`com.tensei.ytxtube` so nothing breaks, and `Downloads.legacyDir` still reads the old
+`YTXTube Downloads` folder, so downloads made before the rename stay in the list. Log tags, the
+GitHub repo URL, the `User-Agent` and the updater's asset name were deliberately left as they were.
+
+The launcher icon is the R with the play triangle in its counter: PNG mipmaps from mdpi to xxxhdpi,
+an adaptive icon with background `#1D3A3E`, a dedicated alpha-only monochrome layer for Android 13
+themed icons, and `roundIcon` pointing at `ic_launcher_round`. The `play-store-512.png` is kept for
+the store listing.
