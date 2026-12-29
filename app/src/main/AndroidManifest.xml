@@ -114,6 +114,9 @@
                      media session service. Lint (MissingIntentFilterForMediaSearch)
                      requires the filter to exist on the service that plays media. -->
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <!-- The car screen browses the media library, so lint requires the
+                     MediaBrowserService action alongside the media3 session actions. -->
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
