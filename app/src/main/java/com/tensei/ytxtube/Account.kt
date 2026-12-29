@@ -659,8 +659,15 @@ object Account {
                     .put("pageId", entry.pageId ?: ""),
             )
         }
-        store?.put(KEY_ACCOUNTS, array.toString())
-        store?.put(KEY_ACTIVE, activeAccountId)
+        // Building the snapshot is cheap and in memory; encrypting it with the Keystore
+        // and writing it to disk is not, so the write goes to the io scope. Nothing reads
+        // these two keys again except init(), so a deferred write cannot be read stale.
+        val snapshot = array.toString()
+        val active = activeAccountId
+        io.launch {
+            store?.put(KEY_ACCOUNTS, snapshot)
+            store?.put(KEY_ACTIVE, active)
+        }
     }
 
     private fun accountId(cookieHeader: String): String {

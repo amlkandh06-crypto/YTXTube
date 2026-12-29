@@ -45,7 +45,19 @@ class SecureStore(context: Context, name: String) {
 
     fun clear() = prefs.edit().clear().apply()
 
+    // Keystore.load() and getEntry() hit the keystore daemon, which is slow enough to
+    // drop frames on the main thread. The key for an alias never changes, so resolve
+    // it once and keep it.
+    @Volatile private var cachedKey: SecretKey? = null
+
     private fun secretKey(): SecretKey {
+        cachedKey?.let { return it }
+        val resolved = resolveSecretKey()
+        cachedKey = resolved
+        return resolved
+    }
+
+    private fun resolveSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply {
