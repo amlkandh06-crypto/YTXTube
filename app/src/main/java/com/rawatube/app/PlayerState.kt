@@ -408,7 +408,10 @@ class PlayerState(private val scope: CoroutineScope) {
         audioOptions = emptyList()
         captionText = null
         speedPanelOpen = false
+        // A new item starts fitted: the zoom was reset here but the aspect mode was not,
+        // so a "fill" choice carried over to the next video.
         videoZoom = 1f
+        aspectMode = VideoAspectMode.FIT
         portraitFullscreen = false
         if (item.localUri != null) {
 
@@ -439,6 +442,9 @@ class PlayerState(private val scope: CoroutineScope) {
         loadJob = scope.launch {
             runCatching { YouTube.details(item.id) }
                 .onSuccess { d ->
+                    // A slow load for the previous video must not overwrite the video the
+                    // user has since opened: the same guard the error path uses.
+                    if (current?.id != item.id) return@onSuccess
                     Log.i("RawaTubeTime", "details +${android.os.SystemClock.elapsedRealtime() - openedAt}ms")
                     details = d
                     refreshTracks()
@@ -508,7 +514,10 @@ class PlayerState(private val scope: CoroutineScope) {
     private fun startPlayback(item: VideoItem) {
         val player = controller ?: run { pendingStart = item; return }
 
-        replaceCurrent(player, item, positionMs = ResumeStore.startPosition(item.id))
+        // A song starts at the beginning: the saved position belongs to the video, and
+        // resuming a song at the video's timestamp is what made music start mid-track.
+        val startAt = if (isMusicMode) 0L else ResumeStore.startPosition(item.id)
+        replaceCurrent(player, item, positionMs = startAt)
         player.play()
         if (selectedSubtitleLanguage != null) setSubtitleLanguage(selectedSubtitleLanguage)
         refreshTracks()
