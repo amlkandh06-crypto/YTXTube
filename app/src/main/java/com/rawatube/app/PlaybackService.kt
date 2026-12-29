@@ -281,7 +281,9 @@ class PlaybackService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = resolver.submit<MutableList<MediaItem>> {
             mediaItems.map { item ->
-                val local = item.requestMetadata.mediaUri?.takeIf { it.scheme == "file" }
+                // content:// is what MediaStore publishes, file:// is the private copy.
+                val local = item.requestMetadata.mediaUri
+                    ?.takeIf { it.scheme == "file" || it.scheme == "content" }
                     ?: item.mediaMetadata.extras?.getString("local_uri")?.let(Uri::parse)
                 if (local != null) {
 
@@ -354,7 +356,10 @@ private class StreamRecoverer(
         if (!recoverable) return
         val item = player.currentMediaItem ?: return
 
-        if (item.localConfiguration?.uri?.scheme == "file") return
+        // A published download is content://, so recovery must skip it for the same reason
+        // it skips file://: there is no stream to re-resolve.
+        val localScheme = item.localConfiguration?.uri?.scheme
+        if (localScheme == "file" || localScheme == "content") return
         val id = item.mediaId
         val position = player.currentPosition
         if (id == lastId && position < lastPositionMs + PROGRESS_MS) {
