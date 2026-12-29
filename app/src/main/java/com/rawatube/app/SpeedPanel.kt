@@ -161,7 +161,7 @@ private fun SpeedPanelContent(state: PlayerState) {
         SpeedReadout({ value.value }, Modifier.align(Alignment.CenterHorizontally))
         Text(
             if (PlaybackSpeed.remember) "Every video" else "This video only",
-            color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
         )
 
@@ -171,7 +171,7 @@ private fun SpeedPanelContent(state: PlayerState) {
         val needle = c.primary
         val measurer = rememberTextMeasurer()
         val labels = remember(measurer) {
-            val style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            val style = TextStyle(fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold)
             (0..5).map { i -> (0.5f + i * 0.5f).let { s -> s to measurer.measure(PlaybackSpeed.label(s) + "×", style) } }
         }
         val fade = remember {
@@ -254,7 +254,7 @@ private fun SpeedPanelContent(state: PlayerState) {
                     .background(c.surfaceContainerHighest)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("1×", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text("1×", fontSize = TextSize.Body, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }
@@ -269,11 +269,11 @@ private fun SpeedReadout(value: () -> Float, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
         Text(
             PlaybackSpeed.label(value()),
-            fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 44.sp, lineHeight = 46.sp,
+            fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Display, lineHeight = 46.sp,
             letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-1.4).sp,
         )
         Text(
-            "×", color = c.primary, fontFamily = RoundedHeavy, fontWeight = FontWeight.Black, fontSize = 24.sp,
+            "×", color = c.primary, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Display,
             modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
         )
     }
@@ -296,8 +296,8 @@ private fun RememberCheck(checked: Boolean, modifier: Modifier, onToggle: () -> 
         }
         Spacer(Modifier.width(13.dp))
         Column {
-            Text(I18n.t("ui_remember_for_every_video", "Remember for every video"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-            Text(I18n.t("ui_until_you_set_it_back_to_1", "Until you set it back to 1×"), color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(I18n.t("ui_remember_for_every_video", "Remember for every video"), fontSize = TextSize.Body, fontWeight = FontWeight.Bold)
+            Text(I18n.t("ui_until_you_set_it_back_to_1", "Until you set it back to 1×"), color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
         }
     }
 }

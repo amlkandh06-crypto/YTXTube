@@ -152,7 +152,7 @@ fun SettingsScreen(
                     text = I18n.t("settings", "Settings"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
+                    fontSize = TextSize.ScreenTitle,
                     letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
                     color = c.onSurface,
                 )
@@ -240,7 +240,7 @@ fun SettingsScreen(
                                         text = I18n.t("up_to_date", "Up to date"),
                                         color = c.onTertiaryContainer,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
+                                        fontSize = TextSize.Caption,
                                     )
                                 }
                             }
@@ -366,13 +366,13 @@ fun SettingsScreen(
                         text = "Sign out?",
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp,
+                        fontSize = TextSize.CardTitle,
                         color = c.onSurface,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Are you sure you want to sign out from ${Account.profile?.name ?: "this account"}?",
-                        fontSize = 13.sp,
+                        fontSize = TextSize.Body,
                         lineHeight = 18.sp,
                         color = c.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -391,7 +391,7 @@ fun SettingsScreen(
                                 .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(I18n.t("ui_cancel", "Cancel"), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onSurface)
+                            Text(I18n.t("ui_cancel", "Cancel"), fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, color = c.onSurface)
                         }
                         Box(
                             modifier = Modifier
@@ -406,7 +406,7 @@ fun SettingsScreen(
                                 .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onError)
+                            Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, color = c.onError)
                         }
                     }
                 }
@@ -456,13 +456,13 @@ fun SettingsScreen(
                             text = "Checking for updates…",
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            fontSize = TextSize.Subtitle,
                             color = c.onSurface,
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Connecting to GitHub releases…",
-                            fontSize = 12.sp,
+                            fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant,
                         )
                     } else if (updateFeedback != null) {
@@ -485,13 +485,13 @@ fun SettingsScreen(
                             text = "Up to date",
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontSize = TextSize.CardTitle,
                             color = c.onSurface,
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = updateFeedback.orEmpty(),
-                            fontSize = 12.sp,
+                            fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
@@ -504,7 +504,7 @@ fun SettingsScreen(
                                 .padding(horizontal = 22.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("OK", color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("OK", color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
                         }
                     }
                 }
@@ -583,13 +583,13 @@ private fun SettingsRow(
             Text(
                 text = title,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
+                fontSize = TextSize.Body,
                 color = c.onSurface,
             )
             Spacer(Modifier.height(1.dp))
             Text(
                 text = subtitle,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 lineHeight = 15.sp,
                 color = c.onSurfaceVariant.copy(alpha = 0.8f),
             )
@@ -670,13 +670,13 @@ private fun SettingsFloatingDialog(
                         text = title,
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
+                        fontSize = TextSize.Subtitle,
                         color = c.onSurface,
                     )
                     Spacer(Modifier.height(1.dp))
                     Text(
                         text = subtitle,
-                        fontSize = 11.5.sp,
+                        fontSize = TextSize.Secondary,
                         color = c.onSurfaceVariant,
                     )
                 }
@@ -742,8 +742,8 @@ private fun AppearanceThemeContent(context: Context) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(I18n.t("theme_mode", "Theme mode"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(I18n.t("theme_mode_sub", "Choose how the app looks"), color = c.onSurfaceVariant, fontSize = 12.sp)
+                    Text(I18n.t("theme_mode", "Theme mode"), fontWeight = FontWeight.Medium, fontSize = TextSize.Body)
+                    Text(I18n.t("theme_mode_sub", "Choose how the app looks"), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -771,7 +771,7 @@ private fun AppearanceThemeContent(context: Context) {
                         label,
                         color = if (on) c.onPrimary else c.onSurfaceVariant,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 12.sp
+                        fontSize = TextSize.Secondary
                     )
                 }
             }
@@ -787,8 +787,8 @@ private fun AppearanceThemeContent(context: Context) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(I18n.t("color_palette", "Color palette"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(I18n.t("color_palette_sub", "Choose an accent for the app"), color = c.onSurfaceVariant, fontSize = 12.sp)
+                    Text(I18n.t("color_palette", "Color palette"), fontWeight = FontWeight.Medium, fontSize = TextSize.Body)
+                    Text(I18n.t("color_palette_sub", "Choose an accent for the app"), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -833,7 +833,7 @@ private fun AppearanceThemeContent(context: Context) {
                         Spacer(Modifier.height(5.dp))
                         Text(
                             name,
-                            fontSize = 10.5.sp,
+                            fontSize = TextSize.Caption,
                             maxLines = 1,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) c.onSurface else c.onSurfaceVariant,
@@ -868,14 +868,14 @@ private fun SettingsClickRow(
             Text(
                 text = title,
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 color = c.onSurface,
             )
             Spacer(Modifier.height(1.dp))
             Text(
                 text = subtitle,
                 color = c.onSurfaceVariant,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 lineHeight = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -928,13 +928,13 @@ private fun QualitySelectionDialog(
                     text = title,
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = TextSize.CardTitle,
                     color = c.onSurface,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = I18n.t("select_quality_sub", "Select default playback quality"),
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     color = c.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(14.dp))
@@ -958,13 +958,13 @@ private fun QualitySelectionDialog(
                             Text(
                                 text = mode.displayLabel,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 14.sp,
+                                fontSize = TextSize.Body,
                                 color = if (selected) c.primary else c.onSurface,
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = mode.displaySubtitle,
-                                fontSize = 11.5.sp,
+                                fontSize = TextSize.Secondary,
                                 color = c.onSurfaceVariant,
                             )
                         }
@@ -993,7 +993,7 @@ private fun QualitySelectionDialog(
                 Text(
                     text = I18n.t("lock_resolution", "Or lock to specific resolution"),
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    fontSize = TextSize.Body,
                     color = c.primary,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1013,7 +1013,7 @@ private fun QualitySelectionDialog(
                             text = label,
                             modifier = Modifier.weight(1f),
                             fontWeight = if (isChosen) FontWeight.SemiBold else FontWeight.Normal,
-                            fontSize = 13.5.sp,
+                            fontSize = TextSize.Body,
                             color = if (isChosen) c.primary else c.onSurface,
                         )
                         if (isChosen) {
@@ -1044,7 +1044,7 @@ private fun QualitySelectionDialog(
                             .pressable(onClick = onDismiss)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
-                        Text(I18n.t("cancel", "Cancel"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        Text(I18n.t("cancel", "Cancel"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
                     }
                 }
             }
@@ -1074,13 +1074,13 @@ private fun DownloadFolderSelectionDialog(
                     text = I18n.t("download_location", "Download Location"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = TextSize.CardTitle,
                     color = c.onSurface,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Active: $currentPath",
-                    fontSize = 11.5.sp,
+                    fontSize = TextSize.Secondary,
                     color = c.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1110,12 +1110,12 @@ private fun DownloadFolderSelectionDialog(
                         Text(
                             text = "Download/" + Downloads.PUBLISH_DIR,
                             fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
+                            fontSize = TextSize.Body,
                             color = if (isDefault) c.primary else c.onSurface,
                         )
                         Text(
                             text = I18n.t("default_dir_sub", "Default public Downloads directory"),
-                            fontSize = 11.sp,
+                            fontSize = TextSize.Caption,
                             color = c.onSurfaceVariant,
                         )
                     }
@@ -1148,12 +1148,12 @@ private fun DownloadFolderSelectionDialog(
                         Text(
                             text = "Music/RawaTube",
                             fontWeight = if (isMusic) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
+                            fontSize = TextSize.Body,
                             color = if (isMusic) c.primary else c.onSurface,
                         )
                         Text(
                             text = I18n.t("music_dir_sub", "Dedicated Music directory"),
-                            fontSize = 11.sp,
+                            fontSize = TextSize.Caption,
                             color = c.onSurfaceVariant,
                         )
                     }
@@ -1185,12 +1185,12 @@ private fun DownloadFolderSelectionDialog(
                         Text(
                             text = I18n.t("choose_custom_folder", "Choose Custom Folder..."),
                             fontWeight = if (isCustom) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
+                            fontSize = TextSize.Body,
                             color = if (isCustom) c.primary else c.onSurface,
                         )
                         Text(
                             text = if (isCustom) currentPath else I18n.t("custom_dir_sub", "Select any directory on device"),
-                            fontSize = 11.sp,
+                            fontSize = TextSize.Caption,
                             color = c.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1209,7 +1209,7 @@ private fun DownloadFolderSelectionDialog(
                             .pressable(onClick = onDismiss)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
-                        Text(I18n.t("close", "Close"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        Text(I18n.t("close", "Close"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
                     }
                 }
             }
@@ -1303,7 +1303,7 @@ private fun GeneralModificationContent(context: Context) {
         Text(
             text = I18n.t("sponsorblock", "SponsorBlock"),
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Spacer(Modifier.height(1.dp))
@@ -1333,7 +1333,7 @@ private fun GeneralModificationContent(context: Context) {
                                 .background(category.color)
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(category.displayLabel, fontWeight = FontWeight.Medium, fontSize = 12.sp, maxLines = 2)
+                            Text(category.displayLabel, fontWeight = FontWeight.Medium, fontSize = TextSize.Secondary, maxLines = 2)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             SponsorBlock.Action.entries.forEach { action ->
@@ -1349,7 +1349,7 @@ private fun GeneralModificationContent(context: Context) {
                                         action.displayLabel,
                                         color = if (on) c.onSecondaryContainer else c.onSurfaceVariant,
                                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                        fontSize = 10.sp
+                                        fontSize = TextSize.Caption
                                     )
                                 }
                             }
@@ -1364,7 +1364,7 @@ private fun GeneralModificationContent(context: Context) {
         Text(
             text = I18n.t("quality", "Quality"),
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Spacer(Modifier.height(2.dp))
@@ -1397,7 +1397,7 @@ private fun GeneralModificationContent(context: Context) {
         Text(
             text = I18n.t("downloads", "Downloads"),
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Spacer(Modifier.height(2.dp))
@@ -1579,7 +1579,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         Text(
             text = I18n.t("device_storage", "Device storage"),
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Spacer(Modifier.height(8.dp))
@@ -1625,13 +1625,13 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         ) {
             Text(
                 text = "${"%.1f".format(usedGb)} GB ${I18n.t("used_of", "used of")} ${"%.1f".format(totalGb)} GB",
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
                 color = c.onSurface,
             )
             Text(
                 text = "${"%.1f".format(freeGb)} GB ${I18n.t("free", "free")}",
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 color = c.onSurfaceVariant,
             )
         }
@@ -1642,7 +1642,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
             Text(
                 text = I18n.t("used_by_rawatube", "Used by RawaTube"),
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 color = c.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -1658,7 +1658,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
         Spacer(Modifier.height(2.dp))
         Text(
             text = "${I18n.t("total_space", "Total space")}: ${if (isCalculating && storageData.rawaTotal <= 18_000_000L) "..." else formatStorageBytes(storageData.rawaTotal)}",
-            fontSize = 12.sp,
+            fontSize = TextSize.Secondary,
             color = c.primary,
             fontWeight = FontWeight.SemiBold,
         )
@@ -1724,7 +1724,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
                     text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear RawaTube Cache & Downloads"),
                     color = Color(0xFFEF5350),
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.5.sp,
+                    fontSize = TextSize.Secondary,
                 )
             }
         }
@@ -1741,8 +1741,8 @@ private fun StorageItemRow(label: String, sizeStr: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontSize = 12.sp, color = c.onSurfaceVariant)
-        Text(sizeStr, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
+        Text(label, fontSize = TextSize.Secondary, color = c.onSurfaceVariant)
+        Text(sizeStr, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold, color = c.onSurface)
     }
 }
 
@@ -1785,7 +1785,7 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                 onValueChange = { searchQuery = it },
                 textStyle = TextStyle(
                     color = c.onSurface,
-                    fontSize = 13.5.sp,
+                    fontSize = TextSize.Body,
                     fontWeight = FontWeight.Medium,
                 ),
                 cursorBrush = SolidColor(c.primary),
@@ -1796,7 +1796,7 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                         Text(
                             text = I18n.t("search_languages", "Search languages..."),
                             color = c.onSurfaceVariant.copy(alpha = 0.5f),
-                            fontSize = 13.5.sp,
+                            fontSize = TextSize.Body,
                         )
                     }
                     innerTextField()
@@ -1846,12 +1846,12 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                         Text(
                             text = item.nativeName,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontSize = TextSize.Body,
                             color = if (isSelected) c.primary else c.onSurface,
                         )
                         Text(
                             text = if (item.code == "auto") I18n.t("follow_system", "Follow device language") else item.name,
-                            fontSize = 11.5.sp,
+                            fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant.copy(alpha = 0.75f),
                         )
                     }
@@ -1960,13 +1960,13 @@ private fun SettingsProfileCard(
                         Text(
                             text = displayName,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = TextSize.Body,
                             color = c.onSurface,
                         )
                         Spacer(Modifier.height(1.dp))
                         Text(
                             text = subtitleText,
-                            fontSize = 12.sp,
+                            fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant,
                         )
                     }
@@ -1977,7 +1977,7 @@ private fun SettingsProfileCard(
                 Text(I18n.t("ui_sign_in", "Sign in"),
                     modifier = Modifier.pressable(onClick = onSignIn).padding(8.dp),
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    fontSize = TextSize.Body,
                     color = c.primary,
                 )
             } else {
@@ -2034,7 +2034,7 @@ private fun SettingsProfileCard(
                         Icon(Icons.Rounded.Add, null, tint = c.primary, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text(I18n.t("ui_add_account", "Add account"), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.primary)
+                    Text(I18n.t("ui_add_account", "Add account"), fontWeight = FontWeight.Medium, fontSize = TextSize.Body, color = c.primary)
                 }
 
                 Row(
@@ -2057,7 +2057,7 @@ private fun SettingsProfileCard(
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.error)
+                    Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.Medium, fontSize = TextSize.Body, color = c.error)
                 }
             }
         }
@@ -2117,9 +2117,9 @@ private fun SettingsAccountRow(
         }
 
         Column(Modifier.weight(1f)) {
-            Text(displayName, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(displayName, fontWeight = FontWeight.Medium, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             handleText?.let {
-                Text(it, fontSize = 11.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, fontSize = TextSize.Caption, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (active) {
@@ -2174,14 +2174,14 @@ private fun SettingsSwitchRow(
             Text(
                 text = title,
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 color = c.onSurface,
             )
             Spacer(Modifier.height(1.dp))
             Text(
                 text = subtitle,
                 color = c.onSurfaceVariant,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 lineHeight = 15.sp,
             )
         }

@@ -236,49 +236,7 @@ fun ChannelTabStrip(selected: ChannelTab, onSelect: (ChannelTab) -> Unit, modifi
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ChannelTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            val background by animateColorAsState(
-                targetValue = when {
-                    isSelected -> if (isDark || isAmoled) Color.White else Color.Black
-                    isAmoled -> Color(0xFF161616)
-                    isDark -> Color(0xFF272727)
-                    else -> Color(0xFFE5E5E5)
-                },
-                animationSpec = motion(tween(220, easing = Motion.Emphasized)),
-                label = "channelTabBackground",
-            )
-            val foreground by animateColorAsState(
-                targetValue = when {
-                    isSelected -> if (isDark || isAmoled) Color.Black else Color.White
-                    isDark || isAmoled -> Color.White
-                    else -> Color(0xFF0F0F0F)
-                },
-                animationSpec = motion(tween(180, easing = Motion.Emphasized)),
-                label = "channelTabForeground",
-            )
-            val scale by animateFloatAsState(
-                targetValue = if (isSelected) 1f else 0.94f,
-                animationSpec = motion(spring(dampingRatio = 0.7f, stiffness = 700f)),
-                label = "channelTabScale",
-            )
-            Box(
-                modifier = Modifier
-                    .graphicsLayer { scaleX = scale; scaleY = scale }
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(background)
-                    .pressable(pressedScale = 0.94f) { onSelect(tab) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    tab.label,
-                    color = foreground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
+            AppChip(tab.label, tab == selected, onClick = { onSelect(tab) })
         }
     }
 }
@@ -315,7 +273,7 @@ fun ChannelScreen(
                 state.details?.name.orEmpty(),
                 verified = state.details?.verified == true,
                 modifier = Modifier.weight(1f),
-                fontSize = 22.sp,
+                fontSize = TextSize.ScreenTitle,
                 maxLines = 1,
                 letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.6).sp,
             )
@@ -350,10 +308,10 @@ fun ChannelScreen(
                                 ChannelNameWithBadge(d.name, verified = d.verified, maxLines = 2)
                                 d.handle?.let { handle ->
                                     Spacer(Modifier.height(2.dp))
-                                    Text("@$handle", color = c.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("@$handle", color = c.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 channelStatLine(d.subscribers, d.videoCount).takeIf { it.isNotBlank() }?.let { stats ->
-                                    Text(stats, color = c.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text(stats, color = c.onSurfaceVariant, fontSize = TextSize.Body, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
@@ -363,7 +321,7 @@ fun ChannelScreen(
                         }
                         if (d.description.isNotBlank()) {
                             Spacer(Modifier.height(12.dp))
-                            Text(d.description, color = c.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Text(d.description, color = c.onSurfaceVariant, fontSize = TextSize.Body, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     }
@@ -483,7 +441,7 @@ private fun ChannelSubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
             FlourishIcon(Icons.Rounded.NotificationsActive, null, active = true, kind = Flourish.Ring, tint = content, size = 18.dp)
             Spacer(Modifier.width(6.dp))
         }
-        Text(if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"), color = content, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+        Text(if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"), color = content, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body)
     }
 }
 
@@ -528,7 +486,7 @@ private fun ShortTile(video: VideoItem, modifier: Modifier, onOpen: (VideoItem) 
             Text(
                 video.title,
                 color = Color.White,
-                fontSize = 12.sp,
+                fontSize = TextSize.Secondary,
                 lineHeight = 15.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -539,7 +497,7 @@ private fun ShortTile(video: VideoItem, modifier: Modifier, onOpen: (VideoItem) 
                 Text(
                     "${formatCount(it)} views",
                     color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 10.5.sp,
+                    fontSize = TextSize.Caption,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

@@ -101,7 +101,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                 Text(I18n.t("ui_sign_in_with_google", "Sign in with Google"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = TextSize.CardTitle,
                 )
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +114,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                     Spacer(Modifier.width(4.dp))
                     Text(I18n.t("ui_your_credentials_are_never_stored_anywhe", "Your credentials are never stored anywhere • Direct, encrypted sign-in"),
                         color = c.onSurfaceVariant,
-                        fontSize = 11.5.sp,
+                        fontSize = TextSize.Secondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -208,7 +208,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                         Text(I18n.t("ui_finishing_sign_in", "Finishing sign-in…"), fontWeight = FontWeight.Bold)
                         if (finishingSlow) {
                             Spacer(Modifier.height(16.dp))
-                            Text(I18n.t("ui_this_is_taking_longer_than_usual", "This is taking longer than usual."), color = c.onSurfaceVariant, fontSize = 13.sp)
+                            Text(I18n.t("ui_this_is_taking_longer_than_usual", "This is taking longer than usual."), color = c.onSurfaceVariant, fontSize = TextSize.Body)
                             Spacer(Modifier.height(12.dp))
                             PillButton("Cancel", onCancel)
                         }

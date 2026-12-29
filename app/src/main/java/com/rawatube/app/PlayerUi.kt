@@ -615,7 +615,7 @@ private fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
         Text(
             if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"),
             color = if (subscribed) c.onSecondaryContainer else c.surface,
-            fontWeight = FontWeight.Bold, fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold, fontSize = TextSize.Secondary,
         )
     }
 }
@@ -763,7 +763,7 @@ private fun ActionPill(
         FlourishIcon(icon, description, active = active, kind = flourish, tint = tint, size = 18.dp, sparkColor = c.primary)
         if (label != null) {
             Spacer(Modifier.width(5.dp))
-            RollingText(label, tint, up = labelRollsUp, fontSize = 12.5.sp)
+            RollingText(label, tint, up = labelRollsUp, fontSize = TextSize.Secondary)
         }
     }
 }
@@ -782,7 +782,7 @@ private fun ActionMessage(state: PlayerState, modifier: Modifier) {
             .clip(CircleShape)
             .background(c.inverseSurface)
             .padding(horizontal = 18.dp, vertical = 11.dp),
-    ) { Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    ) { Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = TextSize.Body) }
 }
 
 
@@ -1043,7 +1043,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
             Column(Modifier.weight(1f)) {
                 Text(
                     item.title,
-                    fontSize = 13.5.sp,
+                    fontSize = TextSize.Body,
                     lineHeight = 17.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -1051,7 +1051,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
                 )
                 Text(
                     item.channel,
-                    fontSize = 11.sp,
+                    fontSize = TextSize.Caption,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = c.onSurfaceVariant.copy(alpha = 0.9f),
@@ -1255,13 +1255,13 @@ fun BitChordMusicPlayer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(I18n.t("ui_rawatube_music", "RawaTube Music"),
-                        fontSize = 11.sp,
+                        fontSize = TextSize.Caption,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
                         color = c.onSurfaceVariant.copy(alpha = 0.85f),
                     )
                     Text(I18n.t("ui_now_playing", "Now Playing"),
-                        fontSize = 13.5.sp,
+                        fontSize = TextSize.Body,
                         fontWeight = FontWeight.Bold,
                         color = c.onSurface,
                     )
@@ -1342,7 +1342,7 @@ fun BitChordMusicPlayer(
                         item.title,
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
+                        fontSize = TextSize.ScreenTitle,
                         color = c.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1350,7 +1350,7 @@ fun BitChordMusicPlayer(
                     Spacer(Modifier.height(3.dp))
                     Text(
                         item.channel,
-                        fontSize = 16.sp,
+                        fontSize = TextSize.Subtitle,
                         fontWeight = FontWeight.Medium,
                         color = c.onSurfaceVariant.copy(alpha = 0.85f),
                         maxLines = 1,
@@ -1403,13 +1403,13 @@ fun BitChordMusicPlayer(
             ) {
                 Text(
                     formatDuration((dragPos?.let { (it * duration).toLong() } ?: currentPos)),
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurfaceVariant.copy(alpha = 0.75f),
                 )
                 Text(
                     formatDuration(duration),
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurfaceVariant.copy(alpha = 0.75f),
                 )
@@ -1520,7 +1520,7 @@ fun BitChordMusicPlayer(
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(I18n.t("ui_hq_audio_256_kbps_aac", "HQ AUDIO · 256 KBPS AAC"),
-                            fontSize = 10.sp,
+                            fontSize = TextSize.Caption,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
                             color = c.onSurfaceVariant,
@@ -1613,7 +1613,7 @@ private fun MusicLyricsPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(I18n.t("ui_lyrics", "LYRICS"),
-                    fontSize = 11.5.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Bold,
                     color = c.primary,
                     letterSpacing = 1.sp,
@@ -1639,7 +1639,7 @@ private fun MusicLyricsPanel(
                     Spacer(Modifier.width(5.dp))
                     Text(
                         "EN",
-                        fontSize = 10.5.sp,
+                        fontSize = TextSize.Caption,
                         fontWeight = FontWeight.Bold,
                         color = if (englishScript) c.primary else c.onSurfaceVariant,
                     )
@@ -1669,7 +1669,7 @@ private fun MusicLyricsPanel(
                 ) {
                     Text(I18n.t("ui_no_lyrics_available_for_this_song", "No lyrics available for this song."),
                         color = c.onSurfaceVariant,
-                        fontSize = 14.sp,
+                        fontSize = TextSize.Body,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
@@ -1687,7 +1687,7 @@ private fun MusicLyricsPanel(
                 ) {
                     Text(
                         if (englishScript) lyrics.lines.joinToString("\n") { transliterate(it.text) } else lyrics.plain,
-                        fontSize = 16.sp,
+                        fontSize = TextSize.Subtitle,
                         lineHeight = 27.sp,
                         fontWeight = FontWeight.Medium,
                         color = c.onSurface.copy(alpha = 0.92f),
@@ -1778,7 +1778,7 @@ private fun SyncedLyrics(
                             c.onSurface,
                             activation,
                         ),
-                        fontSize = 17.sp,
+                        fontSize = TextSize.Subtitle,
                         lineHeight = 24.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier
@@ -1851,7 +1851,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
         Column(Modifier.weight(1f)) {
             Text(
                 item.title,
-                fontSize = 13.5.sp,
+                fontSize = TextSize.Body,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1859,7 +1859,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BitChordMiniDetails(
             )
             Text(
                 item.channel,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
                 color = c.onSurfaceVariant.copy(alpha = 0.8f),
                 maxLines = 1,
@@ -1948,7 +1948,7 @@ private fun VideoDetailsBlock(
             item.title,
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
+            fontSize = TextSize.CardTitle,
             lineHeight = 22.sp,
             letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.4).sp,
             maxLines = 2,
@@ -1964,12 +1964,12 @@ private fun VideoDetailsBlock(
         Row(
             modifier = if (hasDescription) Modifier.pressable(pressedScale = 0.98f) { onToggleDescription() } else Modifier,
         ) {
-            Text(stats, color = c.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stats, color = c.onSurfaceVariant, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold)
             if (hasDescription) {
                 Text(
                     if (descriptionOpen) "  less" else "  …more",
                     color = c.onSurface,
-                    fontSize = 13.sp,
+                    fontSize = TextSize.Body,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
@@ -1979,7 +1979,7 @@ private fun VideoDetailsBlock(
                 text = details.description,
                 modifier = Modifier.padding(top = 10.dp),
                 color = c.onSurfaceVariant,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 onSeek = { ms -> state.seekTo(ms) },
@@ -2005,9 +2005,9 @@ private fun VideoDetailsBlock(
                 ChannelAvatar(details?.item?.avatar ?: item.avatar, item.channel, size = 46)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.channel, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.channel, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     details?.subscribers?.takeIf { it > 0 }?.let {
-                        Text("${formatCount(it)} subscribers", color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${formatCount(it)} subscribers", color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

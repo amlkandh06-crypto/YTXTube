@@ -109,8 +109,8 @@ private fun AnonHomeBanner(onSignIn: () -> Unit, onSearch: () -> Unit) {
     ) {
         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            Text(I18n.t("ui_sign_in_for_recommendations", "Sign in for recommendations"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-            Text(I18n.t("ui_showing_popular_videos_tap_to_personalis", "Showing popular videos · Tap to personalise"), color = c.onSurfaceVariant, fontSize = 12.sp)
+            Text(I18n.t("ui_sign_in_for_recommendations", "Sign in for recommendations"), fontWeight = FontWeight.Medium, fontSize = TextSize.Body)
+            Text(I18n.t("ui_showing_popular_videos_tap_to_personalis", "Showing popular videos · Tap to personalise"), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
         }
     }
 }
@@ -137,8 +137,6 @@ fun HomeFilterChips(
     onSelect: (HomeFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isDarkTheme()
-    val isAmoled = ThemeSettings.mode == "amoled"
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
@@ -146,33 +144,7 @@ fun HomeFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(HomeFilter.entries) { filter ->
-            val isSelected = filter == selected
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        when {
-                            isSelected -> if (isDark || isAmoled) Color.White else Color.Black
-                            isAmoled -> Color(0xFF161616)
-                            isDark -> Color(0xFF272727)
-                            else -> Color(0xFFE5E5E5)
-                        }
-                    )
-                    .pressable(pressedScale = 0.94f) { onSelect(filter) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    filter.label,
-                    color = when {
-                        isSelected -> if (isDark || isAmoled) Color.Black else Color.White
-                        isDark || isAmoled -> Color.White
-                        else -> Color(0xFF0F0F0F)
-                    },
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                )
-            }
+            AppChip(filter.label, filter == selected, onClick = { onSelect(filter) })
         }
     }
 }
@@ -280,8 +252,6 @@ fun SubFilterChips(
     onSelect: (SubFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isDarkTheme()
-    val isAmoled = ThemeSettings.mode == "amoled"
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -289,33 +259,7 @@ fun SubFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SubFilter.entries.forEach { filter ->
-            val isSelected = filter == selected
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        when {
-                            isSelected -> if (isDark || isAmoled) Color.White else Color.Black
-                            isAmoled -> Color(0xFF161616)
-                            isDark -> Color(0xFF272727)
-                            else -> Color(0xFFE5E5E5)
-                        }
-                    )
-                    .pressable(pressedScale = 0.94f) { onSelect(filter) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    filter.label,
-                    color = when {
-                        isSelected -> if (isDark || isAmoled) Color.Black else Color.White
-                        isDark || isAmoled -> Color.White
-                        else -> Color(0xFF0F0F0F)
-                    },
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                )
-            }
+            AppChip(filter.label, filter == selected, onClick = { onSelect(filter) })
         }
     }
 }
@@ -348,7 +292,7 @@ private fun SubscriptionsChannelStrip(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     ch.name,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     color = c.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -378,7 +322,7 @@ private fun SubscriptionsChannelStrip(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(I18n.t("ui_all", "All"),
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
                     maxLines = 1,
@@ -403,7 +347,7 @@ fun AllSubscriptionsScreen(
                     modifier = Modifier.weight(1f),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 24.sp,
+                    fontSize = TextSize.Display,
                     letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.8).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -424,7 +368,7 @@ fun AllSubscriptionsScreen(
                             ch.name,
                             modifier = Modifier.weight(1f),
                             fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp,
+                            fontSize = TextSize.Subtitle,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -539,7 +483,7 @@ fun LibraryScreen(
                     }
                     else -> Text(
                         lib.history.error ?: "Nothing watched yet.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.Body,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
@@ -558,7 +502,7 @@ fun LibraryScreen(
                         Text(I18n.t("ui_all", "All"),
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontSize = TextSize.Body,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { onOpenAllSubscriptions() }
@@ -582,7 +526,7 @@ fun LibraryScreen(
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     ch.name,
-                                    fontSize = 12.sp,
+                                    fontSize = TextSize.Secondary,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -626,7 +570,7 @@ private fun SavedShortCard(video: VideoItem, onClick: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(
             video.title,
-            fontSize = 12.sp,
+            fontSize = TextSize.Secondary,
             fontWeight = FontWeight.SemiBold,
             lineHeight = 15.sp,
             maxLines = 2,
@@ -636,7 +580,7 @@ private fun SavedShortCard(video: VideoItem, onClick: () -> Unit) {
             Text(
                 "${formatCount(video.views)} views",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp,
+                fontSize = TextSize.Caption,
                 maxLines = 1,
             )
         }
@@ -652,7 +596,7 @@ private fun HistoryCard(video: VideoItem, onClick: () -> Unit) {
             DurationPill(video.durationSec, Modifier.align(Alignment.BottomEnd).padding(6.dp), small = true)
         }
         Spacer(Modifier.height(7.dp))
-        Text(video.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(video.title, fontSize = TextSize.Body, fontWeight = FontWeight.Bold, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -684,8 +628,8 @@ private fun PlaylistTile(playlist: PlaylistRef, modifier: Modifier, onClick: () 
             }
         }
         Column {
-            Text(playlist.title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            playlist.subtitle?.let { Text(it, color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            Text(playlist.title, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            playlist.subtitle?.let { Text(it, color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold, maxLines = 1) }
         }
     }
 }
@@ -710,7 +654,7 @@ fun PlaylistScreen(
             Text(
                 playlist.title,
                 modifier = Modifier.weight(1f),
-                fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.8).sp,
+                fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Display, letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.8).sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -886,7 +830,7 @@ fun SearchScreen(
                         if (state.query.isEmpty()) {
                             Text(I18n.t("ui_search_youtube", "Search YouTube"),
                                 color = c.onSurfaceVariant,
-                                fontSize = 16.sp,
+                                fontSize = TextSize.Subtitle,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -894,7 +838,7 @@ fun SearchScreen(
                             value = state.query,
                             onValueChange = state::updateQuery,
                             singleLine = true,
-                            textStyle = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                            textStyle = TextStyle(color = c.onSurface, fontSize = TextSize.Subtitle, fontWeight = FontWeight.SemiBold),
                             cursorBrush = SolidColor(c.primary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
@@ -983,7 +927,7 @@ fun SearchScreen(
                                 Spacer(Modifier.width(16.dp))
                                 Text(
                                     query,
-                                    fontSize = 15.5.sp,
+                                    fontSize = TextSize.Subtitle,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -1019,7 +963,7 @@ fun SearchScreen(
                                 Spacer(Modifier.width(16.dp))
                                 Text(
                                     suggestion,
-                                    fontSize = 15.5.sp,
+                                    fontSize = TextSize.Subtitle,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -1052,7 +996,7 @@ fun SearchScreen(
                                 Text(I18n.t("ui_recent_searches", "Recent searches"),
                                     fontFamily = RoundedHeavy,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
+                                    fontSize = TextSize.Subtitle,
                                     color = c.onSurface,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -1063,7 +1007,7 @@ fun SearchScreen(
                                 ) {
                                     Text(I18n.t("ui_clear_all", "Clear all"),
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.5.sp,
+                                        fontSize = TextSize.Secondary,
                                         color = c.primary,
                                     )
                                 }
@@ -1089,7 +1033,7 @@ fun SearchScreen(
                                 Spacer(Modifier.width(16.dp))
                                 Text(
                                     query,
-                                    fontSize = 15.sp,
+                                    fontSize = TextSize.Body,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,

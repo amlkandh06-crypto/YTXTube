@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
 val ExpressiveShapes = Shapes(
@@ -58,6 +59,28 @@ val AppRoundedHeavy = FontFamily(
     Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.ExtraBold),
     Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.Bold),
 )
+
+/**
+ * One type scale for the whole app: seven sizes, where the tree had twenty-two (10 to 44 in
+ * half-point steps). Every Text in the app takes its size from here, so a title is the same
+ * size on every screen and the in-between sizes are gone.
+ */
+object TextSize {
+    /** 11sp: badges, pills and the smallest captions. */
+    val Caption = 11.sp
+    /** 12sp: secondary lines and metadata. */
+    val Secondary = 12.sp
+    /** 14sp: body text, buttons and labels. */
+    val Body = 14.sp
+    /** 16sp: subtitles and the larger card labels. */
+    val Subtitle = 16.sp
+    /** 18sp: card and section titles. */
+    val CardTitle = 18.sp
+    /** 22sp: screen titles. */
+    val ScreenTitle = 22.sp
+    /** 24sp: the display number or title on a screen. */
+    val Display = 24.sp
+}
 
 val RoundedHeavy: FontFamily
     get() = when {

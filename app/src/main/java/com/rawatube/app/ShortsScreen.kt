@@ -608,7 +608,7 @@ fun ShortsScreen(
                         Text(
                             feed.error ?: "No Shorts right now.",
                             color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 14.sp,
+                            fontSize = TextSize.Body,
                         )
                         Spacer(Modifier.height(16.dp))
                         PillButton("Retry", { feed.load(context) })
@@ -798,7 +798,7 @@ fun ShortsScreen(
                                 Text(I18n.t("ui_2x_speed", "2X Speed"),
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
+                                    fontSize = TextSize.Secondary,
                                 )
                             }
                         }
@@ -834,7 +834,7 @@ fun ShortsScreen(
                     if (playError != null && index == page) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(playError.orEmpty(), color = Color.White, fontSize = 14.sp)
+                                Text(playError.orEmpty(), color = Color.White, fontSize = TextSize.Body)
                                 Spacer(Modifier.height(12.dp))
                                 PillButton("Retry", {
                                     info = null
@@ -1074,7 +1074,7 @@ fun ShortsScreen(
                 Text(
                     I18n.t("finding_shorts", "Finding new Shorts…"),
                     color = Color.White,
-                    fontSize = 12.5.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -1132,7 +1132,7 @@ private fun ShortsTopBar(
         Spacer(Modifier.width(8.dp))
         Text(I18n.t("ui_shorts", "Shorts"),
             color = Color.White,
-            fontSize = 18.sp,
+            fontSize = TextSize.CardTitle,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.weight(1f))
@@ -1263,7 +1263,7 @@ private fun ShortsAction(
         Text(
             label,
             color = Color.White,
-            fontSize = 10.sp,
+            fontSize = TextSize.Caption,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -1293,7 +1293,7 @@ private fun ShortsDetails(
             Text(
                 channel,
                 color = Color.White,
-                fontSize = 13.5.sp,
+                fontSize = TextSize.Body,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1310,7 +1310,7 @@ private fun ShortsDetails(
                         .pressable(onClick = onSubscribe)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    Text(I18n.t("subscribe", "Subscribe"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(I18n.t("subscribe", "Subscribe"), color = Color.Black, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Spacer(Modifier.width(10.dp))
@@ -1321,7 +1321,7 @@ private fun ShortsDetails(
                         .pressable(onClick = onSubscribe)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    Text(I18n.t("subscribed", "Subscribed"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(I18n.t("subscribed", "Subscribed"), color = Color.White, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -1329,7 +1329,7 @@ private fun ShortsDetails(
         Text(
             info?.name?.ifBlank { null } ?: item.title,
             color = Color.White,
-            fontSize = 14.sp,
+            fontSize = TextSize.Body,
             lineHeight = 19.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
@@ -1341,7 +1341,7 @@ private fun ShortsDetails(
             Spacer(Modifier.width(5.dp))
             Text(I18n.t("ui_shorts", "Shorts"),
                 color = Color.White.copy(alpha = 0.85f),
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.SemiBold,
             )
         }

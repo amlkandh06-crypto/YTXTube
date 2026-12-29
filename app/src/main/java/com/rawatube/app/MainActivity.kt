@@ -1252,7 +1252,7 @@ fun RawaTubeApp() {
                     Text(
                         downloadNotice.orEmpty(),
                         color = c.onSurface,
-                        fontSize = 13.sp,
+                        fontSize = TextSize.Body,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1266,7 +1266,7 @@ fun RawaTubeApp() {
                             if (showPlayer) player.expanded = false
                         },
                     ) {
-                        Text(I18n.t("ui_view", "VIEW"), fontWeight = FontWeight.Bold, color = c.primary, fontSize = 13.sp)
+                        Text(I18n.t("ui_view", "VIEW"), fontWeight = FontWeight.Bold, color = c.primary, fontSize = TextSize.Body)
                     }
                 }
             }
@@ -1297,7 +1297,7 @@ private fun QueueMessage(player: PlayerState, modifier: Modifier) {
     }
     val c = MaterialTheme.colorScheme
     Box(modifier.clip(RoundedCornerShape(50)).background(c.inverseSurface).padding(horizontal = 18.dp, vertical = 11.dp)) {
-        Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(message, color = c.inverseOnSurface, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
     }
 }
 

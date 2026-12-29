@@ -291,28 +291,28 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
                 Box(Modifier.size(7.dp).clip(CircleShape).background(c.error))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(if (live) "Live chat" else "Comments", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(if (live) "Live chat" else "Comments", fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
             if (!live && state.total > 0) {
                 Spacer(Modifier.width(6.dp))
-                Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Medium, fontSize = TextSize.Secondary)
             }
         }
         Spacer(Modifier.height(4.dp))
         if (live) {
             Text(I18n.t("ui_chat_is_live_tap_to_join_the_conversatio", "Chat is live — tap to join the conversation."),
                 color = c.onSurfaceVariant,
-                fontSize = 12.sp,
+                fontSize = TextSize.Secondary,
             )
         } else {
             when {
-                state.disabled -> Text(I18n.t("ui_comments_are_turned_off_for_this_video", "Comments are turned off for this video."), color = c.onSurfaceVariant, fontSize = 12.sp)
+                state.disabled -> Text(I18n.t("ui_comments_are_turned_off_for_this_video", "Comments are turned off for this video."), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
                 first != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     ChannelAvatar(first.avatar, first.author, size = 22)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = first.text,
                         color = c.onSurfaceVariant,
-                        fontSize = 12.sp,
+                        fontSize = TextSize.Secondary,
                         lineHeight = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -320,8 +320,8 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
                     )
                 }
                 state.loading -> CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                state.error != null -> Text(state.error.orEmpty(), color = c.onSurfaceVariant, fontSize = 12.sp)
-                else -> Text(if (Account.signedIn) "No comments yet. Add the first one." else "No comments yet.", color = c.onSurfaceVariant, fontSize = 12.sp)
+                state.error != null -> Text(state.error.orEmpty(), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
+                else -> Text(if (Account.signedIn) "No comments yet. Add the first one." else "No comments yet.", color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
             }
         }
     }
@@ -441,10 +441,10 @@ fun CommentsPanel(
                     Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.45f)))
                 }
                 Row(Modifier.padding(start = 20.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(I18n.t("comments", "Comments"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+                    Text(I18n.t("comments", "Comments"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.ScreenTitle)
                     if (state.total > 0) {
                         Spacer(Modifier.width(8.dp))
-                        Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
                     }
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).minimumInteractiveComponentSize().pressable { close() }, contentAlignment = Alignment.Center) {
@@ -469,14 +469,14 @@ fun CommentsPanel(
                 if (!state.loading && state.comments.isEmpty()) item {
                     Text(
                         if (state.disabled) I18n.t("comments_disabled", "Comments are turned off for this video.") else I18n.t("no_comments", "No comments yet."),
-                        color = c.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(20.dp),
+                        color = c.onSurfaceVariant, fontSize = TextSize.Body, modifier = Modifier.padding(20.dp),
                     )
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
             if (Account.signedIn) Composer(state) else Text(
                 I18n.t("sign_in_to_comment", "Sign in to comment."),
-                color = c.onSurfaceVariant, fontSize = 13.sp,
+                color = c.onSurfaceVariant, fontSize = TextSize.Body,
                 modifier = Modifier.fillMaxWidth().background(c.surfaceContainer).padding(horizontal = 20.dp, vertical = 14.dp),
             )
 
@@ -506,25 +506,25 @@ private fun Composer(state: CommentsState) {
     Column(Modifier.fillMaxWidth().background(c.surfaceContainer).padding(horizontal = 12.dp, vertical = 10.dp)) {
         state.replyingTo?.let { target ->
             Row(Modifier.padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${I18n.t("replying_to", "Replying to")} ${target.displayName()}", color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("${I18n.t("replying_to", "Replying to")} ${target.displayName()}", color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Box(Modifier.size(28.dp).minimumInteractiveComponentSize().pressable { state.replyingTo = null }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Close, "Cancel reply", tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
             }
         }
-        state.postError?.let { Text(it, color = c.error, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)) }
+        state.postError?.let { Text(it, color = c.error, fontSize = TextSize.Secondary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainerHighest)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (state.draft.isEmpty()) {
-                    Text(if (state.replyingTo != null) I18n.t("add_reply", "Add a reply…") else I18n.t("add_comment", "Add a comment…"), color = c.onSurfaceVariant, fontSize = 15.sp)
+                    Text(if (state.replyingTo != null) I18n.t("add_reply", "Add a reply…") else I18n.t("add_comment", "Add a comment…"), color = c.onSurfaceVariant, fontSize = TextSize.Body)
                 }
                 BasicTextField(
                     value = state.draft,
                     onValueChange = { state.draft = it },
-                    textStyle = TextStyle(color = c.onSurface, fontSize = 15.sp),
+                    textStyle = TextStyle(color = c.onSurface, fontSize = TextSize.Body),
                     cursorBrush = SolidColor(c.primary),
                     maxLines = 5,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences),
@@ -586,11 +586,11 @@ private fun CommentRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (comment.pinned) Icon(Icons.Rounded.PushPin, "Pinned", tint = c.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                Text(comment.displayName(), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                comment.ago?.let { Text(it, color = c.onSurfaceVariant, fontSize = 12.sp, maxLines = 1) }
+                Text(comment.displayName(), fontWeight = FontWeight.Bold, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                comment.ago?.let { Text(it, color = c.onSurfaceVariant, fontSize = TextSize.Secondary, maxLines = 1) }
             }
             Spacer(Modifier.height(3.dp))
-            LinkifiedText(text = comment.text, fontSize = 14.sp, lineHeight = 20.sp)
+            LinkifiedText(text = comment.text, fontSize = TextSize.Body, lineHeight = 20.sp)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
 
@@ -611,7 +611,7 @@ private fun CommentRow(
                     val count = comment.likes + if (isLiked) 1 else 0
                     if (count > 0) {
                         Spacer(Modifier.width(5.dp))
-                        Text(formatCount(count.toLong()), color = likeTint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(formatCount(count.toLong()), color = likeTint, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (comment.hearted) {
@@ -626,7 +626,7 @@ private fun CommentRow(
                     Spacer(Modifier.width(16.dp))
                     Text(
                         I18n.t("reply", "Reply"),
-                        color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                        color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.pressable { state.startReply(comment) }.padding(vertical = 2.dp),
                     )
                 }
@@ -645,7 +645,7 @@ private fun CommentRow(
                         if (open) I18n.t("hide_replies", "Hide replies") else "${comment.replyCount} ${if (comment.replyCount == 1) I18n.t("reply", "reply") else I18n.t("replies", "replies")}",
                         color = c.primary,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
+                        fontSize = TextSize.Body,
                     )
                     if (busy) {
                         Spacer(Modifier.width(8.dp))

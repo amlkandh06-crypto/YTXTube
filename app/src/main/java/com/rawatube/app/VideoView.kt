@@ -545,7 +545,7 @@ fun VideoContent(
                 Text(
                     text = "${(state.videoZoom * 10).toInt() / 10f}× · Tap to reset",
                     color = Color.White,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -619,7 +619,7 @@ fun VideoContent(
                             state.current?.title.orEmpty(),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = TextSize.Body,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -737,9 +737,9 @@ fun VideoContent(
                         Modifier.height(EdgeScrubTimeRowHeight),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(formatDuration(state.scrubPreviewMs ?: state.positionMs), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(formatDuration(state.scrubPreviewMs ?: state.positionMs), color = Color.White, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold)
                         Text(I18n.t("ui_text", " / ") + formatDuration(state.durationMs),
-                            color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = Color.White.copy(alpha = 0.72f), fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
                         state.askSegment?.let { segment ->
@@ -877,7 +877,7 @@ fun VideoContent(
                 Text(
                     formatDuration(scrubPreviewMs),
                     color = Color.White,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -910,7 +910,7 @@ fun VideoContent(
                     Icon(Icons.Rounded.LockOpen, "Unlock screen", tint = Color.White, modifier = Modifier.size(20.dp))
                     if (lockHint) {
                         Spacer(Modifier.height(4.dp))
-                        Text(I18n.t("ui_hold_to_unlock", "Hold to unlock"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(I18n.t("ui_hold_to_unlock", "Hold to unlock"), color = Color.White, fontSize = TextSize.Caption, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -986,7 +986,7 @@ fun AudioOnlyStage(
             )
             Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                 val time = Modifier.width(56.dp)
-                Text(formatDuration(scrubPreview ?: state.positionMs), color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, modifier = time)
+                Text(formatDuration(scrubPreview ?: state.positionMs), color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold, modifier = time)
 
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     val ask = state.askSegment
@@ -994,7 +994,7 @@ fun AudioOnlyStage(
                     else SkippedNote(state, Modifier)
                 }
                 Text(
-                    formatDuration(state.durationMs), color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+                    formatDuration(state.durationMs), color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = time,
                 )
             }
@@ -1063,8 +1063,8 @@ private fun HoldSpeedPill(modifier: Modifier = Modifier) {
     Text(
         "2×",
         color = Color.White,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Black,
+        fontSize = TextSize.Body,
+        fontWeight = FontWeight.ExtraBold,
         lineHeight = 13.sp,
         modifier = modifier
             .clip(CircleShape)
@@ -1086,7 +1086,7 @@ private fun SkipSegmentPill(segment: SponsorBlock.Segment, enabled: Boolean, mod
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (segment.category.color.luminance() > 0.45f) Color(0xFF151515) else Color.White
-        Text("Skip ${segment.category.short}", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text("Skip ${segment.category.short}", color = ink, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold)
         Icon(Icons.Rounded.SkipNext, null, tint = ink, modifier = Modifier.size(18.dp))
     }
 }
@@ -1108,10 +1108,10 @@ private fun SkippedNote(state: PlayerState, modifier: Modifier) {
     ) {
         Text(
             "Skipped ${formatDuration(skip.segment.lengthMs)} ${skip.segment.category.short}",
-            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            color = Color.White, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold,
         )
         Text(I18n.t("ui_undo", "Undo"),
-            color = skip.segment.category.color, fontSize = 12.sp, fontWeight = FontWeight.Black,
+            color = skip.segment.category.color, fontSize = TextSize.Secondary, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.pressable { state.undoSkip(skip) }.padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }
@@ -1143,11 +1143,11 @@ fun QualitySheet(state: PlayerState, onDismiss: () -> Unit) {
                 Text(I18n.t("ui_quality", "Quality"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontSize = TextSize.Subtitle,
                     modifier = Modifier.weight(1f)
                 )
                 state.playingFormat?.let {
-                    Text(it, color = c.onSurfaceVariant, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                    Text(it, color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.Medium)
                 }
             }
 
@@ -1204,14 +1204,14 @@ private fun QualityRow(title: String, subtitle: String?, selected: Boolean, onCl
         Text(
             title,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            fontSize = 14.5.sp,
+            fontSize = TextSize.Body,
             color = if (selected) c.onPrimaryContainer else c.onSurface,
             modifier = Modifier.weight(1f)
         )
         if (subtitle != null) {
             Text(
                 subtitle,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
                 color = if (selected) c.onPrimaryContainer.copy(alpha = 0.8f) else c.onSurfaceVariant
             )
@@ -1284,7 +1284,7 @@ fun PlayerSettingsSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () ->
                     I18n.t("playback_settings", "Playback Settings"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = TextSize.CardTitle,
                     modifier = Modifier.weight(1f),
                 )
                 CircleAction(Icons.Rounded.Close, "Close", onDismiss)
@@ -1439,8 +1439,8 @@ private fun PlayerSettingItem(
     ) {
         Icon(icon, null, tint = c.primary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface, modifier = Modifier.weight(1f))
-        Text(value, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.onSurfaceVariant)
+        Text(title, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, color = c.onSurface, modifier = Modifier.weight(1f))
+        Text(value, fontWeight = FontWeight.Medium, fontSize = TextSize.Body, color = c.onSurfaceVariant)
     }
 }
 
@@ -1453,11 +1453,11 @@ private fun BoxScope.ErrorPanel(message: String, onRetry: () -> Unit, onCollapse
     ) {
         Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(8.dp))
-        Text(message, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+        Text(message, color = Color.White, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
         Spacer(Modifier.height(12.dp))
         Box(
             Modifier.pressable(onClick = onRetry).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
-        ) { Text(I18n.t("ui_try_again", "Try again"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        ) { Text(I18n.t("ui_try_again", "Try again"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = TextSize.Body) }
     }
 }
 
@@ -1513,7 +1513,7 @@ private fun CaptionOverlay(text: String, modifier: Modifier = Modifier) {
         Text(
             text = text,
             color = Color.White,
-            fontSize = 15.sp,
+            fontSize = TextSize.Body,
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -1836,7 +1836,7 @@ private fun GestureHUD(
             Text(
                 text = "$label ${(percent * 100).toInt().coerceIn(0, 100)}%",
                 color = Color.White,
-                fontSize = 13.sp,
+                fontSize = TextSize.Body,
                 fontWeight = FontWeight.Bold,
             )
         }

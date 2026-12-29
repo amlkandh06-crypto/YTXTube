@@ -128,7 +128,7 @@ fun ScreenHeader(
             modifier = Modifier.weight(1f),
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
+            fontSize = TextSize.ScreenTitle,
             letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
             maxLines = 1,
         )
@@ -192,7 +192,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         fontFamily = RoundedHeavy,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 21.sp,
+        fontSize = TextSize.ScreenTitle,
         letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.6).sp,
     )
 }
@@ -284,11 +284,54 @@ fun Thumbnail(
     )
 }
 
+/**
+ * One chip for every filter row in the app. It is the shape the settings chips already used:
+ * the selected chip takes the theme accent, the rest sit on surfaceContainerHigh, so a theme
+ * change reaches the home filters and the channel tabs too. Before this there were four
+ * copies of the same chip with YouTube's black and white written into three of them.
+ */
+@Composable
+fun AppChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = MaterialTheme.colorScheme
+    val background by androidx.compose.animation.animateColorAsState(
+        targetValue = if (selected) c.primary else c.surfaceContainerHigh,
+        animationSpec = motion(androidx.compose.animation.core.tween(180, easing = Motion.Emphasized)),
+        label = "chipBackground",
+    )
+    val foreground by androidx.compose.animation.animateColorAsState(
+        targetValue = if (selected) c.onPrimary else c.onSurfaceVariant,
+        animationSpec = motion(androidx.compose.animation.core.tween(180, easing = Motion.Emphasized)),
+        label = "chipForeground",
+    )
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(background)
+            .pressable(pressedScale = 0.94f, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = foreground,
+            fontWeight = FontWeight.Bold,
+            fontSize = TextSize.Body,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
 @Composable
 fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = false, isLive: Boolean = false) {
     if (isLive) {
         val c = MaterialTheme.colorScheme
-        val fontSize = if (small) 10.sp else 11.sp
+        val fontSize = TextSize.Caption
         Row(
             modifier = modifier
                 .clip(RoundedCornerShape(4.dp))
@@ -308,7 +351,7 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
         return
     }
     if (seconds <= 0) return
-    val fontSize = if (small) 10.5.sp else 11.5.sp
+    val fontSize = TextSize.Caption
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
@@ -356,7 +399,7 @@ fun ChannelAvatar(
         Text(
             name.trim().trimStart('@').take(1).uppercase(),
             color = c.onTertiaryContainer,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = (size * 0.4f).sp,
         )
         if (model != null) {
@@ -403,7 +446,7 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
                 Text(
                     video.title,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp,
+                    fontSize = TextSize.Body,
                     lineHeight = 20.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -412,7 +455,7 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
                 Text(
                     metaLine(video.channel, video.views, video.uploaded, video.isLive),
                     color = c.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     lineHeight = 16.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -460,7 +503,7 @@ fun VideoRow(video: VideoItem, onClick: () -> Unit, trailing: (@Composable () ->
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(video.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(video.title, fontWeight = FontWeight.Bold, fontSize = TextSize.Body, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             val viewsLabel = if (video.isLive) {
                 video.views.takeIf { it >= 0 }?.let { "${formatCount(it)} watching" } ?: "Live"
@@ -470,7 +513,7 @@ fun VideoRow(video: VideoItem, onClick: () -> Unit, trailing: (@Composable () ->
             Text(
                 listOfNotNull(video.channel.ifBlank { null }, viewsLabel).joinToString(" · "),
                 color = c.onSurfaceVariant,
-                fontSize = 12.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -512,9 +555,9 @@ fun EmptyState(
             Icon(icon, contentDescription = null, tint = c.onPrimaryContainer, modifier = Modifier.size(32.dp))
         }
         Spacer(Modifier.height(18.dp))
-        Text(title, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, textAlign = TextAlign.Center)
+        Text(title, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.CardTitle, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text(body, color = c.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(body, color = c.onSurfaceVariant, fontSize = TextSize.Body, lineHeight = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         if (action != null) {
             Spacer(Modifier.height(20.dp))
             action()
@@ -538,7 +581,7 @@ fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
             Icon(icon, null, tint = c.onPrimary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(text, color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
     }
 }
 
@@ -665,15 +708,15 @@ fun CommunityCard(post: CommunityPost, modifier: Modifier = Modifier) {
             ChannelAvatar(post.avatar, post.author, size = 36)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text(post.author, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(post.author, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
                 post.published?.let {
-                    Text(it, color = c.onSurfaceVariant, fontSize = 12.sp)
+                    Text(it, color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
                 }
             }
         }
         if (post.text.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text(post.text, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(post.text, fontSize = TextSize.Body, lineHeight = 20.sp)
         }
         if (!post.image.isNullOrBlank()) {
             Spacer(Modifier.height(10.dp))
@@ -684,7 +727,7 @@ fun CommunityCard(post: CommunityPost, modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.ThumbUp, contentDescription = "Likes", tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(post.likes, color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(post.likes, color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.Medium)
             }
         }
         Spacer(Modifier.height(12.dp))

@@ -86,8 +86,8 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
             Text(
                 PlaybackSpeed.label(value) + "×",
                 fontFamily = RoundedHeavy,
-                fontWeight = FontWeight.Black,
-                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = TextSize.Display,
             )
         }
 
@@ -133,10 +133,10 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(I18n.t("ui_remember_speed", "Remember speed"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(I18n.t("ui_remember_speed", "Remember speed"), fontSize = TextSize.Body, fontWeight = FontWeight.Bold)
                 Text(I18n.t("ui_use_this_speed_for_every_video", "Use this speed for every video"),
                     color = c.onSurfaceVariant,
-                    fontSize = 12.5.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -182,7 +182,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
     PlayerGlassSheet("Audio track", backdrop, onDismiss) {
         Text(I18n.t("ui_original_audio_is_the_default_for_every_", "Original audio is the default for every show, so dubs never take over."),
             color = c.onSurfaceVariant,
-            fontSize = 12.5.sp,
+            fontSize = TextSize.Secondary,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
         )
@@ -213,7 +213,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
         if (state.audioOptions.isEmpty()) {
             Text(I18n.t("ui_no_alternate_audio_tracks_for_this_video", "No alternate audio tracks for this video."),
                 color = c.onSurfaceVariant,
-                fontSize = 12.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp),
             )
@@ -231,14 +231,14 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
             Icon(Icons.Rounded.Subtitles, null, tint = c.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(I18n.t("ui_captions", "Captions"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(I18n.t("ui_captions", "Captions"), fontSize = TextSize.Body, fontWeight = FontWeight.Bold)
                 Text(
                     when {
                         state.selectedSubtitleLanguage != null -> "Showing captions"
                         else -> "Turn on captions for this video"
                     },
                     color = c.onSurfaceVariant,
-                    fontSize = 12.5.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -284,7 +284,7 @@ private fun SpeedChip(
                 label,
                 color = if (selected) c.onSecondaryContainer else c.onSurface,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.5.sp,
+                fontSize = TextSize.Secondary,
                 maxLines = 1,
             )
         }
@@ -294,7 +294,7 @@ private fun SpeedChip(
                 caption,
                 color = c.onSurfaceVariant,
                 fontWeight = FontWeight.Medium,
-                fontSize = 10.sp,
+                fontSize = TextSize.Caption,
                 maxLines = 1,
             )
         }
@@ -327,7 +327,7 @@ private fun TrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                fontSize = 14.5.sp,
+                fontSize = TextSize.Body,
                 fontWeight = FontWeight.Bold,
                 color = c.onSurface,
                 maxLines = 1,
@@ -336,7 +336,7 @@ private fun TrackRow(
             if (!detail.isNullOrBlank()) {
                 Text(
                     detail,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
                     color = c.onSurfaceVariant,
                     maxLines = 1,
@@ -440,7 +440,7 @@ private fun PlayerGlassSheet(
                     title,
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = TextSize.CardTitle,
                     modifier = Modifier.weight(1f),
                 )
                 CircleAction(Icons.Rounded.Close, "Close", onDismiss)

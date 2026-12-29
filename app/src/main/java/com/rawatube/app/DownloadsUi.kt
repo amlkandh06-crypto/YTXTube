@@ -92,7 +92,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
             Text(I18n.t("ui_download_video", "Download video"),
                 fontFamily = RoundedHeavy,
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                fontSize = TextSize.CardTitle,
             )
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +102,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                     Text(
                         video.title,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = TextSize.Body,
                         lineHeight = 18.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -110,7 +110,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                     Text(
                         video.channel,
                         color = c.onSurfaceVariant,
-                        fontSize = 12.sp,
+                        fontSize = TextSize.Secondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -124,7 +124,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 failure != null -> Text(
                     failure,
                     color = c.error,
-                    fontSize = 13.sp,
+                    fontSize = TextSize.Body,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
                 loaded == null -> Box(
@@ -135,7 +135,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 }
                 loaded.isEmpty() -> Text(I18n.t("ui_this_video_has_no_downloadable_qualities", "This video has no downloadable qualities."),
                     color = c.onSurfaceVariant,
-                    fontSize = 13.sp,
+                    fontSize = TextSize.Body,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
                 else -> {
@@ -173,7 +173,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                         Text(
                             if (choice == null) "Download" else "Download ${choice.label}${sizeSuffix(choice.estimatedBytes)}",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = TextSize.Body,
                         )
                     }
                 }
@@ -202,7 +202,7 @@ private fun QualityChoiceRow(option: DownloadOption, selected: Boolean, onClick:
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(option.label, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+            Text(option.label, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
             val subtitle = buildString {
                 qualityTag(option.height)?.let { append(it) }
                 if (option.estimatedBytes > 0) {
@@ -213,7 +213,7 @@ private fun QualityChoiceRow(option: DownloadOption, selected: Boolean, onClick:
                 append(option.containerLabel)
                 append(if (option.needsMux) " · video + audio" else " · with audio")
             }
-            Text(subtitle, color = c.onSurfaceVariant, fontSize = 11.5.sp)
+            Text(subtitle, color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
         }
     }
     Spacer(Modifier.height(6.dp))
@@ -313,7 +313,7 @@ private fun DownloadSectionPill(label: String, count: Int, selected: Boolean, on
         Text(
             label,
             color = if (selected) c.onPrimary else c.onSurface,
-            fontSize = 13.sp,
+            fontSize = TextSize.Body,
             fontWeight = FontWeight.Bold,
         )
         if (count > 0) {
@@ -321,7 +321,7 @@ private fun DownloadSectionPill(label: String, count: Int, selected: Boolean, on
             Text(
                 count.toString(),
                 color = if (selected) c.onPrimary.copy(alpha = 0.8f) else c.onSurfaceVariant,
-                fontSize = 11.sp,
+                fontSize = TextSize.Caption,
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -356,7 +356,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                 Text(
                     task.title,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = TextSize.Body,
                     lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -369,7 +369,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                         "${task.channel} · Audio"
                     },
                     color = c.onSurfaceVariant,
-                    fontSize = 11.5.sp,
+                    fontSize = TextSize.Secondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -377,7 +377,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                 Text(
                     statusText(task),
                     color = if (task.status == DownloadStatus.Failed) c.error else c.onSurfaceVariant,
-                    fontSize = 11.5.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -440,7 +440,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                 Text(
                     progressText(task),
                     color = c.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = TextSize.Caption,
                     fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.weight(1f))
@@ -454,7 +454,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                         DownloadStatus.Complete -> "Downloaded"
                     },
                     color = c.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = TextSize.Caption,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

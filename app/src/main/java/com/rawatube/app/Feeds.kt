@@ -370,7 +370,7 @@ fun ShortsShelf(shorts: List<VideoItem>, onOpenShort: (VideoItem) -> Unit) {
             Text(
                 I18n.t("tab_shorts", "Shorts"),
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 17.sp,
+                fontSize = TextSize.Subtitle,
                 color = c.onSurface,
             )
         }
@@ -388,7 +388,7 @@ fun ShortsShelf(shorts: List<VideoItem>, onOpenShort: (VideoItem) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         short.title,
-                        fontSize = 12.5.sp,
+                        fontSize = TextSize.Secondary,
                         fontWeight = FontWeight.SemiBold,
                         lineHeight = 15.sp,
                         maxLines = 2,
@@ -398,7 +398,7 @@ fun ShortsShelf(shorts: List<VideoItem>, onOpenShort: (VideoItem) -> Unit) {
                     if (short.views > 0) {
                         Text(
                             formatCount(short.views) + " " + I18n.t("views", "views"),
-                            fontSize = 11.5.sp,
+                            fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant,
                             maxLines = 1,
                         )

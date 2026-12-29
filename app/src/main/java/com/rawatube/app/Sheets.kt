@@ -77,8 +77,8 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
             Thumbnail(video.thumbnail, Modifier.width(112.dp).aspectRatio(16f / 9f), radius = 14)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(video.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(video.channel, color = c.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
+                Text(video.title, fontWeight = FontWeight.Bold, fontSize = TextSize.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(video.channel, color = c.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1)
             }
         }
         OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { player.playNext(video); onDismiss() }
@@ -142,7 +142,7 @@ private fun OptionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     ) {
         Icon(icon, null, tint = c.onSurface)
         Spacer(Modifier.width(18.dp))
-        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(label, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Subtitle)
     }
 }
 
@@ -168,9 +168,9 @@ fun QueueCard(player: PlayerState, onOpen: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 "Queue · ${player.queue.size}",
-                color = c.onSecondaryContainer, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                color = c.onSecondaryContainer, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body,
             )
-            Text(next.title, color = c.onSecondaryContainer, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(next.title, color = c.onSecondaryContainer, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = c.onSecondaryContainer)
     }
@@ -182,16 +182,16 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surfaceContainerLow) {
         Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(I18n.t("ui_queue", "Queue"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
+            Text(I18n.t("ui_queue", "Queue"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.ScreenTitle, modifier = Modifier.weight(1f))
             if (player.queue.isNotEmpty()) {
-                Text(I18n.t("ui_clear", "Clear"), color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
+                Text(I18n.t("ui_clear", "Clear"), color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body,
                     modifier = Modifier.pressable { player.clearQueue() }.padding(8.dp),
                 )
             }
         }
         if (player.queue.isEmpty()) {
             Text(I18n.t("ui_nothing_queued_press_and_hold_a_video_to", "Nothing queued. Press and hold a video to add it."),
-                color = c.onSurfaceVariant, fontSize = 14.sp,
+                color = c.onSurfaceVariant, fontSize = TextSize.Body,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
             )
         } else {
@@ -219,8 +219,8 @@ fun SponsorBlockSettings() {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(I18n.t("ui_sponsorblock", "SponsorBlock"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                Text(I18n.t("ui_skip_sponsor_reads_and_other_segments", "Skip sponsor reads and other segments"), color = c.onSurfaceVariant, fontSize = 13.sp)
+                Text(I18n.t("ui_sponsorblock", "SponsorBlock"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.CardTitle)
+                Text(I18n.t("ui_skip_sponsor_reads_and_other_segments", "Skip sponsor reads and other segments"), color = c.onSurfaceVariant, fontSize = TextSize.Body)
             }
             Switch(
                 checked = SponsorBlock.enabled,
@@ -234,7 +234,7 @@ fun SponsorBlockSettings() {
         }
         Spacer(Modifier.height(10.dp))
         Text(I18n.t("ui_segments_from_sponsorblock_sponsor_ajay_", "Segments from SponsorBlock (sponsor.ajay.app), a community project. Data licensed CC BY-NC-SA 4.0."),
-            color = c.onSurfaceVariant, fontSize = 11.5.sp, lineHeight = 16.sp,
+            color = c.onSurfaceVariant, fontSize = TextSize.Secondary, lineHeight = 16.sp,
         )
     }
 }
@@ -247,7 +247,7 @@ private fun CategoryRow(category: SponsorBlock.Category) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(category.color))
             Spacer(Modifier.width(8.dp))
-            Text(category.label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(category.label, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,7 +260,7 @@ private fun CategoryRow(category: SponsorBlock.Category) {
                         .background(if (on) c.secondaryContainer else c.surfaceContainerHighest)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text(action.label, color = if (on) c.onSecondaryContainer else c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(action.label, color = if (on) c.onSecondaryContainer else c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
                 }
             }
         }
@@ -276,18 +276,11 @@ fun AppearanceSettings() {
     val context = LocalContext.current
     val dark = isDarkTheme()
     Column(Modifier.fillMaxWidth()) {
-        Text(I18n.t("ui_appearance", "Appearance"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        Text(I18n.t("ui_appearance", "Appearance"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.CardTitle)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("system" to "System", "light" to "Light", "dark" to "Dark", "amoled" to "AMOLED").forEach { (key, label) ->
-                val on = ThemeSettings.mode == key
-                Box(
-                    Modifier
-                        .pressable { ThemeSettings.chooseMode(key) }
-                        .clip(RoundedCornerShape(if (on) 18.dp else 10.dp))
-                        .background(if (on) c.secondaryContainer else c.surfaceContainerHighest)
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                ) { Text(label, color = if (on) c.onSecondaryContainer else c.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                AppChip(label, ThemeSettings.mode == key, onClick = { ThemeSettings.chooseMode(key) })
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -322,7 +315,7 @@ fun AppearanceSettings() {
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        name, fontSize = 11.5.sp, maxLines = 1, softWrap = false,
+                        name, fontSize = TextSize.Secondary, maxLines = 1, softWrap = false,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                         color = if (selected) c.onSurface else c.onSurfaceVariant,
                     )
@@ -383,7 +376,7 @@ fun SubtitlesSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
         ) {
-            Text(I18n.t("ui_captions_subtitles", "Captions / Subtitles"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text(I18n.t("ui_captions_subtitles", "Captions / Subtitles"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.CardTitle)
             Spacer(Modifier.height(14.dp))
 
             // Option 1: Off (Turn off captions)
@@ -402,7 +395,7 @@ fun SubtitlesSheet(
             ) {
                 Icon(Icons.Rounded.SubtitlesOff, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
-                Text(I18n.t("ui_off", "Off"), fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface, modifier = Modifier.weight(1f))
+                Text(I18n.t("ui_off", "Off"), fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, color = c.onSurface, modifier = Modifier.weight(1f))
                 if (isOff) {
                     Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = c.primary, modifier = Modifier.size(18.dp))
                 }
@@ -415,7 +408,7 @@ fun SubtitlesSheet(
             if (subtitleTracks.isEmpty()) {
                 Text(I18n.t("ui_no_captions_available_for_this_video", "No captions available for this video."),
                     color = c.onSurfaceVariant,
-                    fontSize = 13.5.sp,
+                    fontSize = TextSize.Body,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             } else {
@@ -447,7 +440,7 @@ fun SubtitlesSheet(
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text(track.label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.onSurface, modifier = Modifier.weight(1f))
+                            Text(track.label, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body, color = c.onSurface, modifier = Modifier.weight(1f))
                             if (selected) {
                                 Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = c.primary, modifier = Modifier.size(18.dp))
                             }

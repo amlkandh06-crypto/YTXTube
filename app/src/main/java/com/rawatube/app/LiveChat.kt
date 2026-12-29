@@ -493,7 +493,7 @@ fun LiveChatPanel(
                         .background(if (state.live) c.error else c.onSurfaceVariant),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(I18n.t("ui_live_chat", "Live chat"), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                Text(I18n.t("ui_live_chat", "Live chat"), fontWeight = FontWeight.ExtraBold, fontSize = TextSize.CardTitle)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(42.dp).minimumInteractiveComponentSize().pressable(onClick = onClose),
@@ -512,7 +512,7 @@ fun LiveChatPanel(
                     state.error != null && state.messages.isEmpty() -> Text(
                         state.error.orEmpty(),
                         color = c.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        fontSize = TextSize.Body,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                     )
 
@@ -525,7 +525,7 @@ fun LiveChatPanel(
 
                     state.messages.isEmpty() -> Text(I18n.t("ui_waiting_for_messages", "Waiting for messages…"),
                         color = c.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        fontSize = TextSize.Body,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                     )
 
@@ -547,7 +547,7 @@ fun LiveChatPanel(
                 Text(
                     message,
                     color = c.error,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 )
             }
@@ -566,7 +566,7 @@ fun LiveChatPanel(
                 ) {
                     Text(I18n.t("ui_sign_in_to_chat", "Sign in to chat"),
                         color = c.primary,
-                        fontSize = 14.sp,
+                        fontSize = TextSize.Body,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.weight(1f))
@@ -610,12 +610,12 @@ private fun LiveChatComposer(state: LiveChatState) {
     ) {
         Box(Modifier.weight(1f)) {
             if (state.draft.isEmpty()) {
-                Text(I18n.t("ui_chat", "Chat…"), color = c.onSurfaceVariant, fontSize = 14.sp)
+                Text(I18n.t("ui_chat", "Chat…"), color = c.onSurfaceVariant, fontSize = TextSize.Body)
             }
             BasicTextField(
                 value = state.draft,
                 onValueChange = { state.draft = it },
-                textStyle = TextStyle(color = c.onSurface, fontSize = 14.sp),
+                textStyle = TextStyle(color = c.onSurface, fontSize = TextSize.Body),
                 cursorBrush = SolidColor(c.primary),
                 maxLines = 4,
                 keyboardOptions = KeyboardOptions(
@@ -663,12 +663,12 @@ private fun LiveChatRow(message: LiveChatMessage) {
             Text(
                 message.author,
                 color = c.onSurfaceVariant,
-                fontSize = 11.5.sp,
+                fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(message.text, color = c.onSurface, fontSize = 13.5.sp, lineHeight = 18.sp)
+            Text(message.text, color = c.onSurface, fontSize = TextSize.Body, lineHeight = 18.sp)
         }
     }
 }

@@ -503,7 +503,7 @@ fun TvSideRail(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     t.label,
-                    fontSize = 10.sp,
+                    fontSize = TextSize.Caption,
                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                     color = railInk,
                     maxLines = 1,
@@ -574,7 +574,7 @@ fun RowScope.LiquidNavTab(
             modifier = Modifier.fillMaxWidth(),
             style = TextStyle(
                 color = contentColor,
-                fontSize = 11.sp,
+                fontSize = TextSize.Caption,
                 letterSpacing = 0.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 textAlign = TextAlign.Center,

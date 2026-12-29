@@ -551,7 +551,7 @@ private fun MusicScreenHeader(
             modifier = Modifier.weight(1f),
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
+            fontSize = TextSize.ScreenTitle,
             letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
             maxLines = 1,
         )
@@ -591,14 +591,14 @@ private fun MusicSectionHeader(
                 title,
                 fontFamily = RoundedHeavy,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = TextSize.CardTitle,
                 letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.3).sp,
                 color = c.onSurface,
             )
         }
         Text(
             subtitle,
-            fontSize = 12.5.sp,
+            fontSize = TextSize.Secondary,
             color = c.onSurfaceVariant.copy(alpha = 0.75f),
             fontWeight = FontWeight.Medium,
         )
@@ -649,7 +649,7 @@ fun MusicTrackOptionsSheet(
                     Text(
                         track.title,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        fontSize = TextSize.Body,
                         color = c.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -657,7 +657,7 @@ fun MusicTrackOptionsSheet(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         track.channel,
-                        fontSize = 12.5.sp,
+                        fontSize = TextSize.Secondary,
                         color = c.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -687,7 +687,7 @@ fun MusicTrackOptionsSheet(
                 )
                 Spacer(Modifier.width(16.dp))
                 Text(I18n.t("ui_play_next", "Play next"),
-                    fontSize = 15.sp,
+                    fontSize = TextSize.Body,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
                 )
@@ -714,12 +714,12 @@ fun MusicTrackOptionsSheet(
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(I18n.t("ui_download_audio_only", "Download (Audio only)"),
-                        fontSize = 15.sp,
+                        fontSize = TextSize.Body,
                         fontWeight = FontWeight.SemiBold,
                         color = c.onSurface,
                     )
                     Text(I18n.t("ui_high_quality_audio_256_kbps", "High quality audio (256 kbps)"),
-                        fontSize = 11.5.sp,
+                        fontSize = TextSize.Secondary,
                         color = c.onSurfaceVariant.copy(alpha = 0.7f),
                     )
                 }
@@ -745,7 +745,7 @@ fun MusicTrackOptionsSheet(
                 )
                 Spacer(Modifier.width(16.dp))
                 Text(I18n.t("ui_share_track", "Share track"),
-                    fontSize = 15.sp,
+                    fontSize = TextSize.Body,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
                 )
@@ -801,7 +801,7 @@ private fun MusicShelfCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.5.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Text(
@@ -809,7 +809,7 @@ private fun MusicShelfCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
-            fontSize = 11.5.sp,
+            fontSize = TextSize.Secondary,
             color = c.onSurfaceVariant.copy(alpha = 0.75f),
         )
     }
@@ -863,7 +863,7 @@ private fun MusicTrackSquareCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.5.sp,
+            fontSize = TextSize.Body,
             color = c.onSurface,
         )
         Text(
@@ -871,7 +871,7 @@ private fun MusicTrackSquareCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
-            fontSize = 11.5.sp,
+            fontSize = TextSize.Secondary,
             color = c.onSurfaceVariant.copy(alpha = 0.75f),
         )
     }
@@ -955,7 +955,7 @@ private fun DedicatedMusicSearchView(
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(I18n.t("ui_search_songs_artists_albums", "Search songs, artists, albums..."),
-                                fontSize = 14.sp,
+                                fontSize = TextSize.Body,
                                 color = c.onSurfaceVariant.copy(alpha = 0.6f),
                             )
                         }
@@ -968,7 +968,7 @@ private fun DedicatedMusicSearchView(
                             singleLine = true,
                             textStyle = TextStyle(
                                 color = c.onSurface,
-                                fontSize = 14.5.sp,
+                                fontSize = TextSize.Body,
                                 fontWeight = FontWeight.Medium,
                             ),
                             cursorBrush = SolidColor(c.primary),
@@ -1015,7 +1015,7 @@ private fun DedicatedMusicSearchView(
                         Text(I18n.t("ui_top_results", "Top Results"),
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = TextSize.Body,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                             color = c.onSurfaceVariant,
                         )
@@ -1054,7 +1054,7 @@ private fun DedicatedMusicSearchView(
                             Spacer(Modifier.width(14.dp))
                             Text(
                                 sugg,
-                                fontSize = 14.5.sp,
+                                fontSize = TextSize.Body,
                                 fontWeight = FontWeight.Medium,
                                 color = c.onSurface,
                             )
@@ -1073,7 +1073,7 @@ private fun DedicatedMusicSearchView(
                         Text(I18n.t("ui_trending_music_searches", "Trending Music Searches"),
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = TextSize.Body,
                             modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
                             color = c.onSurfaceVariant,
                         )
@@ -1105,7 +1105,7 @@ private fun DedicatedMusicSearchView(
                                 ) {
                                     Text(
                                         tag,
-                                        fontSize = 13.sp,
+                                        fontSize = TextSize.Body,
                                         fontWeight = FontWeight.SemiBold,
                                         color = c.onSurface,
                                     )
@@ -1152,7 +1152,7 @@ private fun MusicSearchResultRow(
             Text(
                 video.title,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = c.onSurface,
@@ -1161,7 +1161,7 @@ private fun MusicSearchResultRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     video.channel,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
                     color = c.onSurfaceVariant.copy(alpha = 0.8f),
                     maxLines = 1,
@@ -1171,7 +1171,7 @@ private fun MusicSearchResultRow(
                 if (video.durationSec > 0) {
                     Text(
                         " · ${formatDuration(video.durationSec * 1000)}",
-                        fontSize = 11.5.sp,
+                        fontSize = TextSize.Secondary,
                         color = c.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                 }
@@ -1233,7 +1233,7 @@ private fun MusicMixScreen(
                     modifier = Modifier.weight(1f),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
+                    fontSize = TextSize.CardTitle,
                     letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.5).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1265,7 +1265,7 @@ private fun MusicMixScreen(
                         item.title,
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 21.sp,
+                        fontSize = TextSize.ScreenTitle,
                         letterSpacing = if (LanguageSettings.isArabic) 0.sp else (-0.4).sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -1275,7 +1275,7 @@ private fun MusicMixScreen(
                         Spacer(Modifier.height(3.dp))
                         Text(
                             item.subtitle,
-                            fontSize = 13.sp,
+                            fontSize = TextSize.Body,
                             fontWeight = FontWeight.Medium,
                             color = c.onSurfaceVariant,
                             maxLines = 1,
@@ -1289,7 +1289,7 @@ private fun MusicMixScreen(
                             songs.isNotEmpty() -> "${songs.size} songs"
                             else -> "Mix"
                         },
-                        fontSize = 12.sp,
+                        fontSize = TextSize.Secondary,
                         fontWeight = FontWeight.SemiBold,
                         color = c.onSurfaceVariant.copy(alpha = 0.7f),
                     )
@@ -1354,7 +1354,7 @@ private fun MusicMixSongRow(
     ) {
         Text(
             "${index + 1}",
-            fontSize = 12.sp,
+            fontSize = TextSize.Secondary,
             fontWeight = FontWeight.SemiBold,
             color = c.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.width(26.dp),
@@ -1377,7 +1377,7 @@ private fun MusicMixSongRow(
             Text(
                 song.title,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = TextSize.Body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = c.onSurface,
@@ -1386,7 +1386,7 @@ private fun MusicMixSongRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     song.channel,
-                    fontSize = 12.sp,
+                    fontSize = TextSize.Secondary,
                     fontWeight = FontWeight.Medium,
                     color = c.onSurfaceVariant.copy(alpha = 0.8f),
                     maxLines = 1,
@@ -1396,7 +1396,7 @@ private fun MusicMixSongRow(
                 if (song.durationSec > 0) {
                     Text(
                         " · ${formatDuration(song.durationSec * 1000)}",
-                        fontSize = 11.5.sp,
+                        fontSize = TextSize.Secondary,
                         color = c.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                 }
