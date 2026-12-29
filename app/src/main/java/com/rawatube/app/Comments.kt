@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -320,7 +321,11 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
                     )
                 }
                 state.loading -> CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                state.error != null -> Text(state.error.orEmpty(), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
+                state.error != null -> EmptyState(
+                    icon = Icons.Rounded.CloudOff,
+                    title = I18n.t("feed_failed", "Couldn't load this"),
+                    body = state.error.orEmpty(),
+                )
                 else -> Text(if (Account.signedIn) I18n.t("ui_no_comments_add", "No comments yet. Add the first one.") else I18n.t("ui_no_comments", "No comments yet."), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
             }
         }

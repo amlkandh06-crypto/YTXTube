@@ -1544,6 +1544,8 @@ object I18n {
         "library_your_library" to "مكتبتك",
         "library_signin_body" to "سجّل الدخول بحساب Google لتشاهد سجلك، وقائمة المشاهدة لاحقًا، والفيديوهات التي أعجبتك، وقوائم التشغيل.",
         "library_nothing_watched" to "لم تشاهد أي فيديو بعد.",
+        "library_nothing_watched_body" to "ستظهر الفيديوهات التي تشاهدها هنا.",
+        "offline_message" to "أنت غير متصل بالإنترنت. سيعيد RawaTube المحاولة عند رجوع الاتصال.",
         "search_keep_typing" to "أكمل الكتابة",
         "search_suggestions_body" to "تظهر الاقتراحات أثناء الكتابة.",
         "search_failed" to "تعذّر تحميل البحث",

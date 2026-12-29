@@ -481,13 +481,20 @@ fun LibraryScreen(
                             }
                         }
                     }
-                    lib.history.loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, strokeWidth = 4.dp, modifier = Modifier.size(28.dp))
-                    }
-                    else -> Text(
-                        lib.history.error ?: I18n.t("library_nothing_watched", "Nothing watched yet."),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.Body,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                    lib.history.loading -> SkeletonFeed(rows = 2)
+                    lib.history.error != null -> EmptyState(
+                        icon = Icons.Rounded.CloudOff,
+                        title = I18n.t("feed_failed", "Couldn't load this"),
+                        body = lib.history.error.orEmpty(),
+                        action = { PillButton(I18n.t("ui_try_again", "Try again"), { lib.history.refresh() }) },
+                    )
+                    else -> EmptyState(
+                        icon = Icons.Rounded.History,
+                        title = I18n.t("library_nothing_watched", "Nothing watched yet."),
+                        body = I18n.t(
+                            "library_nothing_watched_body",
+                            "Videos you watch will show up here.",
+                        ),
                     )
                 }
             }

@@ -85,6 +85,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -395,6 +396,19 @@ fun RawaTubeApp() {
     val playlistFeed = remember(openPlaylist?.id) { openPlaylist?.let { lib.playlistFeed(it.id) } }
     val appFlipRotation = remember { androidx.compose.animation.core.Animatable(0f) }
     val appContext = LocalContext.current
+
+    // One offline message for the whole app. Without this a dropped connection showed up as
+    // whatever network error string the screen that happened to be loading produced.
+    var offline by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val cm = appContext.getSystemService(android.net.ConnectivityManager::class.java)
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) { offline = false }
+            override fun onLost(network: android.net.Network) { offline = true }
+        }
+        runCatching { cm?.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { cm?.unregisterNetworkCallback(callback) } }
+    }
 
     // In-app self-update was removed with the original developer's repo: it downloaded
     // releases from his GitHub. It comes back when RawaTube has a release repo of its own.
@@ -1072,6 +1086,32 @@ fun RawaTubeApp() {
                     .padding(end = 10.dp),
             )
         }
+        MotionVisibility(visible = offline) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 10.dp, start = 16.dp, end = 16.dp)
+                    .clip(RoundedCornerShape(Corners.Sheet))
+                    .background(c.surfaceContainerHigh)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.CloudOff,
+                    contentDescription = null,
+                    tint = c.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    I18n.t("offline_message", "You're offline. RawaTube will retry when the connection is back."),
+                    color = c.onSurface,
+                    fontSize = TextSize.Secondary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
         MotionVisibility(
             visible = showBottomBar && !TvMode.isTv,
             enter = slideInVertically(tween(260, easing = Motion.Emphasized)) { it } + fadeIn(tween(160)),
