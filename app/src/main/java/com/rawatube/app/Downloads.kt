@@ -385,7 +385,9 @@ object Downloads {
 
     suspend fun options(id: String): List<DownloadOption> = withContext(Dispatchers.IO) {
         val info = StreamCache.getOrLoad(id)
-        HdrFormats.install(id, info)
+        // The merge waits on its own prefetch; the sheet shows the qualities we have now and
+        // picks the HDR rows up on a later call.
+        HdrFormats.installAsync(id, info)
         optionsFor(info)
     }
 

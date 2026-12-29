@@ -76,6 +76,18 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 selected = list.firstOrNull()?.height
             }
             .onFailure { error = it.message ?: I18n.t("ui_qualities_failed", "Could not load the available qualities") }
+        // HDR renditions are merged in the background after the first call; pick them up
+        // without ever making the sheet wait for them.
+        kotlinx.coroutines.delay(2_800)
+        if (error != null) return@LaunchedEffect
+        runCatching { Downloads.options(video.id) }.onSuccess { list ->
+            val current = options ?: return@onSuccess
+            if (list.size > current.size) {
+                val keep = selected
+                options = list
+                if (keep == null || list.none { it.height == keep }) selected = list.firstOrNull()?.height
+            }
+        }
     }
 
     ModalBottomSheet(

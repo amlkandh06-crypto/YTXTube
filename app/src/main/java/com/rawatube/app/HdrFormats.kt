@@ -43,6 +43,9 @@ object HdrFormats {
     private val inflight = ConcurrentHashMap<String, FutureTask<List<VideoStream>>>()
     private val pool = Executors.newFixedThreadPool(2)
 
+    /** One lane for background merges, so a merge waiting on its prefetch cannot block one. */
+    private val installer = Executors.newSingleThreadExecutor()
+
     // If the iOS client is blocked or unreachable, stop paying its timeout on every
     // video start. Three failures in a row disable HDR lookups for a few minutes.
     // Prefetches run on two pool threads and install() can run on the UI thread, so the
@@ -108,6 +111,16 @@ object HdrFormats {
      * Merge HDR renditions into [info]. Only videos that already reach 1440p or devices
      * that can display HDR are worth the extra player request; Shorts never call this.
      */
+    /**
+     * Merges HDR renditions without making the caller wait for the prefetch. The download
+     * quality sheet used the blocking version, so it could sit for 2.5 seconds on exactly the
+     * devices where HDR matters.
+     */
+    fun installAsync(id: String, info: StreamInfo) {
+        if (id.isBlank() || info.streamType != StreamType.VIDEO_STREAM) return
+        runCatching { installer.execute { runCatching { install(id, info) } } }
+    }
+
     fun install(id: String, info: StreamInfo) {
         if (id.isBlank() || info.streamType != StreamType.VIDEO_STREAM) return
         // StreamCache hands the same StreamInfo to every caller, so install() runs against a
