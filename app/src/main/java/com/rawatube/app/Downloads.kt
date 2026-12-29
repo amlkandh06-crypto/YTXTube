@@ -1514,23 +1514,24 @@ object Downloads {
                 // The same video can sit in both the old and the new folder, and in more
                 // than one quality. One row per video and height keeps the list honest.
                 if (tasks.any { it.videoId == id && it.height == height }) return@forEach
-                tasks.add(
-                    DownloadTask(
-                        videoId = id,
-                        title = title.ifBlank { "Downloaded video" },
-                        channel = "",
-                        thumbnail = feedThumbnailUrl(id),
-                        durationSec = 0L,
-                        height = height,
-                        fileName = name,
-                        container = if (ext == ".webm") "webm" else "mp4",
-                        hdr = label.contains(" HDR]"),
-                        downloaded = f.length(),
-                        total = f.length(),
-                        savedUri = Uri.fromFile(f).toString(),
-                        status = DownloadStatus.Complete,
-                    ),
+                val scanned = DownloadTask(
+                    videoId = id,
+                    title = title.ifBlank { "Downloaded video" },
+                    channel = "",
+                    thumbnail = feedThumbnailUrl(id),
+                    durationSec = 0L,
+                    height = height,
+                    fileName = name,
+                    container = if (ext == ".webm") "webm" else "mp4",
+                    hdr = label.contains(" HDR]"),
+                    downloaded = f.length(),
+                    total = f.length(),
+                    status = DownloadStatus.Complete,
                 )
+                // A file found in the folder is a real local file, so record it: without a
+                // saved uri the row lists but has nothing to play.
+                scanned.savedUri = Uri.fromFile(f).toString()
+                tasks.add(scanned)
             }
         }.onFailure { Log.w(TAG, "could not scan downloads", it) }
         backfillThumbnails()
