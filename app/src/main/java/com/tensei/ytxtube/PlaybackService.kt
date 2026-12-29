@@ -134,8 +134,9 @@ class PlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         player.setVideoFrameMetadataListener { _, releaseTimeNs, _, _ -> AvSync.onFrameReleased(releaseTimeNs) }
-        sponsorSkipper = SponsorSkipper(player)
-        player.addListener(sponsorSkipper)
+        val skipper = SponsorSkipper(player)
+        sponsorSkipper = skipper
+        player.addListener(skipper)
         player.addListener(SpeedKeeper(player))
 
 
