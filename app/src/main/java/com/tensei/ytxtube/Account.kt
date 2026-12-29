@@ -519,7 +519,7 @@ object Account {
         load(target)
         activeAccountId = id
         profile = Profile(target.name, target.handle, target.avatar)
-        persistAccounts()
+        persistAccounts(blocking = true)
         publish()
         StreamCache.invalidateAll()
         CaptionTracks.invalidateAll()
@@ -560,7 +560,7 @@ object Account {
             put(KEY_COOKIES, null); put(KEY_CLIENT_VERSION, null); put(KEY_VISITOR, null)
             put(KEY_NAME, null); put(KEY_HANDLE, null); put(KEY_AVATAR, null)
         }
-        persistAccounts()
+        persistAccounts(blocking = true)
         publish()
         StreamCache.invalidateAll()
         CaptionTracks.invalidateAll()
@@ -643,7 +643,7 @@ object Account {
         }.getOrDefault(emptyList())
     }
 
-    private fun persistAccounts() {
+    private fun persistAccounts(blocking: Boolean = false) {
         val array = JSONArray()
         entries.forEach { entry ->
             array.put(
@@ -664,6 +664,13 @@ object Account {
         // these two keys again except init(), so a deferred write cannot be read stale.
         val snapshot = array.toString()
         val active = activeAccountId
+        if (blocking) {
+            // Sign-out and account switch must survive the process being killed right
+            // after, so these two writes wait for the disk instead of going to io.
+            store?.putBlocking(KEY_ACCOUNTS, snapshot)
+            store?.putBlocking(KEY_ACTIVE, active)
+            return
+        }
         io.launch {
             store?.put(KEY_ACCOUNTS, snapshot)
             store?.put(KEY_ACTIVE, active)

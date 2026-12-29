@@ -142,6 +142,9 @@ class LiveChatState(private val scope: CoroutineScope) {
                     // Polling is paused while the app is not visible: a 2.5 s loop in the
                     // background is pure battery and data for messages nobody is reading.
                     if (!visible) {
+                        // Coming back to the chat should retry immediately, even if the last
+                        // request failed and the backoff had grown to half a minute.
+                        failures = 0
                         delay(1_000)
                         continue
                     }

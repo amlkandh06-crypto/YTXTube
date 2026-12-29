@@ -24,6 +24,7 @@ fun AppBackHandlers(
     signingIn: Boolean,
     shortsEntry: VideoItem?,
     updateVisible: Boolean,
+    playerSheetOpen: Boolean,
     tab: Tab,
     isVideoPlaying: Boolean,
     videoAspect: Float,
@@ -39,6 +40,7 @@ fun AppBackHandlers(
     onCloseChannel: () -> Unit,
     onCloseShortsEntry: () -> Unit,
     onDismissUpdate: () -> Unit,
+    onClosePlayerSheet: () -> Unit,
     onEnterPip: (Float) -> Boolean,
     onLeaveApp: () -> Unit,
 ) {
@@ -74,4 +76,6 @@ fun AppBackHandlers(
     BackHandler(enabled = shortsEntry != null) { onCloseShortsEntry() }
     BackHandler(enabled = signingIn) { onCloseSignIn() }
     BackHandler(enabled = updateVisible) { onDismissUpdate() }
+    // A player sheet is the topmost layer, so it takes the press before anything under it.
+    BackHandler(enabled = playerSheetOpen) { onClosePlayerSheet() }
 }

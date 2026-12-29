@@ -500,6 +500,7 @@ object Downloads {
     fun remove(task: DownloadTask) {
         jobs.remove(task.key)?.cancel()
         tasks.remove(task)
+        forgetFileId(task.fileName)
         deleteWork(task)
         deletePublished(task)
         task.file.delete()
@@ -513,6 +514,7 @@ object Downloads {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         tasks.toList().forEach { task ->
+            forgetFileId(task.fileName)
             deleteWork(task)
             deletePublished(task)
             runCatching { task.file.delete() }
@@ -1353,6 +1355,15 @@ object Downloads {
         }
     }
 
+    private fun forgetFileId(fileName: String) {
+        runCatching {
+            val map = JSONObject(prefs?.getString(KEY_FILE_IDS, "{}") ?: "{}")
+            if (!map.has(fileName)) return
+            map.remove(fileName)
+            prefs?.edit()?.putString(KEY_FILE_IDS, map.toString())?.apply()
+        }
+    }
+
     private fun knownFileId(fileName: String): String? = runCatching {
         JSONObject(prefs?.getString(KEY_FILE_IDS, "{}") ?: "{}").optString(fileName).ifBlank { null }
     }.getOrNull()
@@ -1476,6 +1487,7 @@ object Downloads {
     fun clearFinished() {
         tasks.filter { it.status == DownloadStatus.Complete }.forEach { task ->
             tasks.remove(task)
+            forgetFileId(task.fileName)
             deletePublished(task)
             task.file.delete()
             task.thumbFile?.let { File(it).delete() }

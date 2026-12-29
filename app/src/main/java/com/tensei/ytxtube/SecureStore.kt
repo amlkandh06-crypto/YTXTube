@@ -30,6 +30,18 @@ class SecureStore(context: Context, name: String) {
     }
 
 
+    /** Writes and waits for the disk, for sign-out and account-switch paths. */
+    fun putBlocking(key: String, value: String?) {
+        if (value == null) {
+            prefs.edit().remove(key).commit()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val sealed = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        prefs.edit().putString(key, Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()
+    }
+
     fun get(key: String): String? {
         val stored = prefs.getString(key, null) ?: return null
         return runCatching {
@@ -38,12 +50,20 @@ class SecureStore(context: Context, name: String) {
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, sealed, 0, IV_BYTES))
             String(cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES), Charsets.UTF_8)
         }.getOrElse {
+            // A tag failure usually means the Keystore entry changed under us, so forget the
+            // cached key and let the next call resolve it again.
+            cachedKey = null
             prefs.edit().remove(key).apply()
             null
         }
     }
 
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() {
+        // Drop the cached key too, so a later write resolves the alias again instead of
+        // reusing a key that may have been invalidated or rotated.
+        cachedKey = null
+        prefs.edit().clear().apply()
+    }
 
     // Keystore.load() and getEntry() hit the keystore daemon, which is slow enough to
     // drop frames on the main thread. The key for an alias never changes, so resolve

@@ -219,6 +219,16 @@ class MainActivity : ComponentActivity() {
         shortsPlayerHolder?.pause()
     }
 
+    override fun onDestroy() {
+        // Leave the panel in its normal mode: a window that dies while pinned to a high
+        // refresh rate or an HDR colour mode can leave the next activity flickering.
+        runCatching {
+            applyPlaybackDisplayMode(playing = false, hdr = false)
+            window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT
+        }
+        super.onDestroy()
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (!PipSettings.enabled) return
@@ -489,8 +499,9 @@ fun YtxTubeApp() {
 
     // Display mode (refresh rate + HDR colour mode) follows playback instead of being
     // pinned for the whole session, and the notification permission is asked for the
-    // first time something is actually playing.
-    SideEffect {
+    // first time something is actually playing. Keyed so it runs when one of these
+    // changes, not on every recomposition of the app shell.
+    LaunchedEffect(isVideoPlaying, player.playingHdr, player.current?.id) {
         mainActivity?.applyPlaybackDisplayMode(playing = isVideoPlaying, hdr = player.playingHdr)
         if (player.current != null) mainActivity?.ensureNotificationPermission()
     }
@@ -610,6 +621,7 @@ fun YtxTubeApp() {
         signingIn = signingIn,
         shortsEntry = shortsEntry,
         updateVisible = updateState.visible,
+        playerSheetOpen = player.sheet != null,
         tab = tab,
         isVideoPlaying = isVideoPlaying,
         videoAspect = player.videoAspect.takeIf { it > 0 } ?: (16f / 9f),
@@ -634,6 +646,7 @@ fun YtxTubeApp() {
             shortsEntry = null
         },
         onDismissUpdate = { updateState.dismiss() },
+        onClosePlayerSheet = { player.sheet = null },
         onEnterPip = { aspect -> pip.enter(aspect) },
         onLeaveApp = {
             mainActivity?.shortsPlayerHolder?.pause()
