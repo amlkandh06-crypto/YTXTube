@@ -170,10 +170,10 @@ class MainActivity : ComponentActivity() {
                 // but the default there was a wrong-coloured frame before Compose drew. Keep
                 // it on the theme surface instead.
                 val window = (LocalView.current.context as? Activity)?.window
+                // Read in the composition: SideEffect's lambda is not a composable scope.
+                val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
                 SideEffect {
-                    window?.setBackgroundDrawable(
-                        android.graphics.drawable.ColorDrawable(MaterialTheme.colorScheme.surface.toArgb()),
-                    )
+                    window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(surfaceColor))
                 }
                 RawaTubeApp()
             }
