@@ -176,7 +176,12 @@ object Downloads {
             val target = currentDownloadDir.apply { runCatching { mkdirs() } }
             old.listFiles()?.forEach { file ->
                 val dest = File(target, file.name)
-                if (dest.exists()) return@forEach
+                if (dest.exists()) {
+                    // A copy that failed halfway leaves a short file behind; drop it and
+                    // copy again instead of skipping this file on every launch.
+                    if (dest.length() == file.length()) return@forEach
+                    runCatching { dest.delete() }
+                }
                 // renameTo returns false instead of throwing when it cannot move across
                 // volumes, so the copy-and-delete fallback has to check the result.
                 val moved = runCatching { file.renameTo(dest) }.getOrDefault(false)
@@ -558,7 +563,9 @@ object Downloads {
 
 
     fun clearAll() {
-        if (!initialized) return
+        // Before the restore has run the list is empty anyway, and clearing then lets
+        // restore() re-add every task: a clear-all tapped at launch would be undone.
+        if (!initialized || !restored) return
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         tasks.toList().forEach { task ->

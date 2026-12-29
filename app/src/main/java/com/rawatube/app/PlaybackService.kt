@@ -643,7 +643,7 @@ private class SponsorSkipper(private val player: ExoPlayer) : Player.Listener {
 
 
 @OptIn(UnstableApi::class)
-private class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory {
+private class YouTubeMediaSourceFactory(private val context: Context) : MediaSource.Factory {
     // The shared client bounds a whole call at 45 s, which is right for a JSON request and
     // wrong for a media segment: a slow segment was aborted mid-stream. Same pool, no call
     // timeout (this is the same choice Downloads makes for its own client).
@@ -675,7 +675,16 @@ private class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory 
         // file:// one. Treating only "file" as local sent a downloaded video back to YouTube
         // (StreamCache had just been warmed by the download) and it failed with no network.
         val scheme = mediaItem.localConfiguration?.uri?.scheme
-        if (scheme == "file" || scheme == "content") {
+        val localPlayable = when (scheme) {
+            "file" -> true
+            // A published download can be gone (deleted, or the permission revoked), and
+            // then the item has to fall through to the network path instead of failing.
+            "content" -> mediaItem.localConfiguration?.uri?.let { uri ->
+                runCatching { context.contentResolver.openInputStream(uri)?.close() }.isSuccess
+            } ?: false
+            else -> false
+        }
+        if (localPlayable) {
             return fallback.createMediaSource(mediaItem)
         }
         val info = StreamCache.get(mediaItem.mediaId) ?: return fallback.createMediaSource(mediaItem)
