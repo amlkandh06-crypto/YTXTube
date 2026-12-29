@@ -620,10 +620,10 @@ private fun PlayerActions(state: PlayerState) {
                 active = item.localUri != null,
                 flourish = Flourish.Pop,
                 shape = RoundedCornerShape(Corners.Card),
-                description = "Download video",
+                description = I18n.t("ui_download_video", "Download video"),
             ) {
                 if (item.localUri != null) {
-                    state.actionMessage = "Playing from your downloads"
+                    state.actionMessage = I18n.t("ui_playing_downloads", "Playing from your downloads")
                 } else if (state.isMusicMode) {
 
 
@@ -631,7 +631,7 @@ private fun PlayerActions(state: PlayerState) {
                     state.actionMessage = if (queued) {
                         "Downloading audio: ${item.title}"
                     } else {
-                        "Already queued or downloaded"
+                        I18n.t("ui_already_queued", "Already queued or downloaded")
                     }
                 } else {
                     state.downloadFor = item
@@ -643,7 +643,7 @@ private fun PlayerActions(state: PlayerState) {
                 active = false,
                 flourish = Flourish.Pop,
                 shape = RoundedCornerShape(Corners.Card),
-                description = "Share video",
+                description = I18n.t("ui_share_video", "Share video"),
             ) {
                 val url = "https://youtu.be/${item.id}"
                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -703,10 +703,10 @@ private fun AccountActions(state: PlayerState) {
         active = state.inWatchLater,
         flourish = Flourish.Drop,
         shape = RoundedCornerShape(Corners.Card),
-        description = "Save to Watch later",
+        description = I18n.t("ui_save_watch_later", "Save to Watch later"),
     ) {
         if (signedIn) state.toggleWatchLater()
-        else state.actionMessage = "Sign in to save videos"
+        else state.actionMessage = I18n.t("ui_signin_save", "Sign in to save videos")
     }
 }
 
@@ -1527,7 +1527,7 @@ fun BitChordMusicPlayer(
                 val queued = Downloads.enqueueMusic(item)
                 Toast.makeText(
                     context,
-                    if (queued) "Downloading audio: ${item.title}" else "Already queued or downloaded",
+                    if (queued) "Downloading audio: ${item.title}" else I18n.t("ui_already_queued", "Already queued or downloaded"),
                     Toast.LENGTH_SHORT,
                 ).show()
             },

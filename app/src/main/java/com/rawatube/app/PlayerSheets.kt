@@ -75,7 +75,7 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
         state.commitSpeed(value)
     }
 
-    PlayerGlassSheet("Playback speed", backdrop, onDismiss) {
+    PlayerGlassSheet(I18n.t("ui_playback_speed", "Playback speed"), backdrop, onDismiss) {
         Row(
             Modifier.fillMaxWidth().padding(bottom = 10.dp),
             horizontalArrangement = Arrangement.Center,
@@ -179,7 +179,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
     val c = MaterialTheme.colorScheme
     LaunchedEffect(Unit) { state.refreshTracks() }
     val activeKey = state.audioOptions.firstOrNull { it.key == AudioTrackPreference.key }?.key
-    PlayerGlassSheet("Audio track", backdrop, onDismiss) {
+    PlayerGlassSheet(I18n.t("ui_audio_track", "Audio track"), backdrop, onDismiss) {
         Text(I18n.t("ui_original_audio_is_the_default_for_every_", "Original audio is the default for every show, so dubs never take over."),
             color = c.onSurfaceVariant,
             fontSize = TextSize.Secondary,
@@ -189,7 +189,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
 
         TrackRow(
             title = "Original",
-            detail = "The creator's own audio track",
+            detail = I18n.t("ui_audio_track_sub", "The creator's own audio track"),
             selected = activeKey == null,
             icon = Icons.Rounded.Headphones,
         ) {
@@ -234,8 +234,8 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
                 Text(I18n.t("ui_captions", "Captions"), fontSize = TextSize.Body, fontWeight = FontWeight.Bold)
                 Text(
                     when {
-                        state.selectedSubtitleLanguage != null -> "Showing captions"
-                        else -> "Turn on captions for this video"
+                        state.selectedSubtitleLanguage != null -> I18n.t("ui_showing_captions", "Showing captions")
+                        else -> I18n.t("ui_turn_on_captions", "Turn on captions for this video")
                     },
                     color = c.onSurfaceVariant,
                     fontSize = TextSize.Secondary,

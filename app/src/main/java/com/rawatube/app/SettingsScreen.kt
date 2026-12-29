@@ -363,7 +363,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Sign out?",
+                        text = I18n.t("ui_sign_out_q", "Sign out?"),
                         fontFamily = RoundedHeavy,
                         fontWeight = FontWeight.Bold,
                         fontSize = TextSize.CardTitle,
@@ -453,7 +453,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
-                            text = "Checking for updates…",
+                            text = I18n.t("ui_checking_updates", "Checking for updates…"),
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
                             fontSize = TextSize.Subtitle,
@@ -461,7 +461,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Connecting to GitHub releases…",
+                            text = I18n.t("ui_connecting_releases", "Connecting to GitHub releases…"),
                             fontSize = TextSize.Secondary,
                             color = c.onSurfaceVariant,
                         )
@@ -1945,7 +1945,7 @@ private fun SettingsProfileCard(
                     val displayName = when {
                         current?.name != null && Account.isCleanAccountName(current.name) -> current.name
                         !current?.handle.isNullOrBlank() -> current!!.handle!!
-                        else -> "YouTube account"
+                        else -> I18n.t("ui_youtube_account", "YouTube account")
                     }
                     val subtitleText = when {
                         current != null -> {
@@ -1953,7 +1953,7 @@ private fun SettingsProfileCard(
                             if (!h.isNullOrBlank() && h != displayName) h
                             else "${accounts.size} account${if (accounts.size == 1) "" else "s"}"
                         }
-                        else -> "Sign in to sync your account"
+                        else -> I18n.t("ui_signin_sync", "Sign in to sync your account")
                     }
 
                     Column(Modifier.weight(1f)) {
@@ -2108,7 +2108,7 @@ private fun SettingsAccountRow(
             Account.isCleanAccountName(account.name) -> account.name
             !account.email.isNullOrBlank() -> account.email
             !account.handle.isNullOrBlank() && Account.isCleanAccountName(account.handle) -> account.handle
-            else -> "Google Account"
+            else -> I18n.t("ui_google_account", "Google Account")
         }
         val handleText = when {
             account.handle != null && account.handle != displayName && Account.isCleanAccountName(account.handle) -> account.handle
@@ -2135,7 +2135,7 @@ private fun SettingsAccountRow(
                     .background(c.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Check, "Active account", tint = c.onPrimary, modifier = Modifier.size(13.dp))
+                Icon(Icons.Rounded.Check, I18n.t("ui_active_account", "Active account"), tint = c.onPrimary, modifier = Modifier.size(13.dp))
             }
         } else if (onRemove != null) {
             Box(
@@ -2145,7 +2145,7 @@ private fun SettingsAccountRow(
                     .pressable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, "Remove account", tint = c.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.Close, I18n.t("ui_remove_account", "Remove account"), tint = c.onSurfaceVariant, modifier = Modifier.size(14.dp))
             }
         }
     }

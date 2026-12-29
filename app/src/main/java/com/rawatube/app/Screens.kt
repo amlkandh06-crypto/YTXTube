@@ -211,7 +211,7 @@ fun HomeScreen(
                         icon = if (activeFilter == HomeFilter.Subscribed) Icons.Rounded.Subscriptions else Icons.Rounded.TravelExplore,
                         title = "No ${activeFilter.label.lowercase()} videos",
                         body = if (activeFilter == HomeFilter.Subscribed)
-                            "No videos from your subscribed channels were found in the current home feed."
+                            I18n.t("ui_no_sub_videos", "No videos from your subscribed channels were found in the current home feed.")
                         else
                             "There are no ${activeFilter.label.lowercase()} videos in your home feed right now.",
                         action = { PillButton(I18n.t("show_all", "Show all"), { activeFilter = HomeFilter.All }) },
@@ -546,8 +546,8 @@ fun LibraryScreen(
             // The old "Music Downloads" entry stays gone; local on-device
             // playlists join the account ones, deduped by id.
             val pinned = listOf(
-                PlaylistRef("WL", "Watch later", null, null),
-                PlaylistRef("LL", "Liked videos", null, null),
+                PlaylistRef("WL", I18n.t("ui_watch_later", "Watch later"), null, null),
+                PlaylistRef("LL", I18n.t("ui_liked_videos", "Liked videos"), null, null),
             ) + LocalPlaylists.refs()
             items((pinned + lib.playlists).distinctBy { it.id }.chunked(2), key = { row -> "pl-" + row.joinToString { it.id } }) { row ->
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -665,8 +665,8 @@ fun PlaylistScreen(
     ) { top ->
         if (feed.videos.isEmpty() && !feed.loading && feed.error == null && !feed.hasMore) {
             val icon = if (playlist.id == "DL") Icons.Rounded.Download else Icons.Rounded.VideoLibrary
-            val title = if (playlist.id == "DL") "No downloads yet" else "Nothing here yet"
-            val body = if (playlist.id == "DL") "Downloaded videos will appear here." else "Videos you add to this playlist will show up here."
+            val title = if (playlist.id == "DL") I18n.t("ui_no_downloads", "No downloads yet") else I18n.t("ui_nothing_here", "Nothing here yet")
+            val body = if (playlist.id == "DL") I18n.t("ui_downloaded_here", "Downloaded videos will appear here.") else I18n.t("ui_playlist_empty", "Videos you add to this playlist will show up here.")
             Box(Modifier.padding(top = top)) { EmptyState(icon, title, body) }
         } else {
             FeedList(feed, contentPadding.withTop(top), onOpen, indicatorTop = top, channelAvatarSeed = avatarSeed)
@@ -831,7 +831,7 @@ fun SearchScreen(
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
                         if (state.query.isEmpty()) {
-                            Text(I18n.t("ui_search_youtube", "Search YouTube"),
+                            Text(I18n.t("ui_search_youtube", I18n.t("ui_search_youtube", "Search YouTube")),
                                 color = c.onSurfaceVariant,
                                 fontSize = TextSize.Subtitle,
                                 fontWeight = FontWeight.SemiBold,
@@ -923,7 +923,7 @@ fun SearchScreen(
                             ) {
                                 Icon(
                                     Icons.Rounded.History,
-                                    "Recent search",
+                                    I18n.t("ui_recent_search", "Recent search"),
                                     tint = c.primary,
                                     modifier = Modifier.size(22.dp),
                                 )
@@ -1054,14 +1054,14 @@ fun SearchScreen(
                 } else {
                     EmptyState(
                         icon = Icons.Rounded.TravelExplore,
-                        title = "Search YouTube",
-                        body = "Results play straight away, with no ads and no sign-in.",
+                        title = I18n.t("ui_search_youtube", "Search YouTube"),
+                        body = I18n.t("ui_search_sub", "Results play straight away, with no ads and no sign-in."),
                     )
                 }
             }
             state.results.isEmpty() -> EmptyState(
                 icon = Icons.Rounded.History,
-                title = "Nothing found",
+                title = I18n.t("ui_nothing_found", "Nothing found"),
                 body = "No videos matched “${state.submitted}”.",
             )
             else -> {

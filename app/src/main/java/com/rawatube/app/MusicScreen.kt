@@ -170,7 +170,7 @@ class MusicFeedState(private val scope: CoroutineScope) {
                     likedTracks = fetchedLiked
                 }
             } catch (t: Throwable) {
-                error = t.message ?: "Failed to load YouTube Music"
+                error = t.message ?: I18n.t("ui_failed_music", "Failed to load YouTube Music")
             } finally {
                 loading = false
             }
@@ -273,7 +273,7 @@ fun MusicScreen(
         if (ok) {
             Toast.makeText(context, "Downloading audio: ${video.title}", Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, "Already queued or downloaded", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, I18n.t("ui_already_queued", "Already queued or downloaded"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -290,7 +290,7 @@ fun MusicScreen(
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, "https://youtu.be/${track.id}")
                 }
-                context.startActivity(Intent.createChooser(shareIntent, "Share track"))
+                context.startActivity(Intent.createChooser(shareIntent, I18n.t("ui_share_track", "Share track")))
             },
             onDismiss = { trackOptionsFor = null },
         )
@@ -367,8 +367,8 @@ fun MusicScreen(
                         ) {
                             EmptyState(
                                 icon = Icons.Rounded.MusicNote,
-                                title = "Couldn't load YouTube Music",
-                                body = state.error ?: "Unable to connect to music servers.",
+                                title = I18n.t("ui_couldnt_music", "Couldn't load YouTube Music"),
+                                body = state.error ?: I18n.t("ui_music_no_connection", "Unable to connect to music servers."),
                                 action = { PillButton("Retry", onClick = { state.loadAll(lib) }) },
                             )
                         }
@@ -384,8 +384,8 @@ fun MusicScreen(
                             if (state.recentPlays.isNotEmpty()) {
                                 item(key = "section_recent_plays") {
                                     MusicSectionHeader(
-                                        title = "Listen Again",
-                                        subtitle = if (signedIn) "Your recent YouTube Music listening history" else "Recently played",
+                                        title = I18n.t("ui_listen_again", "Listen Again"),
+                                        subtitle = if (signedIn) I18n.t("ui_recent_history", "Your recent YouTube Music listening history") else I18n.t("ui_recently_played", "Recently played"),
                                         icon = Icons.Rounded.History,
                                     )
                                     LazyRow(
@@ -408,8 +408,8 @@ fun MusicScreen(
                             if (state.likedTracks.isNotEmpty()) {
                                 item(key = "section_liked_music") {
                                     MusicSectionHeader(
-                                        title = "Liked Music",
-                                        subtitle = "Your favorite saved tracks",
+                                        title = I18n.t("ui_liked_music", "Liked Music"),
+                                        subtitle = I18n.t("ui_favorite_tracks", "Your favorite saved tracks"),
                                         icon = Icons.Rounded.Favorite,
                                     )
                                     LazyRow(
@@ -438,7 +438,7 @@ fun MusicScreen(
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     MusicSectionHeader(
                                         title = shelf.title,
-                                        subtitle = shelf.subtitle ?: "Curated for you by YouTube Music",
+                                        subtitle = shelf.subtitle ?: I18n.t("ui_curated", "Curated for you by YouTube Music"),
                                         icon = Icons.Rounded.PlayArrow,
                                     )
                                     LazyRow(
@@ -744,7 +744,7 @@ fun MusicTrackOptionsSheet(
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(16.dp))
-                Text(I18n.t("ui_share_track", "Share track"),
+                Text(I18n.t("ui_share_track", I18n.t("ui_share_track", "Share track")),
                     fontSize = TextSize.Body,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
@@ -1285,7 +1285,7 @@ private fun MusicMixScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         when {
-                            loading -> "Loading songs…"
+                            loading -> I18n.t("ui_loading_songs", "Loading songs…")
                             songs.isNotEmpty() -> "${songs.size} songs"
                             else -> "Mix"
                         },
@@ -1313,8 +1313,8 @@ private fun MusicMixScreen(
                 )
                 songs.isEmpty() -> EmptyState(
                     icon = Icons.Rounded.MusicNote,
-                    title = "No songs here",
-                    body = "This mix didn't return any playable songs.",
+                    title = I18n.t("ui_no_songs", "No songs here"),
+                    body = I18n.t("ui_mix_empty", "This mix didn't return any playable songs."),
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),

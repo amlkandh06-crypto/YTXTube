@@ -75,7 +75,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 // Highest available by default: a 4K video should offer 4K, not 720p.
                 selected = list.firstOrNull()?.height
             }
-            .onFailure { error = it.message ?: "Could not load the available qualities" }
+            .onFailure { error = it.message ?: I18n.t("ui_qualities_failed", "Could not load the available qualities") }
     }
 
     ModalBottomSheet(
@@ -159,7 +159,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                                 // private storage and stays invisible to a file manager.
                                 (context as? MainActivity)?.ensureLegacyStoragePermission()
                                 val added = Downloads.enqueue(video, choice)
-                                onDownloadStarted?.invoke(if (added) "Downloading ${choice.label} • ${video.title}" else "Already in downloads")
+                                onDownloadStarted?.invoke(if (added) "Downloading ${choice.label} • ${video.title}" else I18n.t("ui_already_downloaded", "Already in downloads"))
                                 onDismiss()
                             }
                         },
@@ -257,15 +257,15 @@ fun DownloadsScreen(
                     Box(Modifier.fillMaxWidth().padding(top = 28.dp)) {
                         EmptyState(
                             icon = if (section == 0) Icons.Rounded.Download else Icons.Rounded.MusicNote,
-                            title = if (section == 0) "No videos downloaded yet" else "No music downloaded yet",
+                            title = if (section == 0) I18n.t("ui_no_videos_downloaded", "No videos downloaded yet") else I18n.t("ui_no_music_downloaded", "No music downloaded yet"),
                             body = if (section == 0) {
-                                "Videos you download are saved here and play without a connection."
+                                I18n.t("ui_downloads_body_videos", "Videos you download are saved here and play without a connection.")
                             } else {
-                                "Songs you download from Music are saved here for offline listening."
+                                I18n.t("ui_downloads_body_music", "Songs you download from Music are saved here for offline listening.")
                             },
                             action = {
                                 PillButton(
-                                    if (section == 0) "Browse videos" else "Browse music",
+                                    if (section == 0) I18n.t("ui_browse_videos", "Browse videos") else I18n.t("ui_browse_music", "Browse music"),
                                     if (section == 0) onBrowse else onBrowseMusic,
                                 )
                             },
@@ -394,7 +394,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                         ) { menu = true },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.MoreVert, "More options", tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.MoreVert, I18n.t("ui_more_options", "More options"), tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     when (task.status) {
@@ -465,10 +465,10 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
 private fun statusText(task: DownloadTask): String = when (task.status) {
     DownloadStatus.Complete -> "Downloaded · ${formatBytes(if (task.total > 0) task.total else task.file.length())}"
     DownloadStatus.Downloading -> "Downloading ${(task.progress * 100).toInt()}%"
-    DownloadStatus.Processing -> "Combining video and audio…"
-    DownloadStatus.Queued -> "Waiting to download"
+    DownloadStatus.Processing -> I18n.t("ui_combining", "Combining video and audio…")
+    DownloadStatus.Queued -> I18n.t("ui_waiting_download", "Waiting to download")
     DownloadStatus.Paused -> "Paused · ${formatBytes(task.downloaded)} downloaded"
-    DownloadStatus.Failed -> task.error ?: "Download failed"
+    DownloadStatus.Failed -> task.error ?: I18n.t("ui_download_failed", "Download failed")
 }
 
 private fun progressText(task: DownloadTask): String {
@@ -483,9 +483,9 @@ private fun progressText(task: DownloadTask): String {
 private fun qualityTag(height: Int): String? = when {
     height >= 2160 -> "4K"
     height >= 1440 -> "2K"
-    height >= 1080 -> "Full HD"
+    height >= 1080 -> I18n.t("ui_full_hd", "Full HD")
     height >= 720 -> "HD"
-    height <= 240 -> "Data saver"
+    height <= 240 -> I18n.t("ui_data_saver", "Data saver")
     else -> null
 }
 
