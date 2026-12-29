@@ -27,19 +27,49 @@ class DownloadService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(
+                    CHANNEL_ID,
+                    I18n.t("download_channel", "Downloads"),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_PAUSE) {
+            runCatching {
+                Downloads.tasks.filter { it.status == DownloadStatus.Downloading }
+                    .forEach { Downloads.pause(it) }
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        instance = this
+        if (!Downloads.busy) stopSelf()
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        instance = null
+        super.onDestroy()
+    }
+
+    /** Rebuilds the ongoing notification from the current queue state. */
+    private fun buildNotification(): android.app.Notification {
         val active = Downloads.tasks.filter {
             it.status == DownloadStatus.Downloading || it.status == DownloadStatus.Processing
         }
         val first = active.firstOrNull()
         val text = when {
-            first == null -> "Preparing download…"
-            active.size > 1 -> "${first.title} + ${active.size - 1} more"
+            first == null -> I18n.t("download_preparing", "Preparing download…")
+            active.size > 1 -> "${first.title} + ${active.size - 1}"
             else -> first.title
         }
         val percent = (Downloads.progress * 100).toInt().coerceIn(0, 100)
@@ -49,21 +79,30 @@ class DownloadService : Service() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val pause = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Downloading…")
+            .setContentTitle(I18n.t("download_downloading", "Downloading…"))
             .setContentText(text)
             .setContentIntent(openApp)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setProgress(100, percent, Downloads.progress <= 0f)
+            .addAction(0, I18n.t("download_pause", "Pause"), pause)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+    }
+
+    /** Rebuilds the notification in place; never starts the service again. */
+    private fun refreshNow() {
+        runCatching {
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            manager.notify(NOTIFICATION_ID, buildNotification())
         }
-        if (!Downloads.busy) stopSelf()
-        return START_NOT_STICKY
     }
 
     /**
@@ -83,6 +122,19 @@ class DownloadService : Service() {
     companion object {
         private const val CHANNEL_ID = "downloads"
         private const val NOTIFICATION_ID = 4201
+        private const val ACTION_PAUSE = "com.tensei.ytxtube.PAUSE_DOWNLOADS"
+
+        /** Set while the service is in the foreground, so the progress path can notify. */
+        @Volatile
+        private var instance: DownloadService? = null
+
+        /**
+         * Called from the download progress path (throttled there). A static hook keeps
+         * the notification in step with the transfer without starting the service again.
+         */
+        fun refreshProgress() {
+            instance?.refreshNow()
+        }
 
         /** Start the service while downloads are active; stop it when idle. */
         fun sync(context: Context?) {

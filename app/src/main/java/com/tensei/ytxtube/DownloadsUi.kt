@@ -116,20 +116,22 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
             }
             Spacer(Modifier.height(16.dp))
 
+            val failure = error
+            val loaded = options
             when {
-                error != null -> Text(
-                    error!!,
+                failure != null -> Text(
+                    failure,
                     color = c.error,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
-                options == null -> Box(
+                loaded == null -> Box(
                     Modifier.fillMaxWidth().padding(vertical = 28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(30.dp), strokeWidth = 3.dp)
                 }
-                options!!.isEmpty() -> Text(I18n.t("ui_this_video_has_no_downloadable_qualities", "This video has no downloadable qualities."),
+                loaded.isEmpty() -> Text(I18n.t("ui_this_video_has_no_downloadable_qualities", "This video has no downloadable qualities."),
                     color = c.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(vertical = 16.dp),
@@ -141,12 +143,12 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                             .heightIn(max = 280.dp)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        options!!.forEach { option ->
+                        loaded.forEach { option ->
                             QualityChoiceRow(option, selected == option.height) { selected = option.height }
                         }
                     }
                     Spacer(Modifier.height(18.dp))
-                    val choice = options!!.firstOrNull { it.height == selected }
+                    val choice = loaded.firstOrNull { it.height == selected }
                     Button(
                         onClick = {
                             if (choice != null) {

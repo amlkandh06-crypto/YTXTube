@@ -539,6 +539,7 @@ private class SponsorSkipper(private val player: ExoPlayer) : Player.Listener {
             val segments = SponsorBlock.fetch(id)
             main.post {
                 SponsorBlock.forUi[id] = segments
+                SponsorBlock.trimForUi()
 
                 if (player.currentMediaItem?.mediaId != id) return@post
                 val index = player.currentMediaItemIndex

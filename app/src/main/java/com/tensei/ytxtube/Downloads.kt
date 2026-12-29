@@ -280,10 +280,10 @@ object Downloads {
                 uri
             }
         } else {
-            val destDir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                publishPath.substringAfterLast('/'),
-            ).apply { runCatching { mkdirs() } }
+            // publishPath is relative to shared storage ("Music/YTXTube"), so the old
+            // substringAfterLast('/') dropped the first segment and always wrote to Download/.
+            val destDir = File(Environment.getExternalStorageDirectory(), publishPath)
+                .apply { runCatching { mkdirs() } }
             val dest = File(destDir, task.fileName)
             runCatching {
                 source.copyTo(dest, overwrite = true)
@@ -680,11 +680,19 @@ object Downloads {
         Log.i(TAG, "download ${task.key} complete: ${task.total} bytes at ${task.savedUri ?: "private storage"}")
     }
 
+    private var lastNotification = 0L
+
     private fun report(task: DownloadTask, done: Long) {
         val now = SystemClock.elapsedRealtime()
         val last = lastReport[task.key] ?: 0L
         if (now - last >= 120L) {
             lastReport[task.key] = now
+            // Keep the ongoing notification in step with the transfer (~1 s), otherwise
+            // it freezes at whatever it showed when the download started.
+            if (now - lastNotification >= 1_000L) {
+                lastNotification = now
+                DownloadService.refreshProgress()
+            }
             task.downloaded = done.coerceAtMost(if (task.total > 0) task.total else done)
             val lastSaved = lastPersist[task.key] ?: 0L
             if (now - lastSaved >= 2_000L) {

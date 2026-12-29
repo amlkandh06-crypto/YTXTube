@@ -1191,7 +1191,9 @@ fun BitChordMusicPlayer(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .blur(72.dp)
+                // Was 72dp: a full-width blur that size is expensive on mid and
+                // low-end GPUs and is only a decorative backdrop.
+                .blur(if (GlassQuality.effectsSupported) 44.dp else 24.dp)
                 .graphicsLayer {
                     alpha = 0.42f
                     scaleX = 1.35f

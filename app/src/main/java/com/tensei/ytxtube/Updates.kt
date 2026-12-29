@@ -143,6 +143,8 @@ class UpdateState(private val scope: CoroutineScope) {
     }
 
     private var failure: String? = null
+    private var activeCall: okhttp3.Call? = null
+    private var cancelled = false
 
     fun download(context: Context) {
         val update = info ?: return
@@ -150,6 +152,7 @@ class UpdateState(private val scope: CoroutineScope) {
         downloading = true
         error = null
         failure = null
+        cancelled = false
         progress = 0f
         downloadJob = scope.launch {
             val file = withContext(Dispatchers.IO) {
@@ -167,13 +170,21 @@ class UpdateState(private val scope: CoroutineScope) {
     }
 
     fun cancelDownload() {
+        cancelled = true
+        // Cancelling the coroutine alone leaves the blocking read loop running and the
+        // partial file on disk; cancel the call too and drop what was written.
+        runCatching { activeCall?.cancel() }
+        activeCall = null
         downloadJob?.cancel()
         downloadJob = null
         downloading = false
         progress = 0f
+        runCatching { downloaded?.delete() }
+        downloaded = null
     }
 
     fun install(context: Context) {
+        if (cancelled) return
         val file = downloaded ?: return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             error = "Allow installs from YTXTube, then tap Install again."
@@ -257,7 +268,9 @@ class UpdateState(private val scope: CoroutineScope) {
             .url(update.apkUrl)
             .header("User-Agent", "YTXTube/${BuildConfig.VERSION_NAME}")
             .build()
-        Net.client.newCall(request).execute().use { response ->
+        val call = Net.client.newCall(request)
+        activeCall = call
+        call.execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val body = response.body ?: error("Empty download")
             val total = body.contentLength().takeIf { it > 0 } ?: update.sizeBytes
@@ -268,6 +281,7 @@ class UpdateState(private val scope: CoroutineScope) {
                     var done = 0L
                     var lastTick = 0L
                     while (input.read(buffer).also { read = it } > 0) {
+                        if (cancelled) error("cancelled")
                         output.write(buffer, 0, read)
                         done += read
                         if (total > 0) {
@@ -282,11 +296,19 @@ class UpdateState(private val scope: CoroutineScope) {
                 }
             }
         }
+        activeCall = null
         if (target.length() <= 0L) error("Empty download")
         // The APK is about to be handed to the system installer: check it is byte for
         // byte the file GitHub published before anyone taps Install.
         val expected = update.digest?.removePrefix("sha256:")?.trim()?.lowercase()
-        if (!expected.isNullOrEmpty()) {
+        if (expected.isNullOrEmpty()) {
+            // Older releases carry no digest; the published size is the next best check.
+            if (update.sizeBytes > 0L && target.length() != update.sizeBytes) {
+                target.delete()
+                failure = "The update file was incomplete. Nothing was installed — try again."
+                error("size mismatch")
+            }
+        } else {
             val actual = sha256(target)
             if (actual != expected) {
                 target.delete()

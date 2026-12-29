@@ -104,9 +104,25 @@ object SponsorBlock {
 
 
 
-    private val cache = ConcurrentHashMap<String, List<Segment>>()
+    private const val MAX_CACHED = 50
+
+    // Access-ordered so trimming drops the least recently used video, not an arbitrary one.
+    private val cache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, List<Segment>>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Segment>>?): Boolean =
+                size > MAX_CACHED
+        },
+    )
 
     val forUi = mutableStateMapOf<String, List<Segment>>()
+
+    /** Keeps the UI mirror from growing for the whole session. */
+    fun trimForUi() {
+        while (forUi.size > MAX_CACHED) {
+            val oldest = forUi.keys.firstOrNull() ?: break
+            forUi.remove(oldest)
+        }
+    }
     var lastSkip by mutableStateOf<Skip?>(null)
 
     fun cached(videoId: String): List<Segment>? = cache[videoId]
