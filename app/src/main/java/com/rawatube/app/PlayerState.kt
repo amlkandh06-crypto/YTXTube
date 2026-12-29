@@ -1042,14 +1042,19 @@ class PlayerState(private val scope: CoroutineScope) {
 
     private fun applyVideoTrack() {
         runCatching {
-            // Music keeps its video track alive in the background. Toggling it off and on
-            // made the decoder re-init, which is the audible dip heard when reopening the
-            // app during background playback.
-            if (isMusicMode) return
-            val off = AudioOnly.enabled || wantBackground
+            // Music mode has nothing on screen, so the video track is switched off instead of
+            // decoding frames nobody sees. The old early return here kept it running.
+            val off = isMusicMode || AudioOnly.enabled || wantBackground
             val player = controller ?: return
             if (player.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_VIDEO) == off) return
-            Log.i(TAG, if (off) "video off (${if (AudioOnly.enabled) "audio only" else "background"})" else "video on")
+            Log.i(
+                TAG,
+                if (off) {
+                    "video off (${when { isMusicMode -> "music"; AudioOnly.enabled -> "audio only"; else -> "background" }})"
+                } else {
+                    "video on"
+                },
+            )
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, off)
                 .build()
