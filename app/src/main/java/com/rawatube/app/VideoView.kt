@@ -242,7 +242,8 @@ fun VideoContent(
     }
 
     val pip = LocalPictureInPicture.current
-    val videoBackdrop = rememberLayerBackdrop()
+    // Nothing samples the video any more: the player's controls are plain dark circles, so
+    // the per-frame capture of the video layer is gone.
     val view = LocalView.current
     val currentView by rememberUpdatedState(view)
     val fullscreenControlsScrub = fullscreen && !portraitEdgeScrub
@@ -479,7 +480,6 @@ fun VideoContent(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .glassSource(videoBackdrop)
                     .aspectFit(state.videoAspect, mode = state.aspectMode)
                     .graphicsLayer {
                         val n = nudge.value
@@ -610,7 +610,7 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (fullscreen) {
-                        GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, "Exit fullscreen", enabled, size = 32.dp, iconSize = 20.dp, backdrop = videoBackdrop) {
+                        GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, "Exit fullscreen", enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
                             touched()
                             onToggleFullscreen()
                         }
@@ -628,12 +628,12 @@ fun VideoContent(
                         // the mini player instead of just exiting fullscreen
                         // (which, on fixed-landscape devices, instantly
                         // re-engaged and looked like a dead button).
-                        GlassButton(Icons.Rounded.KeyboardArrowDown, "Minimize", enabled, size = 32.dp, iconSize = 22.dp, backdrop = videoBackdrop) {
+                        GlassButton(Icons.Rounded.KeyboardArrowDown, "Minimize", enabled, size = 32.dp, iconSize = 22.dp, backdrop = null) {
                             touched()
                             onCollapse()
                         }
                     } else {
-                        GlassButton(Icons.Rounded.KeyboardArrowDown, "Minimize", enabled, size = 32.dp, iconSize = 22.dp, backdrop = videoBackdrop) {
+                        GlassButton(Icons.Rounded.KeyboardArrowDown, "Minimize", enabled, size = 32.dp, iconSize = 22.dp, backdrop = null) {
                             touched()
                             onCollapse()
                         }
@@ -652,7 +652,7 @@ fun VideoContent(
                         size = 32.dp,
                         iconSize = 18.dp,
                         tinted = state.aspectMode != VideoAspectMode.FIT,
-                        backdrop = videoBackdrop,
+                        backdrop = null,
                     ) {
                         touched()
                         state.toggleZoomToFill()
@@ -661,7 +661,7 @@ fun VideoContent(
 
 
                     if (pip?.supported == true) {
-                        GlassButton(Icons.Rounded.PictureInPictureAlt, "Picture-in-picture", enabled, size = 32.dp, iconSize = 18.dp, backdrop = videoBackdrop) {
+                        GlassButton(Icons.Rounded.PictureInPictureAlt, "Picture-in-picture", enabled, size = 32.dp, iconSize = 18.dp, backdrop = null) {
                             controlsVisible = false
                             if (!pip.enter(state.videoAspect)) state.actionMessage = "Picture-in-picture is turned off for RawaTube in Settings."
                         }
@@ -669,7 +669,7 @@ fun VideoContent(
                     }
 
 
-                    GlassButton(Icons.Rounded.Settings, "Playback settings", enabled, size = 32.dp, iconSize = 20.dp, backdrop = videoBackdrop) {
+                    GlassButton(Icons.Rounded.Settings, "Playback settings", enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
                         touched()
                         state.sheet = PlayerSheet.Settings
                     }
@@ -682,7 +682,7 @@ fun VideoContent(
                         .then(if (fullscreen) Modifier.statusBarsPadding() else Modifier)
                         .padding(start = 10.dp, top = 52.dp),
                 ) {
-                    GlassButton(Icons.Rounded.Lock, "Lock screen", enabled, size = 32.dp, iconSize = 18.dp, backdrop = videoBackdrop) {
+                    GlassButton(Icons.Rounded.Lock, "Lock screen", enabled, size = 32.dp, iconSize = 18.dp, backdrop = null) {
                         touched()
                         controlsVisible = false
                         state.setScreenLock(true)
@@ -694,19 +694,12 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val skip = if (fullscreen) 50.dp else 43.dp
-                    GlassButton(Icons.Rounded.Replay10, "Back 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = videoBackdrop) {
+                    GlassButton(Icons.Rounded.Replay10, "Back 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
                         touched(); state.seekBy(-10_000)
                     }
-                    val playGlass = Modifier.liquidGlass(
-                        videoBackdrop,
-                        glassSpec(
-                            shape = CircleShape,
-                            tint = glassOverlayFill(0.5f),
-                            blur = 20.dp,
-                            refractionHeight = 12.dp,
-                            refractionAmount = 20.dp,
-                        ),
-                    )
+                    // A solid dark circle reads on any video; glass over undimmed video made
+                    // the button look like a hole punched in the gradient around it.
+                    val playGlass = Modifier.background(Color.Black.copy(alpha = 0.42f), CircleShape)
                     MorphPlayButton(
                         playing = state.isPlaying,
                         buffering = state.isBuffering || (state.loading && state.details == null),
@@ -718,7 +711,7 @@ fun VideoContent(
                         backdrop = playGlass,
                         glass = true,
                     ) { touched(); state.togglePlay() }
-                    GlassButton(Icons.Rounded.Forward10, "Forward 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = videoBackdrop) {
+                    GlassButton(Icons.Rounded.Forward10, "Forward 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
                         touched(); state.seekBy(10_000)
                     }
                 }
@@ -754,7 +747,7 @@ fun VideoContent(
                                 size = 34.dp,
                                 iconSize = 20.dp,
                                 tinted = false,
-                                backdrop = videoBackdrop,
+                                backdrop = null,
                             ) { touched(); state.sheet = PlayerSheet.Speed }
                             Spacer(Modifier.width(4.dp))
                             GlassButton(
@@ -764,7 +757,7 @@ fun VideoContent(
                                 size = 34.dp,
                                 iconSize = 20.dp,
                                 tinted = false,
-                                backdrop = videoBackdrop,
+                                backdrop = null,
                             ) { touched(); state.sheet = PlayerSheet.Quality }
                             Spacer(Modifier.width(4.dp))
                         }
@@ -778,7 +771,7 @@ fun VideoContent(
                             size = 34.dp,
                             iconSize = 22.dp,
                             tinted = false,
-                            backdrop = videoBackdrop,
+                            backdrop = null,
                         ) { onToggleFullscreen() }
                     }
                 }

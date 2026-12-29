@@ -89,9 +89,11 @@ fun CollapsingHeaderLayout(
     }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerBackdrop = rememberLayerBackdrop()
+    // The header's account button used to be glass over a layer of the header itself, so it
+    // showed a blurred copy of what it was covering. It is a plain surface now.
+
     Box(Modifier.fillMaxSize().nestedScroll(connection)) {
-        Box(Modifier.fillMaxSize().glassSource(headerBackdrop)) {
+        Box(Modifier.fillMaxSize()) {
             content(with(density) { headerPx.toDp() })
         }
 
@@ -116,7 +118,7 @@ fun CollapsingHeaderLayout(
                 }
                 .background(c.surface),
         ) {
-            CompositionLocalProvider(LocalGlassBackdrop provides headerBackdrop) { header() }
+            header()
         }
     }
 }

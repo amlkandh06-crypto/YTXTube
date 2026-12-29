@@ -50,6 +50,10 @@ object GlassQuality {
     var effectsSupported by mutableStateOf(deviceSupports)
         private set
 
+    /** True when this device can draw the shaders at all, whatever the setting says. */
+    val shadersSupported: Boolean
+        get() = deviceSupports
+
     fun init(context: Context) {
         val am = context.getSystemService(ActivityManager::class.java)
         deviceSupports = isRuntimeShaderSupported() && am?.isLowRamDevice != true
@@ -101,7 +105,9 @@ fun glassFill(alpha: Float = 1f): Color {
         // Solid Material surface: no translucency, no blur, no backdrop.
         return MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    val dark = isSystemInDarkTheme()
+    // The app's own dark mode, not the phone's: a dark app on a light phone used to get the
+    // light tint on every sheet and player button.
+    val dark = isDarkTheme()
     return if (dark) Color(0xFF121212).copy(alpha = 0.38f * alpha) else
         Color(0xFFFAFAFA).copy(alpha = 0.34f * alpha)
 }
@@ -196,8 +202,10 @@ fun Modifier.glassSource(backdrop: Backdrop): Modifier =
     if (GlassQuality.effectsSupported) layerBackdrop(backdrop) else this
 
 private fun Modifier.fallbackGlass(spec: GlassSpec): Modifier =
-    if (!GlassQuality.effectsSupported) {
-        // Liquid Glass is switched off: a plain, fully opaque Material surface.
+    if (GlassQuality.shadersSupported) {
+        // The shaders exist but the viewer switched Liquid Glass off: a plain, fully opaque
+        // Material surface. This branch used to be dead, because the condition repeated the
+        // one that got us here, which left every old device with a solid block.
         this
             .clip(spec.shape)
             .background(spec.tint.copy(alpha = 1f))

@@ -336,11 +336,13 @@ fun MusicScreen(
                 contentPadding = contentPadding,
             )
         } else {
-            val headerBackdrop = rememberLayerBackdrop()
+            // The music header's account button was glass over a layer that started below
+            // the header, so it had nothing to sample and read as an empty grey circle.
+
             var headerHeight by remember { mutableIntStateOf(0) }
             val density = LocalDensity.current
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().glassSource(headerBackdrop)) {
+                Box(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(with(density) { headerHeight.toDp() }))
                         when {
@@ -486,13 +488,11 @@ fun MusicScreen(
                 }
                     }
                 }
-                CompositionLocalProvider(LocalGlassBackdrop provides headerBackdrop) {
-                    MusicScreenHeader(
-                        onSearch = { isSearching = true },
-                        onAccount = onAccount,
-                        modifier = Modifier.onSizeChanged { headerHeight = it.height },
-                    )
-                }
+                MusicScreenHeader(
+                    onSearch = { isSearching = true },
+                    onAccount = onAccount,
+                    modifier = Modifier.onSizeChanged { headerHeight = it.height },
+                )
             }
         }
 

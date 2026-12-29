@@ -688,7 +688,7 @@ fun ShortsScreen(
                 ) {
                     // Everything the glass samples lives in this layer. The buttons are drawn
                     // outside it so a backdrop can never contain the surface that samples it.
-                    Box(Modifier.fillMaxSize().glassSource(backdrop)) {
+                    Box(Modifier.fillMaxSize()) {
                     if (index == page && playError == null) {
 
 
@@ -819,7 +819,7 @@ fun ShortsScreen(
                                 .align(Alignment.Center)
                                 .pressable(pressedScale = 0.9f) { exo.playWhenReady = true }
                                 .clip(CircleShape)
-                                .liquidGlass(backdrop, glass),
+                                .background(Color.Black.copy(alpha = 0.42f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -1167,7 +1167,7 @@ private fun ShortsCircleButton(
             .size(32.dp).minimumInteractiveComponentSize()
             .pressable(enabled = enabled, onClick = onClick)
             .clip(CircleShape)
-            .liquidGlass(backdrop, glass),
+            .background(Color.Black.copy(alpha = 0.34f)),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {
@@ -1254,7 +1254,9 @@ private fun ShortsAction(
                 }
                 .pressable(onClick = onClick)
                 .clip(CircleShape)
-                .liquidGlass(backdrop, glass),
+                // A solid dark circle reads on any frame; eleven glass surfaces on one Short
+                // was the most expensive thing in the app and the least legible.
+                .background(Color.Black.copy(alpha = 0.38f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
