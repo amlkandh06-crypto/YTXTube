@@ -2233,9 +2233,9 @@ private fun SettingsSwitchRow(
         )
     }
 
+}
+
 /** Deletes what is inside a cache directory and keeps the directory itself. */
 private fun clearCacheContents(dir: java.io.File) {
     dir.listFiles()?.forEach { child -> runCatching { child.deleteRecursively() } }
-}
-
 }
