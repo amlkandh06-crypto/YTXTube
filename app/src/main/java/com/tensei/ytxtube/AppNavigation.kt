@@ -46,23 +46,10 @@ fun AppBackHandlers(
         tab == Tab.Home && openPlaylist == null && openChannel == null &&
         !openSearch && !signingIn && !showFullscreen && shortsEntry == null && !updateVisible
 
-    // Order matters: the last enabled handler wins, so the root handler is last.
-    BackHandler(enabled = !showFullscreen && playerExpanded) { onCollapsePlayer() }
-    BackHandler(enabled = !playerExpanded && openSettings) { onCloseSettings() }
-    BackHandler(enabled = !playerExpanded && openAllSubscriptions && openChannel == null) {
-        onCloseAllSubscriptions()
-    }
-    BackHandler(
-        enabled = !playerExpanded && tab != Tab.Home && openPlaylist == null &&
-            openChannel == null && !openAllSubscriptions,
-    ) { onCloseTab() }
-    BackHandler(enabled = !playerExpanded && openSearch) { onCloseSearch() }
-    BackHandler(enabled = !playerExpanded && openPlaylist != null) { onClosePlaylist() }
-    BackHandler(enabled = signingIn) { onCloseSignIn() }
-    BackHandler(enabled = !playerExpanded && openChannel != null) { onCloseChannel() }
-    BackHandler(enabled = showFullscreen) { onExitFullscreen() }
-    BackHandler(enabled = shortsEntry != null) { onCloseShortsEntry() }
-    BackHandler(enabled = updateVisible) { onDismissUpdate() }
+    // Compose gives the press to the *last* enabled handler in composition order, so this
+    // function composes from lowest precedence to highest: the app-exit fallback first,
+    // modal overlays last. Sign-in and the update prompt come last because they block
+    // everything under them.
     BackHandler(enabled = root) {
         if (isVideoPlaying && pipSupported) {
             val entered = onEnterPip(videoAspect)
@@ -71,4 +58,20 @@ fun AppBackHandlers(
             onLeaveApp()
         }
     }
+    BackHandler(
+        enabled = !playerExpanded && tab != Tab.Home && openPlaylist == null &&
+            openChannel == null && !openAllSubscriptions,
+    ) { onCloseTab() }
+    BackHandler(enabled = !playerExpanded && openAllSubscriptions && openChannel == null) {
+        onCloseAllSubscriptions()
+    }
+    BackHandler(enabled = !playerExpanded && openSearch) { onCloseSearch() }
+    BackHandler(enabled = !playerExpanded && openPlaylist != null) { onClosePlaylist() }
+    BackHandler(enabled = !playerExpanded && openChannel != null) { onCloseChannel() }
+    BackHandler(enabled = !playerExpanded && openSettings) { onCloseSettings() }
+    BackHandler(enabled = !showFullscreen && playerExpanded) { onCollapsePlayer() }
+    BackHandler(enabled = showFullscreen) { onExitFullscreen() }
+    BackHandler(enabled = shortsEntry != null) { onCloseShortsEntry() }
+    BackHandler(enabled = signingIn) { onCloseSignIn() }
+    BackHandler(enabled = updateVisible) { onDismissUpdate() }
 }
