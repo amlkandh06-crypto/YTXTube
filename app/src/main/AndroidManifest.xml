@@ -110,6 +110,10 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.session.MediaButtonReceiver" />
+                <!-- Android Auto voice search hands the car's "play X" request to the
+                     media session service. Lint (MissingIntentFilterForMediaSearch)
+                     requires the filter to exist on the service that plays media. -->
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
             </intent-filter>
         </service>
 
