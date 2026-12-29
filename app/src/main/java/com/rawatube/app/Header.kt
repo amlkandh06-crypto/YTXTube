@@ -56,13 +56,24 @@ fun CollapsingHeaderLayout(
     val density = LocalDensity.current
     val c = MaterialTheme.colorScheme
     val reduced = rememberReducedMotion()
-    val scope = rememberCoroutineScope()
     var headerPx by remember { mutableIntStateOf(0) }
 
     val offset = remember { Animatable(0f) }
     val settleSpec = spring<Float>(dampingRatio = 0.9f, stiffness = 420f)
 
     LaunchedEffect(resetKey) { if (reduced) offset.snapTo(0f) else offset.animateTo(0f, settleSpec) }
+
+    // One collector for the whole scroll instead of a new coroutine per scroll delta: the
+    // drag writes a conflated target, and the collector snaps the Animatable to the latest one.
+    val dragTargets = remember {
+        kotlinx.coroutines.flow.MutableSharedFlow<Float>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+        )
+    }
+    LaunchedEffect(Unit) {
+        dragTargets.collect { offset.snapTo(it) }
+    }
 
     val connection = remember(reduced) {
         object : NestedScrollConnection {
@@ -72,7 +83,7 @@ fun CollapsingHeaderLayout(
 
 
                 val target = (offset.value + consumed.y).coerceIn(-h, 0f)
-                scope.launch { offset.snapTo(target) }
+                dragTargets.tryEmit(target)
                 return Offset.Zero
             }
 

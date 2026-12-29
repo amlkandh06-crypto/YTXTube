@@ -501,13 +501,17 @@ fun RawaTubeApp() {
     }
     val hasMini = player.current != null
 
-    val contentPadding = if (TvMode.isTv) {
-        // TV navigates from a right-side rail instead of the bottom bar.
-        PaddingValues(end = 92.dp, bottom = (if (hasMini) MiniHeight + MiniGap else 0.dp) + 24.dp)
-    } else {
-        PaddingValues(
-            bottom = navTop + (if (hasMini) MiniHeight + MiniGap else 0.dp) + 16.dp,
-        )
+    // Keyed on exactly what it depends on: a fresh PaddingValues on every shell recomposition
+    // is a new argument for every screen below, so none of them could skip.
+    val contentPadding = remember(TvMode.isTv, navTop, hasMini) {
+        if (TvMode.isTv) {
+            // TV navigates from a right-side rail instead of the bottom bar.
+            PaddingValues(end = 92.dp, bottom = (if (hasMini) MiniHeight + MiniGap else 0.dp) + 24.dp)
+        } else {
+            PaddingValues(
+                bottom = navTop + (if (hasMini) MiniHeight + MiniGap else 0.dp) + 16.dp,
+            )
+        }
     }
 
 
