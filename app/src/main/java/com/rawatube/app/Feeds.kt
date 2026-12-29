@@ -289,15 +289,15 @@ fun FeedList(
         // videos; mirror that instead of mixing Shorts in as video cards.
         val shelfAt = if (shortsShelf.isNotEmpty()) minOf(4, listVideos.size) else -1
         if (shelfAt >= 0) {
-            items(listVideos.take(shelfAt), key = { it.id }) { video ->
+            items(listVideos.take(shelfAt), key = { it.id }, contentType = { "video" }) { video ->
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
                     modifier = if (reduced) Modifier else Modifier.animateItem(),
                 )
             }
-            item(key = "shorts_shelf") { ShortsShelf(shortsShelf, onOpenShort) }
-            items(listVideos.drop(shelfAt), key = { it.id }) { video ->
+            item(key = "shorts_shelf", contentType = "shorts_shelf") { ShortsShelf(shortsShelf, onOpenShort) }
+            items(listVideos.drop(shelfAt), key = { it.id }, contentType = { "video" }) { video ->
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
@@ -305,7 +305,7 @@ fun FeedList(
                 )
             }
         } else {
-            items(listVideos, key = { it.id }) { video ->
+            items(listVideos, key = { it.id }, contentType = { "video" }) { video ->
                 VideoCard(
                     video,
                     onClick = { onOpen(video) },
@@ -324,7 +324,7 @@ fun FeedList(
                     action = { PillButton(I18n.t("ui_try_again", "Try again"), { feed.refresh() }) },
                 )
             }
-            feed.loading && listVideos.isEmpty() -> items(4) { SkeletonCard() }
+            feed.loading && listVideos.isEmpty() -> items(4, contentType = { "skeleton" }) { SkeletonCard() }
             feed.loading || feed.hasMore -> item {
                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
                     CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))
@@ -387,7 +387,7 @@ fun ShortsShelf(shorts: List<VideoItem>, onOpenShort: (VideoItem) -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(shorts.take(8), key = { "shelf-" + it.id }) { short ->
+            items(shorts.take(8), key = { "shelf-" + it.id }, contentType = { "short" }) { short ->
                 Column(
                     Modifier
                         .width(112.dp)
