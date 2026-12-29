@@ -415,34 +415,7 @@ fun ChannelScreen(
 
 @Composable
 private fun ChannelSubscribeButton(subscribed: Boolean, onClick: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    val container by animateColorAsState(
-        targetValue = if (subscribed) c.secondaryContainer else c.onSurface,
-        animationSpec = motion(tween(240, easing = Motion.Emphasized)),
-        label = "subscribeContainer",
-    )
-    val content by animateColorAsState(
-        targetValue = if (subscribed) c.onSecondaryContainer else c.surface,
-        animationSpec = motion(tween(240, easing = Motion.Emphasized)),
-        label = "subscribeContent",
-    )
-    Row(
-        Modifier
-            .squishOn(subscribed)
-            .fillMaxWidth()
-            .height(46.dp)
-            .pressable(onClick = onClick)
-            .clip(CircleShape)
-            .background(container),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (subscribed) {
-            FlourishIcon(Icons.Rounded.NotificationsActive, null, active = true, kind = Flourish.Ring, tint = content, size = 18.dp)
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"), color = content, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body)
-    }
+    SubscribePill(subscribed, onClick, fillWidth = true)
 }
 
 @Composable

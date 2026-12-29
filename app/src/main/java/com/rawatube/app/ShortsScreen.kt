@@ -1303,26 +1303,10 @@ private fun ShortsDetails(
             )
             if (!subscribed) {
                 Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(Corners.Chip))
-                        .background(Color.White)
-                        .pressable(onClick = onSubscribe)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(I18n.t("subscribe", "Subscribe"), color = Color.Black, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold)
-                }
+                SubscribePill(subscribed = false, onClick = onSubscribe)
             } else {
                 Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(Corners.Chip))
-                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(Corners.Chip))
-                        .pressable(onClick = onSubscribe)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(I18n.t("subscribed", "Subscribed"), color = Color.White, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
-                }
+                SubscribePill(subscribed = true, onClick = onSubscribe)
             }
         }
         Spacer(Modifier.height(10.dp))

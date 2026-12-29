@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.Verified
@@ -291,6 +292,56 @@ fun Thumbnail(
  * change reaches the home filters and the channel tabs too. Before this there were four
  * copies of the same chip with YouTube's black and white written into three of them.
  */
+/**
+ * The subscribe button: one height, one shape and one label size on every screen. It used to
+ * be three buttons - 34dp at radius 18 in the player, 46dp and fully round on the channel
+ * page, and a small square one over a Short - so the same action looked like three features.
+ */
+@Composable
+fun SubscribePill(
+    subscribed: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = false,
+) {
+    val c = MaterialTheme.colorScheme
+    val container by androidx.compose.animation.animateColorAsState(
+        targetValue = if (subscribed) c.secondaryContainer else c.primary,
+        animationSpec = motion(androidx.compose.animation.core.tween(200, easing = Motion.Emphasized)),
+        label = "subscribeContainer",
+    )
+    val content by androidx.compose.animation.animateColorAsState(
+        targetValue = if (subscribed) c.onSecondaryContainer else c.onPrimary,
+        animationSpec = motion(androidx.compose.animation.core.tween(200, easing = Motion.Emphasized)),
+        label = "subscribeContent",
+    )
+    Row(
+        modifier = modifier
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .height(44.dp)
+            .pressable(onClick = onClick)
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (subscribed) {
+            FlourishIcon(
+                Icons.Rounded.NotificationsActive, null, active = true,
+                kind = Flourish.Ring, tint = content, size = 17.dp,
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            if (subscribed) I18n.t("subscribed", "Subscribed") else I18n.t("subscribe", "Subscribe"),
+            color = content,
+            fontWeight = FontWeight.Bold,
+            fontSize = TextSize.Body,
+        )
+    }
+}
+
 @Composable
 fun AppChip(
     label: String,
