@@ -131,7 +131,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profile = Account.profile
-    val scrollState = rememberScrollState()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var activeFloatingSection by remember { mutableStateOf<SettingsFloatingSection?>(null) }
@@ -158,97 +158,119 @@ fun SettingsScreen(
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
+            // Lazy so the settings screen composes only what is on screen: it used to build
+            // every row of every card at once, 2,200 lines of them, on the frame it opened.
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 24.dp,
+                ),
             ) {
-                Spacer(Modifier.height(2.dp))
-
-                SettingsProfileCard(
-                    profile = profile,
-                    onSignIn = onSignIn,
-                    onRequestSignOut = { showSignOutConfirm = true },
-                    onAccountSwitched = onAccountSwitched,
-                )
-
-                SettingsSectionHeader(I18n.t("customization", "Customization"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Palette,
-                        title = I18n.t("appearance_theme", "Appearance & Theme"),
-                        subtitle = I18n.t("appearance_sub", "Theme mode, color palette and UI style"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.APPEARANCE },
+                item(key = "settings-0") {
+                    Spacer(Modifier.height(2.dp))
+                }
+                item(key = "settings-1") {
+                    SettingsProfileCard(
+                        profile = profile,
+                        onSignIn = onSignIn,
+                        onRequestSignOut = { showSignOutConfirm = true },
+                        onAccountSwitched = onAccountSwitched,
                     )
                 }
-
-                SettingsSectionHeader(I18n.t("player_interface", "Player & Interface"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Tune,
-                        title = I18n.t("general_modification", "General Modification"),
-                        subtitle = I18n.t("general_modification_sub", "Font, gestures, quality & downloads"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.GENERAL_MODS },
-                    )
+                item(key = "settings-2") {
+                    SettingsSectionHeader(I18n.t("customization", "Customization"))
                 }
-
-                SettingsSectionHeader(I18n.t("language_section", "Language"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Translate,
-                        title = I18n.t("language", "Language"),
-                        subtitle = LanguageSettings.currentDisplay(),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.LANGUAGE },
-                    )
+                item(key = "settings-3") {
+                    SettingsCard {
+                        SettingsRow(
+                            icon = Icons.Rounded.Palette,
+                            title = I18n.t("appearance_theme", "Appearance & Theme"),
+                            subtitle = I18n.t("appearance_sub", "Theme mode, color palette and UI style"),
+                            onClick = { activeFloatingSection = SettingsFloatingSection.APPEARANCE },
+                        )
+                    }
                 }
-
-                SettingsSectionHeader(I18n.t("data_storage", "Data & Storage"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.DataUsage,
-                        title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "See phone storage & clear RawaTube cache"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.STORAGE_USAGE },
-                    )
+                item(key = "settings-4") {
+                    SettingsSectionHeader(I18n.t("player_interface", "Player & Interface"))
                 }
-
-                SettingsSectionHeader(I18n.t("about", "About"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Info,
-                        title = I18n.t("version", "Version"),
-                        subtitle = "RawaTube ${BuildConfig.VERSION_NAME}",
-                        trailing = {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(Corners.Chip))
-                                    .background(c.tertiaryContainer)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(c.onTertiaryContainer)
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = I18n.t("up_to_date", "Up to date"),
-                                        color = c.onTertiaryContainer,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = TextSize.Caption,
-                                    )
+                item(key = "settings-5") {
+                    SettingsCard {
+                        SettingsRow(
+                            icon = Icons.Rounded.Tune,
+                            title = I18n.t("general_modification", "General Modification"),
+                            subtitle = I18n.t("general_modification_sub", "Font, gestures, quality & downloads"),
+                            onClick = { activeFloatingSection = SettingsFloatingSection.GENERAL_MODS },
+                        )
+                    }
+                }
+                item(key = "settings-6") {
+                    SettingsSectionHeader(I18n.t("language_section", "Language"))
+                }
+                item(key = "settings-7") {
+                    SettingsCard {
+                        SettingsRow(
+                            icon = Icons.Rounded.Translate,
+                            title = I18n.t("language", "Language"),
+                            subtitle = LanguageSettings.currentDisplay(),
+                            onClick = { activeFloatingSection = SettingsFloatingSection.LANGUAGE },
+                        )
+                    }
+                }
+                item(key = "settings-8") {
+                    SettingsSectionHeader(I18n.t("data_storage", "Data & Storage"))
+                }
+                item(key = "settings-9") {
+                    SettingsCard {
+                        SettingsRow(
+                            icon = Icons.Rounded.DataUsage,
+                            title = I18n.t("storage_usage", "Storage Usage"),
+                            subtitle = I18n.t("storage_sub", "See phone storage & clear RawaTube cache"),
+                            onClick = { activeFloatingSection = SettingsFloatingSection.STORAGE_USAGE },
+                        )
+                    }
+                }
+                item(key = "settings-10") {
+                    SettingsSectionHeader(I18n.t("about", "About"))
+                }
+                item(key = "settings-11") {
+                    SettingsCard {
+                        SettingsRow(
+                            icon = Icons.Rounded.Info,
+                            title = I18n.t("version", "Version"),
+                            subtitle = "RawaTube ${BuildConfig.VERSION_NAME}",
+                            trailing = {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(Corners.Chip))
+                                        .background(c.tertiaryContainer)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(c.onTertiaryContainer)
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            text = I18n.t("up_to_date", "Up to date"),
+                                            color = c.onTertiaryContainer,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = TextSize.Caption,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    )
-                    // The updater, the upstream source link and the developer contact all
-                    // pointed at the original author. They are gone with him; the updater
-                    // returns when RawaTube has a release repo of its own.
+                        )
+                        // The updater, the upstream source link and the developer contact all
+                        // pointed at the original author. They are gone with him; the updater
+                        // returns when RawaTube has a release repo of its own.
+                }
                 }
             }
         }
