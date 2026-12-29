@@ -51,6 +51,9 @@ object AvSync {
 
 
     private val samples = LongArray(WINDOW)
+
+    /** Reused sort buffer: onFrameDrawn runs per frame and used to allocate a copy each time. */
+    private val sortScratch = LongArray(WINDOW)
     private var sampleCount = 0
     private var nextSample = 0
     private var lastSampledNs = 0L
@@ -100,7 +103,9 @@ object AvSync {
         nextSample = (nextSample + 1) % WINDOW
         if (sampleCount < WINDOW) sampleCount++
         if (sampleCount < MIN_SAMPLES) return
-        val median = samples.copyOf(sampleCount).apply { sort() }[sampleCount / 2]
+        System.arraycopy(samples, 0, sortScratch, 0, sampleCount)
+        java.util.Arrays.sort(sortScratch, 0, sampleCount)
+        val median = sortScratch[sampleCount / 2]
         val next = median.coerceIn(-MAX_OFFSET_US, MAX_OFFSET_US)
         if (abs(next - offsetUs) >= HYSTERESIS_US) {
             Log.i(
