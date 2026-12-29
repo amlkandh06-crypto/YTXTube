@@ -244,11 +244,19 @@ object YouTube {
      * request to the iOS client that no audio track can use, and it competed with the
      * extraction the switch was already waiting for.
      */
-    suspend fun details(id: String, wantHdr: Boolean = true): VideoDetails = withContext(Dispatchers.IO) {
+    suspend fun details(
+        id: String,
+        wantHdr: Boolean = true,
+        waitForHdr: Boolean = true,
+    ): VideoDetails = withContext(Dispatchers.IO) {
         val hdr = wantHdr && QualityPreference.hdrEnabled
         if (hdr) HdrFormats.prefetch(id)
         val info = StreamCache.getOrLoad(id)
-        if (hdr) HdrFormats.install(id, info)
+        // install() blocks for up to HdrFormats.WAIT_MS waiting on the prefetch. On the
+        // playback path that wait sat between the tap and prepare(), so a 1440p+ video or an
+        // HDR device could wait 2.5s before the player was even asked to start. Playback
+        // passes waitForHdr = false and merges afterwards.
+        if (hdr && waitForHdr) HdrFormats.install(id, info)
         val picked = StreamSelection.pick(info)
         val isLive = info.streamType == StreamType.LIVE_STREAM
         VideoDetails(

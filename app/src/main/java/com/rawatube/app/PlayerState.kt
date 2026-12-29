@@ -374,6 +374,9 @@ class PlayerState(private val scope: CoroutineScope) {
         if (expand) expanded = true
         items.forEach { known[it.id] = it }
         applyVideoTrack()
+        // Tapping the track that is already playing must not restart it: the queue above is
+        // still updated so next/previous follow the album that was tapped.
+        if (current?.id == item.id && error == null) return
         show(item, startPlayback = true)
     }
 
@@ -399,6 +402,30 @@ class PlayerState(private val scope: CoroutineScope) {
      * arbitrary feed item still extracts on demand, but the queue walk, the auto-advance and
      * the end of a track no longer do.
      */
+    /**
+     * The HDR merge waits on its own prefetch, so it runs after playback has started and then
+     * refreshes the quality lists instead of holding up prepare().
+     */
+    private fun installHdrAfterStart(id: String) {
+        scope.launch(Dispatchers.IO) {
+            val info = StreamCache.get(id) ?: return@launch
+            runCatching { HdrFormats.install(id, info) }
+                .onSuccess { withContext(Dispatchers.Main.immediate) { refreshQualitiesAfterHdr(id) } }
+        }
+    }
+
+    /** Re-reads the quality rows once the HDR renditions have been merged into the cache. */
+    private fun refreshQualitiesAfterHdr(id: String) {
+        if (current?.id != id) return
+        val info = StreamCache.get(id) ?: return
+        val d = details ?: return
+        details = d.copy(
+            qualities = StreamSelection.heights(info),
+            hdrQualities = StreamSelection.hdrHeights(info),
+        )
+        refreshTracks()
+    }
+
     private fun warmUpNext() {
         val ids = if (isMusicMode) {
             musicQueue.take(2).map { it.id }
@@ -472,8 +499,9 @@ class PlayerState(private val scope: CoroutineScope) {
             }
         }
         loadJob?.cancel()
+        val hdrWanted = !isMusicMode && QualityPreference.hdrEnabled
         loadJob = scope.launch {
-            runCatching { YouTube.details(item.id, wantHdr = !isMusicMode) }
+            runCatching { YouTube.details(item.id, wantHdr = hdrWanted, waitForHdr = false) }
                 .onSuccess { d ->
                     // A slow load for the previous video must not overwrite the video the
                     // user has since opened: the same guard the error path uses.
@@ -492,6 +520,7 @@ class PlayerState(private val scope: CoroutineScope) {
                     else if (startPlayback) {
                         startPlayback(d.item)
                         Log.i("RawaTubeTime", "play +${android.os.SystemClock.elapsedRealtime() - openedAt}ms")
+                        if (hdrWanted) installHdrAfterStart(item.id)
                         // The wait the user sees on a switch is this extraction. Warm what
                         // plays next so the queue walk and the auto-advance are instant.
                         warmUpNext()
