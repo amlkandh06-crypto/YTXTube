@@ -1302,18 +1302,32 @@ fun rememberPlayerState(): PlayerState {
     val context = LocalContext.current
     val state = androidx.lifecycle.viewmodel.compose.viewModel<PlayerViewModel>().player
     DisposableEffect(context) {
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, token).buildAsync()
-        future.addListener({
-            runCatching { future.get() }.getOrNull()?.let { controller ->
-                state.controller = controller
-                controller.addListener(state.listener)
-                state.onConnected()
-            }
-        }, ContextCompat.getMainExecutor(context))
+        // Binding the service builds an ExoPlayer inside it. Doing that while the first frame
+        // is drawn costs startup time for a screen that may never play anything, so it waits
+        // 300 ms; a play request before then is kept in pendingStart and drained on connect.
+        var released = false
+        var future: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val bind = Runnable {
+            if (released) return@Runnable
+            val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+            val pending = MediaController.Builder(context, token).buildAsync()
+            future = pending
+            pending.addListener({
+                if (released) return@addListener
+                runCatching { pending.get() }.getOrNull()?.let { controller ->
+                    state.controller = controller
+                    controller.addListener(state.listener)
+                    state.onConnected()
+                }
+            }, ContextCompat.getMainExecutor(context))
+        }
+        handler.postDelayed(bind, 300L)
         onDispose {
+            released = true
+            handler.removeCallbacks(bind)
             state.controller?.removeListener(state.listener)
-            MediaController.releaseFuture(future)
+            future?.let(MediaController::releaseFuture)
             state.controller = null
         }
     }
