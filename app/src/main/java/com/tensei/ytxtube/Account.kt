@@ -702,7 +702,10 @@ object Account {
         if (force || stale) refreshClientConfig()
     }
 
-    private const val CONFIG_FRESH_MS = 6 * 60 * 60 * 1000L
+    // Was 6h: a session that rotted inside that window left posting and the
+    // personalised feed broken until the next app start. An hour is cheap — the
+    // refresh is one request — and it keeps the client version current.
+    private const val CONFIG_FRESH_MS = 60 * 60 * 1000L
 
     internal fun clientVersion() = clientVersion
     internal fun visitorData() = visitorData
@@ -845,7 +848,21 @@ object InnerTube {
                         else throw SessionRejectedException("YouTube rejected the session (${r.code}). Try signing in again.")
                     }
                     !r.isSuccessful -> throw IOException("YouTube returned ${r.code}")
-                    else -> JSONObject(text)
+                    else -> {
+                        val json = JSONObject(text)
+                        // A 200 that carries no YouTube payload at all is the other way a
+                        // rotted session shows up: the request "succeeds" and the app then
+                        // renders an empty feed instead of retrying. Treat it like a 401.
+                        val hasPayload = json.has("responseContext") ||
+                            json.has("contents") ||
+                            json.has("continuationContents") ||
+                            json.has("frameworkUpdates")
+                        when {
+                            hasPayload -> json
+                            !anonymous && !refreshed -> null
+                            else -> json
+                        }
+                    }
                 }
             }
             if (result != null) return result

@@ -15,6 +15,11 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 | 15 | `localeConfig` declared; stream cache capped at 40 entries | `AndroidManifest.xml`, `res/xml/locales_config.xml`, `YouTube.kt` |
 | 16 | `WRITE_EXTERNAL_STORAGE` declared for API <= 28 only | `AndroidManifest.xml` |
 | 17 | `onTimeout` on the dataSync service pauses the queue instead of dying silently | `DownloadService.kt` |
+| 5 | `PlayerState` now lives in a `PlayerViewModel`, so rotation no longer rebuilds it under a live MediaController | `PlayerState.kt`, `app/build.gradle.kts` |
+| 8 | 10 new unit tests for quality tiers, thumbnail URLs, version comparison and Shorts detection | `app/src/test/.../QualityAndUrlTest.kt` |
+| 10 | One mux entry point (`muxInto`); the duplicated fallback path removed. The two muxers stay because they do different jobs (Media3 faststart for MP4, platform muxer for WebM) | `Downloads.kt` |
+| 13 | Session config refreshes hourly (was 6-hourly) and a 200 response with no YouTube payload now counts as a rotted session and triggers the same refresh-and-retry | `Account.kt` |
+| 14 | Audited all 20 `contentDescription = null` icons: every one is either decorative or sits beside text that already labels the control, so they stay null on purpose. No control is left unlabelled | (audit only) |
 
 ## Not done yet
 
@@ -22,12 +27,7 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 |---|------|----------------------|
 | 2 | MediaStore / SAF download storage | Needs a runtime test on a device; a blind rewrite of the download path could break saving entirely |
 | 4 | Split `YtxTubeApp` (855 lines) | Large mechanical refactor, best done with a compiler in the loop |
-| 5 | ViewModel for the player | Same |
 | 6 | i18n of 96 hardcoded strings + 20 missing languages | Large, and needs a translation review |
-| 8 | More unit tests | Should be written together with the refactors above |
-| 10 | Collapse the three mux paths | Needs device testing of downloads |
-| 13 | Adaptive session refresh | Touches every YouTube request; needs live testing |
-| 14 | Accessibility descriptions | Partially reviewed; only icons that are a control's entire content need a label, the rest are correctly decorative |
 
 ## Build status
 

@@ -1193,11 +1193,20 @@ class PlayerState(private val scope: CoroutineScope) {
     }
 }
 
+/**
+ * Holds [PlayerState] for the lifetime of the activity instead of a composition.
+ * Rotation used to build a brand-new PlayerState (and drop its scope) while the
+ * MediaController was still attached to the old one; a ViewModel keeps the same
+ * instance across configuration changes, which is what the rest of the app assumes.
+ */
+class PlayerViewModel : androidx.lifecycle.ViewModel() {
+    val player: PlayerState = PlayerState(viewModelScope)
+}
+
 @Composable
 fun rememberPlayerState(): PlayerState {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val state = remember { PlayerState(scope) }
+    val state = androidx.lifecycle.viewmodel.compose.viewModel<PlayerViewModel>().player
     DisposableEffect(context) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()

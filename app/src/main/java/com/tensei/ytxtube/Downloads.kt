@@ -566,7 +566,7 @@ object Downloads {
 
             val target = task.file
             target.delete()
-            muxFast(vWork, aWork, target, option.container)
+            muxInto(vWork, aWork, target, option.container)
             vWork.delete()
             aWork.delete()
             File(vWork.path + ".chunks").delete()
@@ -908,13 +908,11 @@ object Downloads {
      * FUSE layer and could take an hour for a few hundred MB; sequential
      * copies and internal-storage muxing finish in seconds-to-minutes.
      * Falls back to a direct mux if staging fails (e.g. low internal space).
+     * This is the only entry point: staging, MP4 (Media3) and the platform muxer
+     * are stages of one pipeline, not three competing implementations.
      */
-    private fun muxFast(video: File, audio: File, out: File, container: String) {
+    private fun muxInto(video: File, audio: File, out: File, container: String) {
         val cache = appContext?.cacheDir
-        if (cache == null) {
-            mux(video, audio, out, container)
-            return
-        }
         val tmpV = File(cache, "mux_in_v_${video.name}")
         val tmpA = File(cache, "mux_in_a_${audio.name}")
         val tmpOut = File(cache, "mux_out_${out.name}")
@@ -933,6 +931,8 @@ object Downloads {
             copyFast(tmpOut, out)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
+            // One fallback for every failure: the platform muxer writing straight to
+            // the destination. (A null cache is handled here too, not by a second path.)
             out.delete()
             mux(video, audio, out, container)
         } finally {
