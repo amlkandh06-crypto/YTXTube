@@ -797,6 +797,17 @@ fun RawaTubeApp() {
             // Every tab used to enter the same way, with no sense of which way the bar was
             // moving. A tab to the right now comes in from the right, and the one leaving
             // goes out the other side, so the movement follows the order of the bar.
+            // One instance each, remembered for the life of the shell. Every one of these only
+            // writes a delegated state property, so a remembered lambda still reads and writes
+            // the current value at call time - there is no stale capture to guard against, and
+            // the screens below stop receiving a fresh lambda argument on every recomposition.
+            val openSearchAction: () -> Unit = remember { { openSearch = true } }
+            val signInAction: () -> Unit = remember { { signingIn = true } }
+            val accountAction: () -> Unit = remember { { openSettings = true } }
+            val openShortsAction: (VideoItem) -> Unit = remember { { item -> shortsEntry = item } }
+            val backToHomeAction: () -> Unit = remember { { tab = Tab.Home } }
+            val browseMusicAction: () -> Unit = remember { { tab = Tab.Music } }
+
             val tabOrder = listOf(Tab.Home, Tab.Music, Tab.Library, Tab.Downloads)
             var previousTab by remember { mutableStateOf(tab) }
             // Keyed on the tab, so it is decided once per change: remembering the previous
@@ -825,39 +836,39 @@ fun RawaTubeApp() {
                         tabState.SaveableStateProvider(t.name) {
                             when (t) {
                                 Tab.Home -> HomeScreen(
-                                    lib, contentPadding, onOpen = player::open, onSearch = { openSearch = true },
-                                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
-                                    onOpenShorts = { item -> shortsEntry = item },
+                                    lib, contentPadding, onOpen = player::open, onSearch = openSearchAction,
+                                    onSignIn = signInAction, onAccount = accountAction,
+                                    onOpenShorts = openShortsAction,
                                     scrollToTop = scrollToTop[Tab.Home] ?: 0,
                                 )
                                 Tab.Music -> MusicScreen(
-                                    lib, contentPadding, onOpen = player::openMusic, onSearch = { openSearch = true },
-                                    onAccount = { openSettings = true },
+                                    lib, contentPadding, onOpen = player::openMusic, onSearch = openSearchAction,
+                                    onAccount = accountAction,
                                     onPlayNext = player::playNextMusic,
                                     onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
                                     scrollToTop = scrollToTop[Tab.Music] ?: 0,
                                 )
                                 Tab.Library -> LibraryScreen(
                                     lib, contentPadding, onOpen = player::open, onOpenPlaylist = { ref -> if (ref.id == "DL") tab = Tab.Downloads else openPlaylist = ref },
-                                    onOpenShorts = { shortsEntry = it },
+                                    onOpenShorts = openShortsAction,
                                     onOpenChannel = { url ->
                                         player.expanded = false
                                         if (channelState?.url != url) channelState = ChannelState(url, scope)
                                         openChannel = url
                                     },
                                     onOpenAllSubscriptions = { openAllSubscriptions = true },
-                                    onSearch = { openSearch = true },
-                                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
+                                    onSearch = openSearchAction,
+                                    onSignIn = signInAction, onAccount = accountAction,
                                     scrollToTop = scrollToTop[Tab.Library] ?: 0,
                                 )
                                 Tab.Downloads -> DownloadsScreen(
                                     contentPadding,
                                     onOpen = player::open,
                                     onOpenMusic = player::openMusic,
-                                    onBrowse = { tab = Tab.Home },
-                                    onBrowseMusic = { tab = Tab.Music },
-                                    onSearch = { openSearch = true },
-                                    onAccount = { openSettings = true },
+                                    onBrowse = backToHomeAction,
+                                    onBrowseMusic = browseMusicAction,
+                                    onSearch = openSearchAction,
+                                    onAccount = accountAction,
                                     scrollToTop = scrollToTop[Tab.Downloads] ?: 0,
                                 )
                                 Tab.Shorts -> Unit
@@ -869,9 +880,9 @@ fun RawaTubeApp() {
             // Shorts owns a player, so it is composed only while it is the selected tab.
             if (tab == Tab.Shorts) {
                 ShortsScreen(
-                    onBack = { tab = Tab.Home },
-                    onSignIn = { signingIn = true },
-                    onSearch = { openSearch = true },
+                    onBack = backToHomeAction,
+                    onSignIn = signInAction,
+                    onSearch = openSearchAction,
                     bottomInset = navTop + 12.dp,
                     active = openChannel == null && !openSearch && !openSettings,
                     onOpenChannel = { url ->
