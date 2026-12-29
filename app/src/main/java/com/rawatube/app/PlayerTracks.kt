@@ -185,11 +185,11 @@ internal fun audioTrackLabel(stream: AudioStream, original: Boolean): String {
     stream.audioTrackName?.takeIf { it.isNotBlank() }?.let { return it }
     val locale = stream.audioLocale
     val language = locale?.getDisplayLanguage(Locale.getDefault())?.takeIf { it.isNotBlank() }
-    return language?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: "Audio track"
+    return language?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: I18n.t("ui_audio_track", "Audio track")
 }
 
 internal fun audioTrackDetail(stream: AudioStream, original: Boolean): String = listOfNotNull(
-    if (original) "Default audio" else stream.audioLocale?.getDisplayLanguage(Locale.getDefault())?.takeIf { it.isNotBlank() },
+    if (original) I18n.t("ui_default_audio", "Default audio") else stream.audioLocale?.getDisplayLanguage(Locale.getDefault())?.takeIf { it.isNotBlank() },
     if (stream.audioTrackType == AudioTrackType.DESCRIPTIVE) "Descriptive" else null,
     // YouTube's AI auto-dubbed tracks (#39): label them clearly in the audio
     // sheet so viewers can find the dub in their language. (True on-device

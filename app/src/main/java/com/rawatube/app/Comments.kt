@@ -129,7 +129,7 @@ class CommentsState(private val scope: CoroutineScope) {
         liked[comment.id] = now
         scope.launch {
             runCatching { CommentPosting.setLiked(id, comment.id, now) }
-                .onFailure { liked[comment.id] = !now; onError(it.message ?: "Couldn't like that comment.") }
+                .onFailure { liked[comment.id] = !now; onError(it.message ?: I18n.t("ui_comment_like_failed", "Couldn't like that comment.")) }
         }
     }
     val repliesLoading = mutableStateMapOf<String, Boolean>()
@@ -261,7 +261,7 @@ class CommentsState(private val scope: CoroutineScope) {
                 }
                 draft = ""
                 replyingTo = null
-            }.onFailure { postError = it.message ?: "Couldn't post your comment." }
+            }.onFailure { postError = it.message ?: I18n.t("ui_comment_post_failed", "Couldn't post your comment.") }
             posting = false
         }
     }
@@ -291,7 +291,7 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
                 Box(Modifier.size(7.dp).clip(CircleShape).background(c.error))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(if (live) "Live chat" else "Comments", fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
+            Text(if (live) I18n.t("ui_live_chat", "Live chat") else "Comments", fontWeight = FontWeight.Bold, fontSize = TextSize.Body)
             if (!live && state.total > 0) {
                 Spacer(Modifier.width(6.dp))
                 Text(formatCount(state.total.toLong()), color = c.onSurfaceVariant, fontWeight = FontWeight.Medium, fontSize = TextSize.Secondary)
@@ -321,7 +321,7 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
                 }
                 state.loading -> CircularProgressIndicator(color = c.primary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                 state.error != null -> Text(state.error.orEmpty(), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
-                else -> Text(if (Account.signedIn) "No comments yet. Add the first one." else "No comments yet.", color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
+                else -> Text(if (Account.signedIn) I18n.t("ui_no_comments_add", "No comments yet. Add the first one.") else I18n.t("ui_no_comments", "No comments yet."), color = c.onSurfaceVariant, fontSize = TextSize.Secondary)
             }
         }
     }
@@ -448,7 +448,7 @@ fun CommentsPanel(
                     }
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).minimumInteractiveComponentSize().pressable { close() }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Close, "Close comments", tint = c.onSurfaceVariant)
+                        Icon(Icons.Rounded.Close, I18n.t("ui_close_comments", "Close comments"), tint = c.onSurfaceVariant)
                     }
                 }
             }

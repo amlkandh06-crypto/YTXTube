@@ -93,15 +93,15 @@ class PlayerState(private val scope: CoroutineScope) {
             VideoAspectMode.STRETCH -> VideoAspectMode.FIT
         }
         actionMessage = when (aspectMode) {
-            VideoAspectMode.FILL -> "Zoomed to fill screen"
-            VideoAspectMode.STRETCH -> "Stretched to fill screen"
-            VideoAspectMode.FIT -> "Fit to screen"
+            VideoAspectMode.FILL -> I18n.t("ui_zoom_fill", "Zoomed to fill screen")
+            VideoAspectMode.STRETCH -> I18n.t("ui_zoom_stretch", "Stretched to fill screen")
+            VideoAspectMode.FIT -> I18n.t("ui_zoom_fit", "Fit to screen")
         }
     }
 
     fun toggleAutoPlay() {
         autoPlayEnabled = !autoPlayEnabled
-        actionMessage = if (autoPlayEnabled) "Autoplay on" else "Autoplay off"
+        actionMessage = if (autoPlayEnabled) I18n.t("ui_autoplay_on", "Autoplay on") else I18n.t("ui_autoplay_off", "Autoplay off")
     }
 
     // --- Sleep timer (#37) -------------------------------------------------
@@ -118,7 +118,7 @@ class PlayerState(private val scope: CoroutineScope) {
 
     val sleepTimerLabel: String
         get() = when {
-            sleepAtEndOfVideo -> "End of video"
+            sleepAtEndOfVideo -> I18n.t("ui_end_of_video", "End of video")
             sleepTimerMinutes != null -> {
                 val remainMs = (sleepEndsAtMs - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0)
                 val mins = kotlin.math.ceil(remainMs / 60_000.0).toInt()
@@ -131,7 +131,7 @@ class PlayerState(private val scope: CoroutineScope) {
         sleepJob?.cancel(); sleepJob = null
         sleepAtEndOfVideo = false
         sleepTimerMinutes = minutes
-        if (minutes == null) { actionMessage = "Sleep timer off"; return }
+        if (minutes == null) { actionMessage = I18n.t("ui_sleep_off", "Sleep timer off"); return }
         sleepEndsAtMs = android.os.SystemClock.elapsedRealtime() + minutes * 60_000L
         actionMessage = "Sleep timer: $minutes minutes"
         sleepJob = scope.launch {
@@ -139,7 +139,7 @@ class PlayerState(private val scope: CoroutineScope) {
             sleepTimerMinutes = null
             // Stop playback and do not let autoplay continue afterwards.
             controller?.pause()
-            actionMessage = "Sleep timer ended"
+            actionMessage = I18n.t("ui_sleep_ended", "Sleep timer ended")
         }
     }
 
@@ -147,7 +147,7 @@ class PlayerState(private val scope: CoroutineScope) {
         sleepJob?.cancel(); sleepJob = null
         sleepTimerMinutes = null
         sleepAtEndOfVideo = enabled
-        actionMessage = if (enabled) "Will stop at end of video" else "Sleep timer off"
+        actionMessage = if (enabled) I18n.t("ui_sleep_end_video", "Will stop at end of video") else I18n.t("ui_sleep_off", "Sleep timer off")
     }
 
     fun clearSleepTimer() {
@@ -161,7 +161,7 @@ class PlayerState(private val scope: CoroutineScope) {
         val next = !player.shuffleModeEnabled
         player.shuffleModeEnabled = next
         shuffleEnabled = next
-        actionMessage = if (shuffleEnabled) "Shuffle on" else "Shuffle off"
+        actionMessage = if (shuffleEnabled) I18n.t("ui_shuffle_on", "Shuffle on") else I18n.t("ui_shuffle_off", "Shuffle off")
     }
 
     fun skipNext() {
@@ -221,7 +221,7 @@ class PlayerState(private val scope: CoroutineScope) {
         val next = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
         player.repeatMode = next
         loopEnabled = next == Player.REPEAT_MODE_ONE
-        actionMessage = if (loopEnabled) "Loop on" else "Loop off"
+        actionMessage = if (loopEnabled) I18n.t("ui_loop_on", "Loop on") else I18n.t("ui_loop_off", "Loop off")
     }
     var speedPanelOpen by mutableStateOf(false)
 
@@ -1169,10 +1169,10 @@ class PlayerState(private val scope: CoroutineScope) {
             if (playbackState == Player.STATE_ENDED) {
                 val p = controller ?: return
                 if (sleepAtEndOfVideo) {
-                    // Sleep timer "End of video" (#37): stop here, no autoplay.
+                    // Sleep timer I18n.t("ui_end_of_video", "End of video") (#37): stop here, no autoplay.
                     sleepAtEndOfVideo = false
                     p.pause()
-                    actionMessage = "Sleep timer ended"
+                    actionMessage = I18n.t("ui_sleep_ended", "Sleep timer ended")
                     return
                 }
                 if (p.repeatMode == Player.REPEAT_MODE_ONE) return

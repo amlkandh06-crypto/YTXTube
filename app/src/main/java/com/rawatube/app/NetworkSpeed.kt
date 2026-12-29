@@ -94,9 +94,9 @@ object NetworkSpeed {
     fun labelFor(height: Int): String = when {
         height >= 2160 -> "4K"
         height >= 1440 -> "QHD"
-        height >= 1080 -> "Full HD"
+        height >= 1080 -> I18n.t("ui_full_hd", "Full HD")
         height >= 720 -> "HD"
-        height <= 240 -> "Data saver"
+        height <= 240 -> I18n.t("ui_data_saver", "Data saver")
         else -> "${height}p"
     }
 

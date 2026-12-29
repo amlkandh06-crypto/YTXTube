@@ -160,7 +160,7 @@ private fun SpeedPanelContent(state: PlayerState) {
     ) {
         SpeedReadout({ value.value }, Modifier.align(Alignment.CenterHorizontally))
         Text(
-            if (PlaybackSpeed.remember) "Every video" else "This video only",
+            if (PlaybackSpeed.remember) I18n.t("ui_every_video", "Every video") else I18n.t("ui_this_video", "This video only"),
             color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
         )

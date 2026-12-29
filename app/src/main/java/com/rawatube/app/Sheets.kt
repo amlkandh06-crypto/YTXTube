@@ -81,16 +81,16 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
                 Text(video.channel, color = c.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1)
             }
         }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { player.playNext(video); onDismiss() }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to queue") { player.addToQueue(video); onDismiss() }
+        OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, I18n.t("ui_play_next", "Play next")) { player.playNext(video); onDismiss() }
+        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_add_queue", "Add to queue")) { player.addToQueue(video); onDismiss() }
         OptionRow(Icons.Rounded.Download, "Download") { player.downloadFor = video; onDismiss() }
         if (Account.signedIn) {
-            OptionRow(Icons.Rounded.WatchLater, "Save to Watch later") { player.saveToWatchLater(video); onDismiss() }
+            OptionRow(Icons.Rounded.WatchLater, I18n.t("ui_save_watch_later", "Save to Watch later")) { player.saveToWatchLater(video); onDismiss() }
         }
         // Save to an on-device playlist (#40) — works without an account.
         var showPlaylists by remember { mutableStateOf(false) }
         var newPlaylistName by remember { mutableStateOf("") }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Save to playlist") {
+        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_save_playlist", "Save to playlist")) {
             LocalPlaylists.load()
             showPlaylists = !showPlaylists
         }
@@ -114,7 +114,7 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
-                PillButton("Create & save", onClick = {
+                PillButton(I18n.t("ui_create_save", "Create & save"), onClick = {
                     val created = LocalPlaylists.create(newPlaylistName)
                     LocalPlaylists.add(created.name, video)
                     player.actionMessage = "Saved to ${created.name}"
@@ -200,7 +200,7 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
                     Box(Modifier.padding(horizontal = 20.dp)) {
                         VideoRow(video, onClick = { player.playFromQueue(index); onDismiss() }) {
                             Box(Modifier.size(40.dp).minimumInteractiveComponentSize().pressable { player.removeFromQueue(index) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Close, "Remove from queue", tint = c.onSurfaceVariant)
+                                Icon(Icons.Rounded.Close, I18n.t("ui_remove_queue", "Remove from queue"), tint = c.onSurfaceVariant)
                             }
                         }
                     }

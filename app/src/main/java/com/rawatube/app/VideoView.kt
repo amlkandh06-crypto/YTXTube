@@ -610,7 +610,7 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (fullscreen) {
-                        GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, "Exit fullscreen", enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
+                        GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, I18n.t("ui_exit_fullscreen", "Exit fullscreen"), enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
                             touched()
                             onToggleFullscreen()
                         }
@@ -644,9 +644,9 @@ fun VideoContent(
                     GlassButton(
                         if (state.aspectMode == VideoAspectMode.FIT) Icons.Rounded.CropFree else Icons.Rounded.AspectRatio,
                         when (state.aspectMode) {
-                            VideoAspectMode.FIT -> "Fill screen"
-                            VideoAspectMode.FILL -> "Stretch to fill"
-                            VideoAspectMode.STRETCH -> "Fit to screen"
+                            VideoAspectMode.FIT -> I18n.t("ui_fill_screen", "Fill screen")
+                            VideoAspectMode.FILL -> I18n.t("ui_stretch_fill", "Stretch to fill")
+                            VideoAspectMode.STRETCH -> I18n.t("ui_fit_screen", "Fit to screen")
                         },
                         enabled,
                         size = 32.dp,
@@ -663,13 +663,13 @@ fun VideoContent(
                     if (pip?.supported == true) {
                         GlassButton(Icons.Rounded.PictureInPictureAlt, "Picture-in-picture", enabled, size = 32.dp, iconSize = 18.dp, backdrop = null) {
                             controlsVisible = false
-                            if (!pip.enter(state.videoAspect)) state.actionMessage = "Picture-in-picture is turned off for RawaTube in Settings."
+                            if (!pip.enter(state.videoAspect)) state.actionMessage = I18n.t("ui_pip_off", "Picture-in-picture is turned off for RawaTube in Settings.")
                         }
                         Spacer(Modifier.width(10.dp))
                     }
 
 
-                    GlassButton(Icons.Rounded.Settings, "Playback settings", enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
+                    GlassButton(Icons.Rounded.Settings, I18n.t("ui_playback_settings", "Playback settings"), enabled, size = 32.dp, iconSize = 20.dp, backdrop = null) {
                         touched()
                         state.sheet = PlayerSheet.Settings
                     }
@@ -682,7 +682,7 @@ fun VideoContent(
                         .then(if (fullscreen) Modifier.statusBarsPadding() else Modifier)
                         .padding(start = 10.dp, top = 52.dp),
                 ) {
-                    GlassButton(Icons.Rounded.Lock, "Lock screen", enabled, size = 32.dp, iconSize = 18.dp, backdrop = null) {
+                    GlassButton(Icons.Rounded.Lock, I18n.t("ui_lock_screen", "Lock screen"), enabled, size = 32.dp, iconSize = 18.dp, backdrop = null) {
                         touched()
                         controlsVisible = false
                         state.setScreenLock(true)
@@ -694,7 +694,7 @@ fun VideoContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val skip = if (fullscreen) 50.dp else 43.dp
-                    GlassButton(Icons.Rounded.Replay10, "Back 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
+                    GlassButton(Icons.Rounded.Replay10, I18n.t("ui_back_10", "Back 10 seconds"), enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
                         touched(); state.seekBy(-10_000)
                     }
                     // A solid dark circle reads on any video; glass over undimmed video made
@@ -711,7 +711,7 @@ fun VideoContent(
                         backdrop = playGlass,
                         glass = true,
                     ) { touched(); state.togglePlay() }
-                    GlassButton(Icons.Rounded.Forward10, "Forward 10 seconds", enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
+                    GlassButton(Icons.Rounded.Forward10, I18n.t("ui_forward_10", "Forward 10 seconds"), enabled, size = skip, iconSize = skip * 0.6f, backdrop = null) {
                         touched(); state.seekBy(10_000)
                     }
                 }
@@ -742,7 +742,7 @@ fun VideoContent(
                         if (PlayerControlSettings.showQuickControls) {
                             GlassButton(
                                 Icons.Rounded.Speed,
-                                "Playback speed",
+                                I18n.t("ui_playback_speed", "Playback speed"),
                                 enabled,
                                 size = 34.dp,
                                 iconSize = 20.dp,
@@ -766,7 +766,7 @@ fun VideoContent(
                         Spacer(Modifier.width(12.dp))
                         GlassButton(
                             if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                            if (fullscreen) "Exit fullscreen" else "Fullscreen",
+                            if (fullscreen) I18n.t("ui_exit_fullscreen", "Exit fullscreen") else "Fullscreen",
                             enabled,
                             size = 34.dp,
                             iconSize = 22.dp,
@@ -949,7 +949,7 @@ fun AudioOnlyStage(
                 horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TonalSkip(Icons.Rounded.Replay10, "Back 10 seconds", interactive) { state.seekBy(-10_000) }
+                TonalSkip(Icons.Rounded.Replay10, I18n.t("ui_back_10", "Back 10 seconds"), interactive) { state.seekBy(-10_000) }
                 MorphPlayButton(
                     playing = state.isPlaying,
                     buffering = state.isBuffering || (state.loading && state.details == null),
@@ -958,7 +958,7 @@ fun AudioOnlyStage(
                     content = c.onPrimary,
                     enabled = interactive,
                 ) { state.togglePlay() }
-                TonalSkip(Icons.Rounded.Forward10, "Forward 10 seconds", interactive) { state.seekBy(10_000) }
+                TonalSkip(Icons.Rounded.Forward10, I18n.t("ui_forward_10", "Forward 10 seconds"), interactive) { state.seekBy(10_000) }
             }
             Spacer(Modifier.height(8.dp))
             var scrubPreview by remember { mutableStateOf<Long?>(null) }
@@ -1146,7 +1146,7 @@ fun QualitySheet(state: PlayerState, onDismiss: () -> Unit) {
 
             Spacer(Modifier.height(6.dp))
 
-            QualityRow("Auto", "Adapts to your internet speed", chosen == null) {
+            QualityRow("Auto", I18n.t("ui_adapts_speed", "Adapts to your internet speed"), chosen == null) {
                 state.setQuality(null)
                 onDismiss()
             }
@@ -1379,8 +1379,8 @@ fun PlayerSettingsSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () ->
                     title = I18n.t("video_aspect", "Video aspect"),
                     value = when (state.aspectMode) {
                         VideoAspectMode.FILL -> "Zoom to fill"
-                        VideoAspectMode.STRETCH -> "Stretch to fill"
-                        VideoAspectMode.FIT -> "Fit to screen"
+                        VideoAspectMode.STRETCH -> I18n.t("ui_stretch_fill", "Stretch to fill")
+                        VideoAspectMode.FIT -> I18n.t("ui_fit_screen", "Fit to screen")
                     },
                     onClick = { state.toggleZoomToFill() }
                 )

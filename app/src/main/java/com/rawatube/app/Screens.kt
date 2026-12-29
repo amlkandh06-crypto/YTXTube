@@ -831,7 +831,7 @@ fun SearchScreen(
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
                         if (state.query.isEmpty()) {
-                            Text(I18n.t("ui_search_youtube", I18n.t("ui_search_youtube", "Search YouTube")),
+                            Text(I18n.t("ui_search_youtube", "Search YouTube"),
                                 color = c.onSurfaceVariant,
                                 fontSize = TextSize.Subtitle,
                                 fontWeight = FontWeight.SemiBold,

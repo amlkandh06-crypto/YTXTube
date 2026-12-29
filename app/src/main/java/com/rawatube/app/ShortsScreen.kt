@@ -232,7 +232,7 @@ private class ShortsFeedState(
                         seen += videos.map { it.id }
                         next = page.next
                         loaded = true
-                        if (videos.isEmpty()) error = "No Shorts found for this account."
+                        if (videos.isEmpty()) error = I18n.t("ui_no_shorts", "No Shorts found for this account.")
                         // Start resolving streams the moment the list lands,
                         // not when the pager settles — extraction is the
                         // slow part, and the first Shorts should be warm.
@@ -260,7 +260,7 @@ private class ShortsFeedState(
                 loaded = true
                 error = null
             } else {
-                error = "Couldn't load new Shorts. Check your connection."
+                error = I18n.t("ui_shorts_load_failed", "Couldn't load new Shorts. Check your connection.")
             }
             refreshing = false
         }
@@ -480,7 +480,7 @@ fun ShortsScreen(
 
             override fun onPlayerError(error: PlaybackException) {
                 loading = false
-                playError = error.message ?: "Playback failed."
+                playError = error.message ?: I18n.t("ui_playback_failed", "Playback failed.")
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -540,7 +540,7 @@ fun ShortsScreen(
         val source = preload.take(currentId) ?: shortsSource(context, loaded, currentId)
         if (source == null) {
             loading = false
-            playError = "This Short has no playable stream."
+            playError = I18n.t("ui_short_no_stream", "This Short has no playable stream.")
             return@LaunchedEffect
         }
         exo.setMediaSource(source)
@@ -593,7 +593,7 @@ fun ShortsScreen(
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/shorts/${item.id}")
         }
-        context.startActivity(Intent.createChooser(intent, "Share Short"))
+        context.startActivity(Intent.createChooser(intent, I18n.t("ui_share_short", "Share Short")))
     }
 
     val glassTint = glassOverlayFill(0.5f)
@@ -606,7 +606,7 @@ fun ShortsScreen(
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            feed.error ?: "No Shorts right now.",
+                            feed.error ?: I18n.t("ui_no_shorts_now", "No Shorts right now."),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = TextSize.Body,
                         )
@@ -956,7 +956,7 @@ fun ShortsScreen(
                                 val channelId = info?.uploaderUrl?.substringAfter("/channel/")?.substringBefore('?')
                                     ?.takeIf { it.startsWith("UC") }
                                 if (channelId == null) {
-                                    Toast.makeText(context, "Channel unavailable", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, I18n.t("ui_channel_unavailable", "Channel unavailable"), Toast.LENGTH_SHORT).show()
                                     return@ShortsDetails
                                 }
                                 val target = !subscribed
@@ -964,7 +964,7 @@ fun ShortsScreen(
                                 scope.launch {
                                     runCatching { InnerTube.setSubscribed(channelId, target) }.onFailure {
                                         subscribed = !target
-                                        Toast.makeText(context, "Couldn't update subscription.", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, I18n.t("ui_sub_update_failed", "Couldn't update subscription."), Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },
@@ -976,7 +976,7 @@ fun ShortsScreen(
                                     exo.pause()
                                     onOpenChannel(url)
                                 } else {
-                                    Toast.makeText(context, "Channel unavailable", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, I18n.t("ui_channel_unavailable", "Channel unavailable"), Toast.LENGTH_SHORT).show()
                                 }
                             },
                         )
@@ -1140,7 +1140,7 @@ private fun ShortsTopBar(
         Spacer(Modifier.width(6.dp))
         ShortsCircleButton(
             Icons.Rounded.Refresh,
-            if (refreshing) "Loading new Shorts" else "Load new Shorts",
+            if (refreshing) I18n.t("ui_loading_shorts", "Loading new Shorts") else I18n.t("ui_load_shorts", "Load new Shorts"),
             onRefresh,
             backdrop,
             glass,

@@ -130,7 +130,7 @@ class LiveChatState(private val scope: CoroutineScope) {
             try {
                 val start: LiveChatStart = withContext(Dispatchers.IO) { LiveChatFeed.start(id) }
                     ?: run {
-                        error = "Live chat isn't available for this stream."
+                        error = I18n.t("ui_live_chat_unavailable", "Live chat isn't available for this stream.")
                         loading = false
                         return@launch
                     }
@@ -195,7 +195,7 @@ class LiveChatState(private val scope: CoroutineScope) {
         val text = draft.trim()
         if (text.isEmpty() || sending) return
         if (!Account.signedIn) {
-            sendError = "Sign in to chat."
+            sendError = I18n.t("ui_signin_chat", "Sign in to chat.")
             return
         }
         sending = true
@@ -341,7 +341,7 @@ object LiveChatFeed {
     ): List<LiveChatMessage> {
         Account.refreshConfigIfStale()
         val params = pageParams ?: channelId?.let { liveMessageParams(it, videoId) }
-            ?: throw IOException("Chat isn't ready yet. Try again in a moment.")
+            ?: throw IOException(I18n.t("ui_chat_not_ready", "Chat isn't ready yet. Try again in a moment."))
         val body = JSONObject()
             .put("params", params)
             .put("clientMessageId", UUID.randomUUID().toString())
@@ -355,7 +355,7 @@ object LiveChatFeed {
         val root = InnerTube.post("live_chat/send_message", body)
         if (root.has("error")) {
             val err = root.optJSONObject("error")
-            val msg = err?.optString("message") ?: "YouTube could not send your message"
+            val msg = err?.optString("message") ?: I18n.t("ui_chat_send_failed", "YouTube could not send your message")
             throw IOException(msg)
         }
         var errorMsg: String? = null
@@ -501,7 +501,7 @@ fun LiveChatPanel(
                 ) {
                     Icon(
                         Icons.Rounded.Close,
-                        "Close live chat",
+                        I18n.t("ui_close_chat", "Close live chat"),
                         tint = c.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -644,7 +644,7 @@ private fun LiveChatComposer(state: LiveChatState) {
             } else {
                 Icon(
                     Icons.AutoMirrored.Rounded.Send,
-                    "Send message",
+                    I18n.t("ui_send_message", "Send message"),
                     tint = if (canSend) c.onPrimary else c.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )

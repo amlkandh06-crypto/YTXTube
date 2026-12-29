@@ -41,7 +41,7 @@ object CommentPosting {
             val vp = cache.getOrPut(videoId) { VideoParams() }
             if (!vp.started) loadFirstPage(videoId, vp)
             vp.createComment
-        } ?: throw IOException("Comments are turned off or can't be posted on this video.")
+        } ?: throw IOException(I18n.t("ui_comments_off", "Comments are turned off or can't be posted on this video."))
         checkPosted(
             InnerTube.post("comment/create_comment", JSONObject().put("commentText", text).put("createCommentParams", params)),
         )
@@ -57,7 +57,7 @@ object CommentPosting {
                 pages++
             }
             vp.reply[threadId]
-        } ?: throw IOException("Couldn't find that comment to reply to. Try again.")
+        } ?: throw IOException(I18n.t("ui_reply_missing", "Couldn't find that comment to reply to. Try again."))
         checkPosted(
             InnerTube.post("comment/create_comment_reply", JSONObject().put("commentText", text).put("createReplyParams", params)),
         )
@@ -75,7 +75,7 @@ object CommentPosting {
             }
             val (likeAction, unlikeAction) = vp.like[commentId] ?: (null to null)
             if (liked) likeAction else unlikeAction
-        } ?: throw IOException("Couldn't find that comment to like. Try again.")
+        } ?: throw IOException(I18n.t("ui_like_missing", "Couldn't find that comment to like. Try again."))
         InnerTube.post("comment/perform_comment_action", JSONObject().put("actions", JSONArray().put(action)))
         Unit
     }
@@ -156,7 +156,7 @@ object CommentPosting {
         val text = response.toString()
         if ("STATUS_FAILED" in text || !(text.contains("createCommentAction") || text.contains("createCommentReplyAction") || text.contains("STATUS_SUCCEEDED"))) {
             Log.w("RawaTube", "comment post response: ${text.take(600)}")
-            throw IOException("YouTube didn't accept the comment.")
+            throw IOException(I18n.t("ui_comment_rejected", "YouTube didn't accept the comment."))
         }
     }
 }

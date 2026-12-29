@@ -163,7 +163,7 @@ class FeedState(
     }
 
     private fun friendly(t: Throwable) = when (t) {
-        is NotSignedInException -> "You're signed out."
+        is NotSignedInException -> I18n.t("ui_signed_out", "You're signed out.")
         else -> t.message?.takeIf { it.startsWith("YouTube") } ?: YouTube.friendlyError(t)
     }
 }

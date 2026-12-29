@@ -219,7 +219,7 @@ class ChannelState(val url: String, private val scope: CoroutineScope) {
         subscribed = !before
         scope.launch {
             runCatching { InnerTube.setSubscribed(id, !before) }
-                .onFailure { subscribed = before; onError("Couldn't update your subscription.") }
+                .onFailure { subscribed = before; onError(I18n.t("ui_sub_update_failed", "Couldn't update your subscription.")) }
         }
     }
 }
@@ -351,8 +351,8 @@ fun ChannelScreen(
                             item {
                                 EmptyState(
                                     Icons.Rounded.CloudOff,
-                                    "No Shorts yet",
-                                    "This channel hasn't posted any Shorts.",
+                                    I18n.t("ui_no_shorts_yet", "No Shorts yet"),
+                                    I18n.t("ui_no_shorts_body", "This channel hasn't posted any Shorts."),
                                 )
                             }
                         } else {
@@ -377,8 +377,8 @@ fun ChannelScreen(
                             item {
                                 EmptyState(
                                     Icons.Rounded.CloudOff,
-                                    "No live streams",
-                                    "This channel has no active live streams or past live broadcasts.",
+                                    I18n.t("ui_no_live", "No live streams"),
+                                    I18n.t("ui_no_live_body", "This channel has no active live streams or past live broadcasts."),
                                 )
                             }
                         } else {
@@ -398,8 +398,8 @@ fun ChannelScreen(
                             item {
                                 EmptyState(
                                     Icons.Rounded.CloudOff,
-                                    "No community posts",
-                                    "This channel hasn't posted anything to their community tab yet.",
+                                    I18n.t("ui_no_community", "No community posts"),
+                                    I18n.t("ui_no_community_body", "This channel hasn't posted anything to their community tab yet."),
                                 )
                             }
                         } else {

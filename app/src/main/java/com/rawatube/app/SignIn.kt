@@ -166,7 +166,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                                     when {
                                         result == null -> {
                                             finishing = false
-                                            error = "Sign-in took too long. Check your connection and try again."
+                                            error = I18n.t("ui_signin_timeout", "Sign-in took too long. Check your connection and try again.")
                                         }
                                         result.isSuccess -> {
                                             cookies.flush()
@@ -174,7 +174,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                                         }
                                         else -> {
                                             finishing = false
-                                            error = "Signed in, but YouTube didn't answer. Check your connection and try again."
+                                            error = I18n.t("ui_signin_no_answer", "Signed in, but YouTube didn't answer. Check your connection and try again.")
                                         }
                                     }
                                 }

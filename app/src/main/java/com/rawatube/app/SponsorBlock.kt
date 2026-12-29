@@ -25,12 +25,12 @@ object SponsorBlock {
     enum class Category(val key: String, val label: String, val color: Color, val defaultAction: Action) {
         Sponsor("sponsor", "Sponsor", Color(0xFF00D400), Action.Auto),
         SelfPromo("selfpromo", "Self-promotion", Color(0xFFFFFF00), Action.Button),
-        Interaction("interaction", "Like and subscribe reminder", Color(0xFFCC00FF), Action.Button),
+        Interaction("interaction", I18n.t("ui_sb_like", "Like and subscribe reminder"), Color(0xFFCC00FF), Action.Button),
         Intro("intro", "Intro", Color(0xFF00FFFF), Action.Mark),
-        Outro("outro", "Outro and credits", Color(0xFF0202ED), Action.Mark),
-        Preview("preview", "Preview and recap", Color(0xFF008FD6), Action.Mark),
-        MusicOffTopic("music_offtopic", "Non-music part of a music video", Color(0xFFFF9900), Action.Off),
-        Filler("filler", "Filler tangent", Color(0xFF7300FF), Action.Off);
+        Outro("outro", I18n.t("ui_sb_outro", "Outro and credits"), Color(0xFF0202ED), Action.Mark),
+        Preview("preview", I18n.t("ui_sb_preview", "Preview and recap"), Color(0xFF008FD6), Action.Mark),
+        MusicOffTopic("music_offtopic", I18n.t("ui_sb_nomusic", "Non-music part of a music video"), Color(0xFFFF9900), Action.Off),
+        Filler("filler", I18n.t("ui_sb_filler", "Filler tangent"), Color(0xFF7300FF), Action.Off);
 
 
         val short: String get() = when (this) {

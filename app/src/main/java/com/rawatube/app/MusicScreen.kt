@@ -744,7 +744,7 @@ fun MusicTrackOptionsSheet(
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(16.dp))
-                Text(I18n.t("ui_share_track", I18n.t("ui_share_track", "Share track")),
+                Text(I18n.t("ui_share_track", "Share track"),
                     fontSize = TextSize.Body,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
