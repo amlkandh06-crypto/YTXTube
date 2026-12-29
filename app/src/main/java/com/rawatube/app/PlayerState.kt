@@ -47,6 +47,12 @@ class PlayerState(private val scope: CoroutineScope) {
     private companion object {
         /** How long before the end of a track the next one is warmed. */
         const val WARM_WINDOW_MS = 20_000L
+
+        /** Delay before a request that nothing on the first frame depends on is sent. */
+        const val SIDE_REQUEST_DELAY_MS = 1_500L
+
+        /** Delay before the next item is warmed, so it does not compete with this one. */
+        const val WARM_DELAY_MS = 2_500L
     }
 
     var controller by mutableStateOf<MediaController?>(null)
@@ -437,6 +443,9 @@ class PlayerState(private val scope: CoroutineScope) {
         }
         if (ids.isEmpty()) return
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            // Two extra extractions leaving at the same instant as the one the user is waiting
+            // for is exactly the wrong trade; the next item is not needed for a few seconds.
+            kotlinx.coroutines.delay(WARM_DELAY_MS)
             ids.forEach { id -> runCatching { StreamCache.prefetch(id) } }
         }
     }
@@ -493,6 +502,11 @@ class PlayerState(private val scope: CoroutineScope) {
         }
         if (Account.signedIn) {
             scope.launch {
+                // Six to eight requests used to leave together the moment a video opened, all
+                // competing with the stream the user is waiting for. This one is not needed
+                // until the like row is looked at, so it waits for playback to settle.
+                kotlinx.coroutines.delay(SIDE_REQUEST_DELAY_MS)
+                if (current?.id != item.id) return@launch
                 runCatching { InnerTube.videoState(item.id) }
                     .onSuccess { if (current?.id == item.id) { accountState = it; originalLike = it.like } }
                     .onFailure { Log.w(TAG, "account state for ${item.id}", it) }
@@ -513,7 +527,10 @@ class PlayerState(private val scope: CoroutineScope) {
                     if (!aspectFromFrames) d.aspect?.let { videoAspect = it }
 
 
-                    comments.load(item.id)
+                    scope.launch {
+                        kotlinx.coroutines.delay(SIDE_REQUEST_DELAY_MS)
+                        if (current?.id == item.id) comments.load(item.id)
+                    }
                     known[item.id] = d.item
                     d.related.forEach { known[it.id] = it }
                     if (!d.playable) error = "No playable stream was found for this video."

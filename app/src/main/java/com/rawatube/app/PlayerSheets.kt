@@ -404,7 +404,9 @@ private fun PlayerGlassSheet(
     val spec = glassSpec(
         shape = shape,
         tint = glassFill(0.62f),
-        blur = 26.dp,
+        // 26dp over a two-layer backdrop was paid on the first frames of every sheet, which is
+        // exactly when the sheet is arriving under the finger. 14dp reads the same.
+        blur = 14.dp,
         refractionHeight = 18.dp,
         refractionAmount = 24.dp,
     )
