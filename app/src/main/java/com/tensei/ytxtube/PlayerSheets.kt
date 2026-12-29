@@ -127,9 +127,8 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Remember speed", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Use this speed for every video",
+                Text(I18n.t("ui_remember_speed", "Remember speed"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(I18n.t("ui_use_this_speed_for_every_video", "Use this speed for every video"),
                     color = c.onSurfaceVariant,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -175,8 +174,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
     LaunchedEffect(Unit) { state.refreshTracks() }
     val activeKey = state.audioOptions.firstOrNull { it.key == AudioTrackPreference.key }?.key
     PlayerGlassSheet("Audio track", backdrop, onDismiss) {
-        Text(
-            "Original audio is the default for every show, so dubs never take over.",
+        Text(I18n.t("ui_original_audio_is_the_default_for_every_", "Original audio is the default for every show, so dubs never take over."),
             color = c.onSurfaceVariant,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
@@ -207,8 +205,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
         }
 
         if (state.audioOptions.isEmpty()) {
-            Text(
-                "No alternate audio tracks for this video.",
+            Text(I18n.t("ui_no_alternate_audio_tracks_for_this_video", "No alternate audio tracks for this video."),
                 color = c.onSurfaceVariant,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
@@ -228,7 +225,7 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
             Icon(Icons.Rounded.Subtitles, null, tint = c.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Captions", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(I18n.t("ui_captions", "Captions"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
                 Text(
                     when {
                         state.selectedSubtitleLanguage != null -> "Showing captions"

@@ -107,8 +107,8 @@ private fun AnonHomeBanner(onSignIn: () -> Unit, onSearch: () -> Unit) {
     ) {
         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            Text("Sign in for recommendations", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-            Text("Showing popular videos · Tap to personalise", color = c.onSurfaceVariant, fontSize = 12.sp)
+            Text(I18n.t("ui_sign_in_for_recommendations", "Sign in for recommendations"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            Text(I18n.t("ui_showing_popular_videos_tap_to_personalis", "Showing popular videos · Tap to personalise"), color = c.onSurfaceVariant, fontSize = 12.sp)
         }
     }
 }
@@ -373,8 +373,7 @@ private fun SubscriptionsChannelStrip(
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    "All",
+                Text(I18n.t("ui_all", "All"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
@@ -396,8 +395,7 @@ fun AllSubscriptionsScreen(
     Box(Modifier.fillMaxSize().background(c.surface)) {
         Column(Modifier.fillMaxSize()) {
             BackScreenHeader(onBack = onBack) {
-                Text(
-                    "All subscriptions",
+                Text(I18n.t("ui_all_subscriptions", "All subscriptions"),
                     modifier = Modifier.weight(1f),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.ExtraBold,
@@ -553,8 +551,7 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         SectionTitle(I18n.t("subscriptions", "Subscriptions"), modifier = Modifier.padding(0.dp))
-                        Text(
-                            "All",
+                        Text(I18n.t("ui_all", "All"),
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
@@ -883,8 +880,7 @@ fun SearchScreen(
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
                         if (state.query.isEmpty()) {
-                            Text(
-                                "Search YouTube",
+                            Text(I18n.t("ui_search_youtube", "Search YouTube"),
                                 color = c.onSurfaceVariant,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1049,8 +1045,7 @@ fun SearchScreen(
                                     .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    "Recent searches",
+                                Text(I18n.t("ui_recent_searches", "Recent searches"),
                                     fontFamily = RoundedHeavy,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
@@ -1062,8 +1057,7 @@ fun SearchScreen(
                                         .pressable { SearchHistory.clear() }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
-                                    Text(
-                                        "Clear all",
+                                    Text(I18n.t("ui_clear_all", "Clear all"),
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.5.sp,
                                         color = c.primary,

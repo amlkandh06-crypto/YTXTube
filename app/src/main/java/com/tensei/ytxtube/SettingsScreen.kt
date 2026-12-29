@@ -436,7 +436,7 @@ fun SettingsScreen(
                                 .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("Cancel", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onSurface)
+                            Text(I18n.t("ui_cancel", "Cancel"), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onSurface)
                         }
                         Box(
                             modifier = Modifier
@@ -451,7 +451,7 @@ fun SettingsScreen(
                                 .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("Sign out", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onError)
+                            Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onError)
                         }
                     }
                 }
@@ -1795,9 +1795,9 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
     val currentCode = LanguageSettings.currentCode
     val filteredLanguages = remember(searchQuery) {
         if (searchQuery.isBlank()) {
-            LanguageSettings.ALL_LANGUAGES
+            LanguageSettings.TRANSLATED_LANGUAGES
         } else {
-            LanguageSettings.ALL_LANGUAGES.filter {
+            LanguageSettings.TRANSLATED_LANGUAGES.filter {
                 it.name.contains(searchQuery, ignoreCase = true) ||
                 it.nativeName.contains(searchQuery, ignoreCase = true) ||
                 it.code.contains(searchQuery, ignoreCase = true)
@@ -2010,8 +2010,7 @@ private fun SettingsProfileCard(
             }
 
             if (profile == null) {
-                Text(
-                    "Sign in",
+                Text(I18n.t("ui_sign_in", "Sign in"),
                     modifier = Modifier.pressable(onClick = onSignIn).padding(8.dp),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
@@ -2071,7 +2070,7 @@ private fun SettingsProfileCard(
                         Icon(Icons.Rounded.Add, null, tint = c.primary, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text("Add account", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.primary)
+                    Text(I18n.t("ui_add_account", "Add account"), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.primary)
                 }
 
                 Row(
@@ -2094,7 +2093,7 @@ private fun SettingsProfileCard(
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text("Sign out", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.error)
+                    Text(I18n.t("ui_sign_out", "Sign out"), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.error)
                 }
             }
         }

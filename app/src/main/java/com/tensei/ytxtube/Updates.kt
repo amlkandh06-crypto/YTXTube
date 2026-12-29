@@ -404,8 +404,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                         }
                         Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                "Update available",
+                            Text(I18n.t("ui_update_available", "Update available"),
                                 color = c.onSurface,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
@@ -435,8 +434,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    Text(
-                        "What's new",
+                    Text(I18n.t("ui_what_s_new", "What's new"),
                         color = c.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -496,8 +494,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                                 if (state.downloading) state.cancelDownload() else state.dismiss()
                             },
                         ) {
-                            Text(
-                                "Cancel",
+                            Text(I18n.t("ui_cancel", "Cancel"),
                                 color = c.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -520,8 +517,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                                     color = c.onPrimary,
                                 )
                             } else {
-                                Text(
-                                    "Install",
+                                Text(I18n.t("ui_install", "Install"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                 )

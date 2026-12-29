@@ -108,7 +108,7 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
                 androidx.compose.material3.OutlinedTextField(
                     value = newPlaylistName,
                     onValueChange = { newPlaylistName = it },
-                    placeholder = { Text("New playlist name") },
+                    placeholder = { Text(I18n.t("ui_new_playlist_name", "New playlist name")) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -181,17 +181,15 @@ fun QueueSheet(player: PlayerState, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surfaceContainerLow) {
         Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Queue", fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
+            Text(I18n.t("ui_queue", "Queue"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
             if (player.queue.isNotEmpty()) {
-                Text(
-                    "Clear", color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
+                Text(I18n.t("ui_clear", "Clear"), color = c.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
                     modifier = Modifier.pressable { player.clearQueue() }.padding(8.dp),
                 )
             }
         }
         if (player.queue.isEmpty()) {
-            Text(
-                "Nothing queued. Press and hold a video to add it.",
+            Text(I18n.t("ui_nothing_queued_press_and_hold_a_video_to", "Nothing queued. Press and hold a video to add it."),
                 color = c.onSurfaceVariant, fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
             )
@@ -220,8 +218,8 @@ fun SponsorBlockSettings() {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("SponsorBlock", fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                Text("Skip sponsor reads and other segments", color = c.onSurfaceVariant, fontSize = 13.sp)
+                Text(I18n.t("ui_sponsorblock", "SponsorBlock"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                Text(I18n.t("ui_skip_sponsor_reads_and_other_segments", "Skip sponsor reads and other segments"), color = c.onSurfaceVariant, fontSize = 13.sp)
             }
             Switch(
                 checked = SponsorBlock.enabled,
@@ -234,8 +232,7 @@ fun SponsorBlockSettings() {
             SponsorBlock.Category.entries.forEach { category -> CategoryRow(category) }
         }
         Spacer(Modifier.height(10.dp))
-        Text(
-            "Segments from SponsorBlock (sponsor.ajay.app), a community project. Data licensed CC BY-NC-SA 4.0.",
+        Text(I18n.t("ui_segments_from_sponsorblock_sponsor_ajay_", "Segments from SponsorBlock (sponsor.ajay.app), a community project. Data licensed CC BY-NC-SA 4.0."),
             color = c.onSurfaceVariant, fontSize = 11.5.sp, lineHeight = 16.sp,
         )
     }
@@ -278,7 +275,7 @@ fun AppearanceSettings() {
     val context = LocalContext.current
     val dark = isDarkTheme()
     Column(Modifier.fillMaxWidth()) {
-        Text("Appearance", fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        Text(I18n.t("ui_appearance", "Appearance"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("system" to "System", "light" to "Light", "dark" to "Dark", "amoled" to "AMOLED").forEach { (key, label) ->
@@ -385,7 +382,7 @@ fun SubtitlesSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
         ) {
-            Text("Captions / Subtitles", fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text(I18n.t("ui_captions_subtitles", "Captions / Subtitles"), fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             Spacer(Modifier.height(14.dp))
 
             // Option 1: Off (Turn off captions)
@@ -404,7 +401,7 @@ fun SubtitlesSheet(
             ) {
                 Icon(Icons.Rounded.SubtitlesOff, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Off", fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface, modifier = Modifier.weight(1f))
+                Text(I18n.t("ui_off", "Off"), fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface, modifier = Modifier.weight(1f))
                 if (isOff) {
                     Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = c.primary, modifier = Modifier.size(18.dp))
                 }
@@ -415,8 +412,7 @@ fun SubtitlesSheet(
             Spacer(Modifier.height(4.dp))
 
             if (subtitleTracks.isEmpty()) {
-                Text(
-                    "No captions available for this video.",
+                Text(I18n.t("ui_no_captions_available_for_this_video", "No captions available for this video."),
                     color = c.onSurfaceVariant,
                     fontSize = 13.5.sp,
                     modifier = Modifier.padding(vertical = 12.dp),

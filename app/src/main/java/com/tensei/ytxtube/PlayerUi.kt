@@ -1237,15 +1237,13 @@ fun BitChordMusicPlayer(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        "YTX MUSIC",
+                    Text(I18n.t("ui_ytx_music", "YTX MUSIC"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
                         color = c.onSurfaceVariant.copy(alpha = 0.85f),
                     )
-                    Text(
-                        "Now Playing",
+                    Text(I18n.t("ui_now_playing", "Now Playing"),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = c.onSurface,
@@ -1504,8 +1502,7 @@ fun BitChordMusicPlayer(
                             .background(c.onSurface.copy(alpha = 0.08f))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text(
-                            "HQ AUDIO · 256 KBPS AAC",
+                        Text(I18n.t("ui_hq_audio_256_kbps_aac", "HQ AUDIO · 256 KBPS AAC"),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
@@ -1598,8 +1595,7 @@ private fun MusicLyricsPanel(
                 modifier = Modifier.fillMaxWidth().padding(end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "LYRICS",
+                Text(I18n.t("ui_lyrics", "LYRICS"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = c.primary,
@@ -1654,8 +1650,7 @@ private fun MusicLyricsPanel(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        "No lyrics available for this song.",
+                    Text(I18n.t("ui_no_lyrics_available_for_this_song", "No lyrics available for this song."),
                         color = c.onSurfaceVariant,
                         fontSize = 14.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,

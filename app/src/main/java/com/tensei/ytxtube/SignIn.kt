@@ -97,8 +97,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    "Sign in with Google",
+                Text(I18n.t("ui_sign_in_with_google", "Sign in with Google"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -112,8 +111,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                         modifier = Modifier.size(12.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(
-                        "Your credentials are never stored anywhere • Direct, encrypted sign-in",
+                    Text(I18n.t("ui_your_credentials_are_never_stored_anywhe", "Your credentials are never stored anywhere • Direct, encrypted sign-in"),
                         color = c.onSurfaceVariant,
                         fontSize = 11.5.sp,
                         maxLines = 1,
@@ -206,10 +204,10 @@ fun SignInScreen(onDone: () -> Unit, onCancel: () -> Unit) {
                     if (error == null) {
                         CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(36.dp))
                         Spacer(Modifier.height(16.dp))
-                        Text("Finishing sign-in…", fontWeight = FontWeight.Bold)
+                        Text(I18n.t("ui_finishing_sign_in", "Finishing sign-in…"), fontWeight = FontWeight.Bold)
                         if (finishingSlow) {
                             Spacer(Modifier.height(16.dp))
-                            Text("This is taking longer than usual.", color = c.onSurfaceVariant, fontSize = 13.sp)
+                            Text(I18n.t("ui_this_is_taking_longer_than_usual", "This is taking longer than usual."), color = c.onSurfaceVariant, fontSize = 13.sp)
                             Spacer(Modifier.height(12.dp))
                             PillButton("Cancel", onCancel)
                         }

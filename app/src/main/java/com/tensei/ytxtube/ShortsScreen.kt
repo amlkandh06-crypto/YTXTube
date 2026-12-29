@@ -771,8 +771,7 @@ fun ShortsScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "2X Speed",
+                                Text(I18n.t("ui_2x_speed", "2X Speed"),
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp,
@@ -1107,8 +1106,7 @@ private fun ShortsTopBar(
     ) {
         ShortsCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, backdrop, glass)
         Spacer(Modifier.width(8.dp))
-        Text(
-            "Shorts",
+        Text(I18n.t("ui_shorts", "Shorts"),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -1316,8 +1314,7 @@ private fun ShortsDetails(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(5.dp))
-            Text(
-                "Shorts",
+            Text(I18n.t("ui_shorts", "Shorts"),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,

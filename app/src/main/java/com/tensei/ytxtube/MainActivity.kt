@@ -1111,7 +1111,7 @@ fun YtxTubeApp() {
                             if (showPlayer) player.expanded = false
                         },
                     ) {
-                        Text("VIEW", fontWeight = FontWeight.Bold, color = c.primary, fontSize = 13.sp)
+                        Text(I18n.t("ui_view", "VIEW"), fontWeight = FontWeight.Bold, color = c.primary, fontSize = 13.sp)
                     }
                 }
             }

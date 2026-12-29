@@ -72,6 +72,17 @@ object LanguageSettings {
         LanguageItem("ms", "Malay", "Bahasa Melayu"),
     )
 
+    /**
+     * Languages the app can actually render. Offering 38 in the picker while only 17
+     * have a dictionary meant choosing Thai or Polish left most of the UI in English;
+     * the list now only shows what is really translated, plus "auto".
+     */
+    val TRANSLATED_LANGUAGES: List<LanguageItem> by lazy {
+        ALL_LANGUAGES.filter { item ->
+            item.code == "auto" || TRANSLATIONS.containsKey(item.code.substringBefore('-'))
+        }
+    }
+
     fun init(context: Context) {
         val p = context.getSharedPreferences("language_settings", Context.MODE_PRIVATE).also { prefs = it }
         currentCode = p.getString("language_code", "auto") ?: "auto"

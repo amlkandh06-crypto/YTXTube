@@ -87,8 +87,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 26.dp),
         ) {
-            Text(
-                "Download video",
+            Text(I18n.t("ui_download_video", "Download video"),
                 fontFamily = RoundedHeavy,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
@@ -130,8 +129,7 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(30.dp), strokeWidth = 3.dp)
                 }
-                options!!.isEmpty() -> Text(
-                    "This video has no downloadable qualities.",
+                options!!.isEmpty() -> Text(I18n.t("ui_this_video_has_no_downloadable_qualities", "This video has no downloadable qualities."),
                     color = c.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(vertical = 16.dp),
@@ -393,20 +391,20 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     when (task.status) {
                         DownloadStatus.Downloading, DownloadStatus.Queued, DownloadStatus.Processing -> DropdownMenuItem(
-                            text = { Text("Pause") },
+                            text = { Text(I18n.t("ui_pause", "Pause")) },
                             onClick = { menu = false; Downloads.pause(task) },
                         )
                         DownloadStatus.Paused, DownloadStatus.Failed -> DropdownMenuItem(
-                            text = { Text("Resume") },
+                            text = { Text(I18n.t("ui_resume", "Resume")) },
                             onClick = { menu = false; Downloads.resume(task) },
                         )
                         DownloadStatus.Complete -> DropdownMenuItem(
-                            text = { Text("Play offline") },
+                            text = { Text(I18n.t("ui_play_offline", "Play offline")) },
                             onClick = { menu = false; onOpen?.invoke() },
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Delete", color = c.error) },
+                        text = { Text(I18n.t("ui_delete", "Delete"), color = c.error) },
                         onClick = { menu = false; Downloads.remove(task) },
                     )
                 }

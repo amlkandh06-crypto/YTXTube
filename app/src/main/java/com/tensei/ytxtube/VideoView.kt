@@ -729,8 +729,7 @@ fun VideoContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(formatDuration(state.scrubPreviewMs ?: state.positionMs), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            " / " + formatDuration(state.durationMs),
+                        Text(I18n.t("ui_text", " / ") + formatDuration(state.durationMs),
                             color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
@@ -902,7 +901,7 @@ fun VideoContent(
                     Icon(Icons.Rounded.LockOpen, "Unlock screen", tint = Color.White, modifier = Modifier.size(20.dp))
                     if (lockHint) {
                         Spacer(Modifier.height(4.dp))
-                        Text("Hold to unlock", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(I18n.t("ui_hold_to_unlock", "Hold to unlock"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1102,8 +1101,7 @@ private fun SkippedNote(state: PlayerState, modifier: Modifier) {
             "Skipped ${formatDuration(skip.segment.lengthMs)} ${skip.segment.category.short}",
             color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
         )
-        Text(
-            "Undo",
+        Text(I18n.t("ui_undo", "Undo"),
             color = skip.segment.category.color, fontSize = 12.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.pressable { state.undoSkip(skip) }.padding(horizontal = 10.dp, vertical = 8.dp),
         )
@@ -1133,8 +1131,7 @@ fun QualitySheet(state: PlayerState, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "Quality",
+                Text(I18n.t("ui_quality", "Quality"),
                     fontFamily = RoundedHeavy,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
@@ -1451,7 +1448,7 @@ private fun BoxScope.ErrorPanel(message: String, onRetry: () -> Unit, onCollapse
         Spacer(Modifier.height(12.dp))
         Box(
             Modifier.pressable(onClick = onRetry).clip(CircleShape).background(Color.White).padding(horizontal = 18.dp, vertical = 9.dp),
-        ) { Text("Try again", color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        ) { Text(I18n.t("ui_try_again", "Try again"), color = Color(0xFF141414), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
     }
 }
 

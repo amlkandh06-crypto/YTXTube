@@ -19,6 +19,7 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 | 8 | 10 new unit tests for quality tiers, thumbnail URLs, version comparison and Shorts detection | `app/src/test/.../QualityAndUrlTest.kt` |
 | 10 | One mux entry point (`muxInto`); the duplicated fallback path removed. The two muxers stay because they do different jobs (Media3 faststart for MP4, platform muxer for WebM) | `Downloads.kt` |
 | 13 | Session config refreshes hourly (was 6-hourly) and a 200 response with no YouTube payload now counts as a rotted session and triggers the same refresh-and-retry | `Account.kt` |
+| 6 | 73 hardcoded English strings now go through `I18n.t(key, english)` (69 keys, English fallback), and the language picker only lists languages that really have a dictionary | `Comments.kt`, `DownloadsUi.kt`, `LiveChat.kt`, `MainActivity.kt`, `MusicScreen.kt`, `PlayerSheets.kt`, `PlayerUi.kt`, `Screens.kt`, `SettingsScreen.kt`, `Sheets.kt`, `ShortsScreen.kt`, `SignIn.kt`, `SpeedPanel.kt`, `UiKit.kt`, `Updates.kt`, `VideoView.kt`, `LanguageSettings.kt` |
 | 14 | Audited all 20 `contentDescription = null` icons: every one is either decorative or sits beside text that already labels the control, so they stay null on purpose. No control is left unlabelled | (audit only) |
 
 ## Not done yet
@@ -26,8 +27,7 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 | # | Item | Why it is still open |
 |---|------|----------------------|
 | 2 | Downloads write to app-private storage and are published to `Download/YTXTube Downloads` through MediaStore; the folder picker now stores a relative path instead of a raw File path | `Downloads.kt`, `SettingsScreen.kt`, `DownloadsUi.kt` |
-| 4 | Split `YtxTubeApp` (855 lines) | Large mechanical refactor, best done with a compiler in the loop |
-| 6b | 20 untranslated languages | Left in the list on purpose until they have real translations; see note below |
+| 4 | Split `YtxTubeApp` (855 lines) | **Not done.** The function owns ~40 local values and effects; extracting them safely means inventing a state holder and every parameter list blind, with no compiler to check the result. Deferred on purpose rather than risking a build that does not compile. |
 
 ## Build status
 

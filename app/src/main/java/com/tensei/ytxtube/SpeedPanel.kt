@@ -287,8 +287,8 @@ private fun RememberCheck(checked: Boolean, modifier: Modifier, onToggle: () -> 
         }
         Spacer(Modifier.width(13.dp))
         Column {
-            Text("Remember for every video", fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-            Text("Until you set it back to 1×", color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(I18n.t("ui_remember_for_every_video", "Remember for every video"), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            Text(I18n.t("ui_until_you_set_it_back_to_1", "Until you set it back to 1×"), color = c.onSurfaceVariant, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -281,8 +281,7 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White))
-            Text(
-                "LIVE",
+            Text(I18n.t("ui_live", "LIVE"),
                 color = Color.White,
                 fontSize = fontSize,
                 lineHeight = fontSize,

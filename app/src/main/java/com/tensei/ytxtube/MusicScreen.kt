@@ -677,8 +677,7 @@ fun MusicTrackOptionsSheet(
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(16.dp))
-                Text(
-                    "Play next",
+                Text(I18n.t("ui_play_next", "Play next"),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
@@ -705,14 +704,12 @@ fun MusicTrackOptionsSheet(
                 )
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text(
-                        "Download (Audio only)",
+                    Text(I18n.t("ui_download_audio_only", "Download (Audio only)"),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = c.onSurface,
                     )
-                    Text(
-                        "High quality audio (256 kbps)",
+                    Text(I18n.t("ui_high_quality_audio_256_kbps", "High quality audio (256 kbps)"),
                         fontSize = 11.5.sp,
                         color = c.onSurfaceVariant.copy(alpha = 0.7f),
                     )
@@ -738,8 +735,7 @@ fun MusicTrackOptionsSheet(
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(16.dp))
-                Text(
-                    "Share track",
+                Text(I18n.t("ui_share_track", "Share track"),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = c.onSurface,
@@ -949,8 +945,7 @@ private fun DedicatedMusicSearchView(
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
-                            Text(
-                                "Search songs, artists, albums...",
+                            Text(I18n.t("ui_search_songs_artists_albums", "Search songs, artists, albums..."),
                                 fontSize = 14.sp,
                                 color = c.onSurfaceVariant.copy(alpha = 0.6f),
                             )
@@ -1008,8 +1003,7 @@ private fun DedicatedMusicSearchView(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
-                        Text(
-                            "Top Results",
+                        Text(I18n.t("ui_top_results", "Top Results"),
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -1067,8 +1061,7 @@ private fun DedicatedMusicSearchView(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item {
-                        Text(
-                            "Trending Music Searches",
+                        Text(I18n.t("ui_trending_music_searches", "Trending Music Searches"),
                             fontFamily = RoundedHeavy,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,

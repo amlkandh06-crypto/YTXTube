@@ -298,14 +298,13 @@ fun CommentsCard(state: CommentsState, onOpen: () -> Unit, live: Boolean = false
         }
         Spacer(Modifier.height(4.dp))
         if (live) {
-            Text(
-                "Chat is live — tap to join the conversation.",
+            Text(I18n.t("ui_chat_is_live_tap_to_join_the_conversatio", "Chat is live — tap to join the conversation."),
                 color = c.onSurfaceVariant,
                 fontSize = 12.sp,
             )
         } else {
             when {
-                state.disabled -> Text("Comments are turned off for this video.", color = c.onSurfaceVariant, fontSize = 12.sp)
+                state.disabled -> Text(I18n.t("ui_comments_are_turned_off_for_this_video", "Comments are turned off for this video."), color = c.onSurfaceVariant, fontSize = 12.sp)
                 first != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     ChannelAvatar(first.avatar, first.author, size = 22)
                     Spacer(Modifier.width(8.dp))
