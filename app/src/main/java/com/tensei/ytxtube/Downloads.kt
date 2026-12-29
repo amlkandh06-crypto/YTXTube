@@ -1463,6 +1463,9 @@ object Downloads {
                 val height = Regex("\\[(\\d+)p]").find(label)?.groupValues?.get(1)?.toIntOrNull()
                     ?: if (audio) 0 else -1
                 if (height < 0) return@forEach
+                // The same video can sit in both the old and the new folder, and in more
+                // than one quality. One row per video and height keeps the list honest.
+                if (tasks.any { it.videoId == id && it.height == height }) return@forEach
                 tasks.add(
                     DownloadTask(
                         videoId = id,

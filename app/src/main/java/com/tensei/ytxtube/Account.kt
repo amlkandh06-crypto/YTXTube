@@ -664,16 +664,20 @@ object Account {
         // these two keys again except init(), so a deferred write cannot be read stale.
         val snapshot = array.toString()
         val active = activeAccountId
-        if (blocking) {
-            // Sign-out and account switch must survive the process being killed right
-            // after, so these two writes wait for the disk instead of going to io.
-            store?.putBlocking(KEY_ACCOUNTS, snapshot)
-            store?.putBlocking(KEY_ACTIVE, active)
-            return
-        }
+        // The snapshot is built here (cheap, in memory) and written on io: encrypting with
+        // the Keystore and touching the disk on the UI thread is what made a sign-out tap
+        // stall. Sign-out and account switch ask for commit() so the write survives the
+        // process being killed right after, everything else uses apply().
         io.launch {
-            store?.put(KEY_ACCOUNTS, snapshot)
-            store?.put(KEY_ACTIVE, active)
+            runCatching {
+                if (blocking) {
+                    store?.putBlocking(KEY_ACCOUNTS, snapshot)
+                    store?.putBlocking(KEY_ACTIVE, active)
+                } else {
+                    store?.put(KEY_ACCOUNTS, snapshot)
+                    store?.put(KEY_ACTIVE, active)
+                }
+            }.onFailure { android.util.Log.w("Account", "could not persist the account snapshot", it) }
         }
     }
 
