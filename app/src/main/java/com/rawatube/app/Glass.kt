@@ -198,7 +198,7 @@ fun Modifier.liquidGlass(backdrop: Backdrop, spec: GlassSpec): Modifier =
  * Liquid Glass off: with no glass there is nothing to sample, and a weak device stops paying
  * for a layer nothing reads.
  */
-fun Modifier.glassSource(backdrop: Backdrop): Modifier =
+fun Modifier.glassSource(backdrop: com.kyant.backdrop.backdrops.LayerBackdrop): Modifier =
     if (GlassQuality.effectsSupported) layerBackdrop(backdrop) else this
 
 private fun Modifier.fallbackGlass(spec: GlassSpec): Modifier =
