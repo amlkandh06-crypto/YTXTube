@@ -245,9 +245,14 @@ object Downloads {
             ?.takeIf { it.isNotBlank() }
             ?: (Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR)
         initialized = true
-        migrateLegacyFolder()
-        restore()
-        persist()
+        // Parsing the saved list, moving the old folder and listing the download folders is
+        // disk work that used to run before the first frame. `tasks` is a SnapshotStateList,
+        // so the list fills in as soon as this finishes and nothing on the first screen waits.
+        scope.launch {
+            migrateLegacyFolder()
+            restore()
+            persist()
+        }
     }
 
     fun setCustomDownloadDir(newDir: File) {

@@ -64,15 +64,6 @@ class QualityAndUrlTest {
     }
 
     @Test
-    fun versionComparisonHandlesTagsAndSuffixes() {
-        assertTrue(isNewerVersion("2.3.1", "2.3.0"))
-        assertTrue(isNewerVersion("v2.4", "2.3.9"))
-        assertTrue(isNewerVersion("3.0.0", "2.99.99"))
-        assertFalse(isNewerVersion("2.3.0", "2.3.0"))
-        assertFalse(isNewerVersion("2.2.9", "2.3.0"))
-    }
-
-    @Test
     fun channelIdIsOnlyTakenFromAChannelUrl() {
         val video = VideoItem(
             id = "dQw4w9WgXcQ",

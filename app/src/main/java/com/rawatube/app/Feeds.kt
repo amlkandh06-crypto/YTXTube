@@ -157,7 +157,7 @@ class FeedState(
 
     private companion object {
         const val FRESH_TARGET = 16
-        const val FRESH_PAGES = 5
+        const val FRESH_PAGES = 2
     }
 
     private fun friendly(t: Throwable) = when (t) {

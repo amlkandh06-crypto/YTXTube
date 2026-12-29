@@ -240,7 +240,9 @@ fun PlayerScreen(
         }
     }
     val ambientColor by animateColorAsState(dominantColor, tween(600), label = "ambient")
-    val ambientDrift = if (GlassQuality.effectsSupported) {
+    // Only drift while something is actually playing: a paused player was asking for a
+    // frame every vsync for a gradient nobody sees move.
+    val ambientDrift = if (GlassQuality.effectsSupported && state.isPlaying) {
         val ambientMotion = androidx.compose.animation.core.rememberInfiniteTransition(label = "ambientDrift")
         val drift by ambientMotion.animateFloat(
             initialValue = 0f,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,8 +31,26 @@ import kotlin.math.min
 
 object ScrubStoryboards {
     private const val TAG = "RawaTube"
+
+    /** Decoded sheets are megabytes each: 16 MiB is roughly two of the mid tier. */
+    private const val MAX_SPRITE_BYTES = 16 * 1024 * 1024
+    private const val MAX_FRAMESETS = 20
+
     private val framesets = ConcurrentHashMap<String, Frameset>()
-    private val sprites = ConcurrentHashMap<String, Bitmap>()
+
+    /**
+     * Sized in bytes, not entries: a sheet can be 2 MB or 23 MB depending on the tier
+     * YouTube published, so an entry cap says nothing about how much memory is held.
+     * Nothing here is recycled: a bitmap can still be in flight on the IO dispatcher
+     * when it is evicted, and recycling it would crash the draw.
+     */
+    private val sprites = object : LruCache<String, Bitmap>(MAX_SPRITE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
+
+    /** Last frame handed out: a drag inside one storyboard cell then allocates nothing. */
+    private var lastKey: String? = null
+    private var lastFrame: Bitmap? = null
 
     suspend fun preload(videoId: String) {
         withContext(Dispatchers.IO) { resolveFrameset(videoId) }
@@ -45,7 +64,12 @@ object ScrubStoryboards {
         val set = resolveFrameset(videoId) ?: return@withContext null
         val b = set.getFrameBoundsAt(positionMs)
         val url = set.urls.getOrNull(b[0]) ?: return@withContext null
-        val sprite = sprites[url] ?: fetchBitmap(url)?.also { sprites[url] = it } ?: return@withContext null
+        val cell = "$url#${b[1]},${b[2]},${b[3]},${b[4]}"
+        synchronized(this@ScrubStoryboards) {
+            if (cell == lastKey) lastFrame?.let { return@withContext it }
+        }
+        val sprite = sprites.get(url) ?: fetchBitmap(url)?.also { sprites.put(url, it) }
+            ?: return@withContext null
         val left = b[1].coerceIn(0, sprite.width - 1)
         val top = b[2].coerceIn(0, sprite.height - 1)
         val right = b[3].coerceIn(left + 1, sprite.width)
@@ -53,7 +77,12 @@ object ScrubStoryboards {
         val w = min(right - left, set.frameWidth)
         val h = min(bottom - top, set.frameHeight)
         if (w <= 0 || h <= 0) return@withContext null
-        Bitmap.createBitmap(sprite, left, top, w, h)
+        Bitmap.createBitmap(sprite, left, top, w, h).also { frame ->
+            synchronized(this@ScrubStoryboards) {
+                lastKey = cell
+                lastFrame = frame
+            }
+        }
     }
 
     private fun resolveFrameset(videoId: String): Frameset? {
@@ -69,6 +98,7 @@ object ScrubStoryboards {
         val byArea = sets.sortedBy { it.frameWidth * it.frameHeight }
 
         val pick = byArea.getOrNull(1) ?: byArea.firstOrNull() ?: return null
+        if (framesets.size >= MAX_FRAMESETS) framesets.clear()
         framesets[videoId] = pick
         Log.i(
             TAG,

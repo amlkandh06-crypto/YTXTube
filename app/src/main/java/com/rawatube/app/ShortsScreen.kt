@@ -146,6 +146,27 @@ import kotlin.math.absoluteValue
  * opens (see the warm-up in MainActivity) so tapping the Shorts tab shows
  * Shorts immediately instead of waiting on feed requests + extraction.
  */
+/**
+ * Prefetching the next Shorts is what makes a swipe instant, but a burst of full
+ * extractions is data the user pays for on a metered line. Three covers a fast swipe;
+ * the rest resolve on demand.
+ */
+internal object ShortsPrefetch {
+    private const val COUNT = 3
+
+    fun allowed(): Boolean = runCatching {
+        val cm = RawaTubeApplication.appContext.getSystemService(android.net.ConnectivityManager::class.java)
+            ?: return@runCatching true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@runCatching false
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }.getOrDefault(true)
+
+    fun warm(items: List<VideoItem>) {
+        if (!allowed()) return
+        StreamCache.prefetchAll(items.take(COUNT).map { it.id })
+    }
+}
+
 object ShortsWarmCache {
     @Volatile
     var page: FeedPage? = null
@@ -194,7 +215,7 @@ private class ShortsFeedState(
             seen += videos.map { it.id }
             next = warm.next
             loaded = true
-            StreamCache.prefetchAll(videos.take(3).map { it.id })
+            ShortsPrefetch.warm(videos)
         }
         scope.launch {
             runCatching { InnerTube.shorts(null, seen) }
@@ -215,7 +236,7 @@ private class ShortsFeedState(
                         // Start resolving streams the moment the list lands,
                         // not when the pager settles — extraction is the
                         // slow part, and the first Shorts should be warm.
-                        StreamCache.prefetchAll(videos.take(3).map { it.id })
+                        ShortsPrefetch.warm(videos)
                     }
                 }
                 .onFailure { if (warm == null) error = YouTube.friendlyError(it) }
@@ -264,7 +285,7 @@ private class ShortsFeedState(
                     if (newItems.isNotEmpty()) {
                         videos = videos + newItems
                         seen += newItems.map { it.id }
-                        StreamCache.prefetchAll(newItems.take(3).map { it.id })
+                        ShortsPrefetch.warm(newItems)
                     }
                     next = page.next ?: "anon_shorts:${(videos.size / 10) % 9}:start"
                 }

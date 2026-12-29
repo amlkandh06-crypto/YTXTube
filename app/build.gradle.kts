@@ -108,6 +108,13 @@ android {
     }
 }
 
+// Compose compiler reports make recomposition cost visible instead of guessed at; the
+// files land in app/build/compose_compiler/ and are read by hand.
+composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

@@ -85,10 +85,12 @@ object LanguageSettings {
         val p = context.getSharedPreferences("language_settings", Context.MODE_PRIVATE).also { prefs = it }
         currentCode = p.getString("language_code", "auto") ?: "auto"
         applyLocale(context, currentCode)
+        cachedEffectiveCode = null
     }
 
     fun choose(context: Context, code: String) {
         currentCode = code
+        cachedEffectiveCode = null
         prefs?.edit()?.putString("language_code", code)?.apply()
         applyLocale(context, code)
         version++
@@ -101,12 +103,20 @@ object LanguageSettings {
         return item?.let { "${it.nativeName} (${it.name})" } ?: currentCode
     }
 
+    // I18n.t asks for this on every visible string, and it used to recompute the locale
+    // and the string operations each time. It only changes when the language changes.
+    @Volatile
+    private var cachedEffectiveCode: String? = null
+
     fun effectiveLanguageCode(): String {
-        return if (currentCode == "auto") {
+        cachedEffectiveCode?.let { return it }
+        val code = if (currentCode == "auto") {
             Locale.getDefault().language.lowercase()
         } else {
             currentCode.substringBefore('-').lowercase()
         }
+        cachedEffectiveCode = code
+        return code
     }
 
     fun effectiveCountryCode(): String {
