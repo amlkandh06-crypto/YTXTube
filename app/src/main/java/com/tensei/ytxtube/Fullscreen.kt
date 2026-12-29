@@ -147,14 +147,20 @@ fun SystemBarsHidden(hidden: Boolean) {
 
 @Stable
 class PipController(private val activity: ComponentActivity) {
-    var active by mutableStateOf(activity.isInPictureInPictureMode)
+    // Picture-in-picture arrived in API 26 (O). The manifest feature can be present on
+    // an older device, and reading isInPictureInPictureMode or building params there
+    // throws, so every entry point checks the platform level first.
+    private val pipApi = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+
+    var active by mutableStateOf(pipApi && activity.isInPictureInPictureMode)
         private set
-    val supported = activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    val supported = pipApi && activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
     var videoBounds: Rect? = null
 
 
     fun enter(videoAspect: Float): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return false
         if (!supported) return false
 
         val ratio = videoAspect.coerceIn(0.42f, 2.38f)
@@ -185,6 +191,7 @@ class PipController(private val activity: ComponentActivity) {
 
     @Composable
     fun Bind(onClosed: () -> Unit) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
         DisposableEffect(activity) {
             val listener = Consumer<PictureInPictureModeChangedInfo> { info ->
                 active = info.isInPictureInPictureMode
