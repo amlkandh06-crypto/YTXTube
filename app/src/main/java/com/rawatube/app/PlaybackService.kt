@@ -167,9 +167,12 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         resumeSaver?.saveNow()
+        // The saver's Handler keeps ticking after the player is gone unless it is stopped.
+        resumeSaver?.detach()
         session?.run {
             // Detach first: a late onMediaItemTransition would otherwise reach a listener
             // whose executor is already shut down.
+            resumeSaver?.let { player.removeListener(it) }
             watchTime?.let { player.removeListener(it) }
             sponsorSkipper?.let { player.removeListener(it) }
             // finish() reads the player position, so it has to run before the release.
@@ -182,6 +185,7 @@ class PlaybackService : MediaLibraryService() {
         watchTime?.release()
         sponsorSkipper?.release()
         sponsorSkipper = null
+        resumeSaver = null
         session = null
         resolver.shutdown()
         super.onDestroy()

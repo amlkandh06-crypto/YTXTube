@@ -84,9 +84,19 @@ class ResumeSaver(private val player: Player) : Player.Listener {
 
     fun saveNow() {
         val id = player.currentMediaItem?.mediaId ?: return
-        lastId = id
+        // A different item has its own length. Carrying the previous one over would write
+        // the last video's duration onto this one and corrupt its saved progress.
+        if (id != lastId) {
+            lastId = id
+            lastDuration = 0L
+        }
         player.duration.takeIf { it > 0 }?.let { lastDuration = it }
         ResumeStore.save(id, player.currentPosition, lastDuration)
+    }
+
+    /** Stops the five-second save tick so no callback outlives the service. */
+    fun detach() {
+        handler.removeCallbacks(tick)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {

@@ -97,6 +97,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -357,16 +358,17 @@ fun RawaTubeApp() {
     var openSearch by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var isShortsCommentsOpen by remember { mutableStateOf(false) }
+    // Tabs that are not on screen leave the composition to save memory; this holder keeps
+    // their saveable state (scroll positions, filter chips) so they come back as they were.
+    val tabState = rememberSaveableStateHolder()
 
 
     // Entering Shorts pauses playback; leaving it resumes only if Shorts was the reason it
-    // stopped, so a pause the user made by hand stays paused.
+    // stopped, so a pause the user made by hand stays paused. The check lives in
+    // resumeAfterShorts itself (the pausedForShorts flag), so it runs on every exit
+    // including the music tab, where the old music-mode condition skipped it.
     LaunchedEffect(tab) {
-        if (tab == Tab.Shorts) {
-            player.pauseForShorts()
-        } else if (player.isMusicMode) {
-            player.resumeAfterShorts()
-        }
+        if (tab == Tab.Shorts) player.pauseForShorts() else player.resumeAfterShorts()
     }
     LaunchedEffect(ShortsSuggestionSettings.enabled) {
         if (!ShortsSuggestionSettings.enabled && tab == Tab.Shorts) tab = Tab.Home
@@ -747,10 +749,10 @@ fun RawaTubeApp() {
                     cameraDistance = 16f
                 }
         ) {
-        // The tabs stay composed instead of being disposed by AnimatedContent: a tab that
-        // is disposed loses its feed state and its scroll position, which is why the music
-        // screen reloaded from scratch on every visit. Music is kept alive even when hidden
-        // because it owns the audio state; the others are cheap to rebuild.
+        // A tab that leaves the screen is disposed instead of being stacked in memory; its
+        // saveable state goes to tabState and comes back when it returns, so Home, Library
+        // and Downloads keep their scroll position. Music stays composed even when hidden
+        // because MusicFeedState is not saveable and it owns the audio state.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -770,44 +772,46 @@ fun RawaTubeApp() {
                             .fillMaxSize()
                             .graphicsLayer { alpha = tabAlpha },
                     ) {
-                        when (t) {
-                            Tab.Home -> HomeScreen(
-                                lib, contentPadding, onOpen = player::open, onSearch = { openSearch = true },
-                                onSignIn = { signingIn = true }, onAccount = { openSettings = true },
-                                onOpenShorts = { item -> shortsEntry = item },
-                                scrollToTop = scrollToTop[Tab.Home] ?: 0,
-                            )
-                            Tab.Music -> MusicScreen(
-                                lib, contentPadding, onOpen = player::openMusic, onSearch = { openSearch = true },
-                                onAccount = { openSettings = true },
-                                onPlayNext = player::playNextMusic,
-                                onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
-                                scrollToTop = scrollToTop[Tab.Music] ?: 0,
-                            )
-                            Tab.Library -> LibraryScreen(
-                                lib, contentPadding, onOpen = player::open, onOpenPlaylist = { ref -> if (ref.id == "DL") tab = Tab.Downloads else openPlaylist = ref },
-                                onOpenShorts = { shortsEntry = it },
-                                onOpenChannel = { url ->
-                                    player.expanded = false
-                                    if (channelState?.url != url) channelState = ChannelState(url, scope)
-                                    openChannel = url
-                                },
-                                onOpenAllSubscriptions = { openAllSubscriptions = true },
-                                onSearch = { openSearch = true },
-                                onSignIn = { signingIn = true }, onAccount = { openSettings = true },
-                                scrollToTop = scrollToTop[Tab.Library] ?: 0,
-                            )
-                            Tab.Downloads -> DownloadsScreen(
-                                contentPadding,
-                                onOpen = player::open,
-                                onOpenMusic = player::openMusic,
-                                onBrowse = { tab = Tab.Home },
-                                onBrowseMusic = { tab = Tab.Music },
-                                onSearch = { openSearch = true },
-                                onAccount = { openSettings = true },
-                                scrollToTop = scrollToTop[Tab.Downloads] ?: 0,
-                            )
-                            Tab.Shorts -> Unit
+                        tabState.SaveableStateProvider(t.name) {
+                            when (t) {
+                                Tab.Home -> HomeScreen(
+                                    lib, contentPadding, onOpen = player::open, onSearch = { openSearch = true },
+                                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
+                                    onOpenShorts = { item -> shortsEntry = item },
+                                    scrollToTop = scrollToTop[Tab.Home] ?: 0,
+                                )
+                                Tab.Music -> MusicScreen(
+                                    lib, contentPadding, onOpen = player::openMusic, onSearch = { openSearch = true },
+                                    onAccount = { openSettings = true },
+                                    onPlayNext = player::playNextMusic,
+                                    onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
+                                    scrollToTop = scrollToTop[Tab.Music] ?: 0,
+                                )
+                                Tab.Library -> LibraryScreen(
+                                    lib, contentPadding, onOpen = player::open, onOpenPlaylist = { ref -> if (ref.id == "DL") tab = Tab.Downloads else openPlaylist = ref },
+                                    onOpenShorts = { shortsEntry = it },
+                                    onOpenChannel = { url ->
+                                        player.expanded = false
+                                        if (channelState?.url != url) channelState = ChannelState(url, scope)
+                                        openChannel = url
+                                    },
+                                    onOpenAllSubscriptions = { openAllSubscriptions = true },
+                                    onSearch = { openSearch = true },
+                                    onSignIn = { signingIn = true }, onAccount = { openSettings = true },
+                                    scrollToTop = scrollToTop[Tab.Library] ?: 0,
+                                )
+                                Tab.Downloads -> DownloadsScreen(
+                                    contentPadding,
+                                    onOpen = player::open,
+                                    onOpenMusic = player::openMusic,
+                                    onBrowse = { tab = Tab.Home },
+                                    onBrowseMusic = { tab = Tab.Music },
+                                    onSearch = { openSearch = true },
+                                    onAccount = { openSettings = true },
+                                    scrollToTop = scrollToTop[Tab.Downloads] ?: 0,
+                                )
+                                Tab.Shorts -> Unit
+                            }
                         }
                     }
                 }

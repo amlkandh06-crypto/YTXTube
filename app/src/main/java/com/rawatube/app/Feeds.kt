@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -250,7 +251,20 @@ fun FeedList(
     }
     val list = rememberScrollToTop(scrollToTop)
 
-    LaunchedEffect(feed.generation, filterScrollKey) { list.scrollToItem(0) }
+    // Jumping back to the top belongs to a real feed change: a refresh that bumps the
+    // generation, or a different filter. A tab that was disposed and restored comes back
+    // with its saved scroll position, and its first composition must not read the current
+    // generation as a change, or every return would jump to the top.
+    var seenGeneration by rememberSaveable { mutableStateOf(feed.generation) }
+    var seenFilter by rememberSaveable { mutableStateOf(filterScrollKey?.toString().orEmpty()) }
+    LaunchedEffect(feed.generation, filterScrollKey) {
+        val filter = filterScrollKey?.toString().orEmpty()
+        if (feed.generation != seenGeneration || filter != seenFilter) {
+            seenGeneration = feed.generation
+            seenFilter = filter
+            list.scrollToItem(0)
+        }
+    }
     val nearEnd by remember {
         derivedStateOf {
             val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0

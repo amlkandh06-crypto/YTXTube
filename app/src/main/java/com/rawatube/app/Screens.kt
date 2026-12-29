@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -188,7 +189,9 @@ fun HomeScreen(
     scrollToTop: Int = 0,
 ) {
     val signedIn = Account.signedIn
-    var activeFilter by remember { mutableStateOf(HomeFilter.All) }
+    // Saveable so the chosen filter survives the tab leaving and re-entering the
+    // composition, which is what keeps the restored scroll position pointing at the same list.
+    var activeFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
     LaunchedEffect(signedIn) {
         if (lib.home.videos.isEmpty()) lib.home.ensureLoaded()
         if (signedIn && lib.channels.isEmpty()) lib.loadChannels()
