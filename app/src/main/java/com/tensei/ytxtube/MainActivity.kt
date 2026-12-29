@@ -469,7 +469,10 @@ fun YtxTubeApp() {
     }
 
 
-    val activity = LocalContext.current as Activity
+    // LocalActivity is the supported way to reach the host activity; casting the context
+    // is what lint's ContextCastToActivity warns about.
+    val activity = androidx.activity.compose.LocalActivity.current
+        ?: error("YtxTubeApp must be hosted by an Activity")
     val mainActivity = activity as? MainActivity
     val orientation = rememberOrientationController(activity)
     val playerOpen = player.current != null && player.expanded
