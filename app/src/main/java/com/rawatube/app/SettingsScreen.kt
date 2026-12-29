@@ -224,7 +224,7 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF132818))
+                                    .background(c.tertiaryContainer)
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -233,12 +233,12 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF2ECC71))
+                                            .background(c.onTertiaryContainer)
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = I18n.t("up_to_date", "Up to date"),
-                                        color = Color(0xFF2ECC71),
+                                        color = c.onTertiaryContainer,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp,
                                     )
@@ -470,13 +470,13 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF132818)),
+                                .background(c.tertiaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Check,
                                 contentDescription = null,
-                                tint = Color(0xFF2ECC71),
+                                tint = c.onTertiaryContainer,
                                 modifier = Modifier.size(22.dp),
                             )
                         }

@@ -22,6 +22,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -157,8 +158,8 @@ fun <T> MotionContent(
     }
 }
 
-/** YouTube-ish blue, visible on light, dark and video surfaces. */
-internal val TvFocusColor = Color(0xFF3EA6FF)
+/** Falls back to the theme accent, so the remote's focus ring follows the palette. */
+internal val TvFocusColor: Color? = null
 
 /**
  * Draws a focus ring around any surface and grows it slightly while focused, so a D-pad remote
@@ -166,8 +167,9 @@ internal val TvFocusColor = Color(0xFF3EA6FF)
  */
 fun Modifier.tvFocusRing(
     radius: androidx.compose.ui.unit.Dp = 22.dp,
-    color: Color = TvFocusColor,
+    color: Color? = TvFocusColor,
 ): Modifier = composed {
+    val ringColor = color ?: MaterialTheme.colorScheme.primary
     var focused by remember { mutableStateOf(false) }
     // The ring used to appear fully formed. It now grows in with the surface and carries a
     // soft halo, which is what makes the focused card readable from across the room.
@@ -187,14 +189,14 @@ fun Modifier.tvFocusRing(
             if (glow > 0f) {
                 val stroke = 2.dp.toPx()
                 drawRoundRect(
-                    color = color.copy(alpha = 0.26f * glow),
+                    color = ringColor.copy(alpha = 0.26f * glow),
                     topLeft = Offset(-stroke * 2f, -stroke * 2f),
                     size = Size(size.width + stroke * 4f, size.height + stroke * 4f),
                     cornerRadius = CornerRadius(radius.toPx() + stroke * 2f, radius.toPx() + stroke * 2f),
                     style = Stroke(stroke * 3f),
                 )
                 drawRoundRect(
-                    color = color.copy(alpha = glow),
+                    color = ringColor.copy(alpha = glow),
                     topLeft = Offset(stroke / 2f, stroke / 2f),
                     size = Size(size.width - stroke, size.height - stroke),
                     cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),

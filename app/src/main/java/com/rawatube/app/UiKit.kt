@@ -287,11 +287,12 @@ fun Thumbnail(
 @Composable
 fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = false, isLive: Boolean = false) {
     if (isLive) {
+        val c = MaterialTheme.colorScheme
         val fontSize = if (small) 10.sp else 11.sp
         Row(
             modifier = modifier
                 .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFFCC0000))
+                .background(c.error)
                 .padding(horizontal = if (small) 5.dp else 6.dp, vertical = if (small) 1.5.dp else 2.5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),

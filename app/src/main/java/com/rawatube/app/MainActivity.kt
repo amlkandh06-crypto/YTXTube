@@ -116,6 +116,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -162,7 +163,20 @@ class MainActivity : ComponentActivity() {
 
         // The notification permission is asked for the first time something actually
         // needs it (first playback or download), not before the user has done anything.
-        setContent { RawaTubeTheme { RawaTubeApp() } }
+        setContent {
+            RawaTubeTheme {
+                // The window background was a fixed colour in themes.xml, so with any theme
+                // but the default there was a wrong-coloured frame before Compose drew. Keep
+                // it on the theme surface instead.
+                val window = (LocalView.current.context as? Activity)?.window
+                SideEffect {
+                    window?.setBackgroundDrawable(
+                        android.graphics.drawable.ColorDrawable(MaterialTheme.colorScheme.surface.toArgb()),
+                    )
+                }
+                RawaTubeApp()
+            }
+        }
     }
 
     override fun onResume() {

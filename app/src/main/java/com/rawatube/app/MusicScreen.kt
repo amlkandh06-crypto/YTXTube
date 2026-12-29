@@ -534,16 +534,14 @@ private fun MusicScreenHeader(
                 .size(34.dp, 26.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF1D3A3E), Color(0xFF2E5A5F)),
-                    ),
+                    Brush.linearGradient(listOf(c.primary, c.tertiary)),
                 ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = Color.White,
+                tint = c.onPrimary,
                 modifier = Modifier.size(17.dp),
             )
         }

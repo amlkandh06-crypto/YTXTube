@@ -1114,9 +1114,7 @@ private fun RowScope.MiniDetails(state: PlayerState, interactive: Boolean) {
                     .fillMaxHeight()
                     .fillMaxWidth(progress)
                     .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFFFF2D55), Color(0xFFFF0000)),
-                        ),
+                        Brush.horizontalGradient(listOf(c.primary, c.tertiary)),
                     ),
             )
         }
@@ -1365,7 +1363,7 @@ fun BitChordMusicPlayer(
                     Icon(
                         if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Like",
-                        tint = if (liked) Color(0xFFFF2D55) else c.onSurfaceVariant,
+                        tint = if (liked) c.primary else c.onSurfaceVariant,
                         modifier = Modifier.size(28.dp),
                     )
                 }

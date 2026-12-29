@@ -1199,6 +1199,7 @@ private fun ShortsRail(
     backdrop: Backdrop,
     glass: GlassSpec,
 ) {
+    val c = MaterialTheme.colorScheme
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1207,7 +1208,7 @@ private fun ShortsRail(
         ShortsAction(
             icon = Icons.Rounded.ThumbUp,
             label = countLabel(likeCount, I18n.t("like", "Like")),
-            tint = if (liked) Color(0xFFFF2D55) else Color.White,
+            tint = if (liked) c.primary else Color.White,
             active = liked,
             backdrop = backdrop,
             glass = glass,
@@ -1216,7 +1217,7 @@ private fun ShortsRail(
         ShortsAction(
             icon = Icons.Rounded.ThumbDown,
             label = countLabel(dislikes, I18n.t("dislike", "Dislike")),
-            tint = if (disliked) Color(0xFFFF2D55) else Color.White,
+            tint = if (disliked) c.primary else Color.White,
             active = disliked,
             backdrop = backdrop,
             glass = glass,
