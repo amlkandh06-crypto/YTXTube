@@ -129,8 +129,11 @@ object Downloads {
     private const val MAX_ACTIVE = 2
     /** Folder the app publishes finished downloads into. */
     const val PUBLISH_DIR = "RawaTube Downloads"
-    /** Folder the app used before it was renamed; still read, never written. */
-    const val LEGACY_PUBLISH_DIR = "YTXTube Downloads"
+    /**
+     * The folder name the app used before the rename. Kept only so migrateLegacyFolder() can
+     * find a user's existing downloads and move them across; nothing writes to it.
+     */
+    private const val LEGACY_PUBLISH_DIR = "YTXTube Downloads"
     private const val PERSIST_KEY = "tasks"
     private const val PREFS = "downloads"
 
@@ -161,6 +164,26 @@ object Downloads {
         get() = runCatching {
             File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS + "/" + LEGACY_PUBLISH_DIR)
         }.getOrNull()
+    /**
+     * One-time move out of the folder the app used before it was renamed. Files are moved,
+     * never deleted: if a move fails the file stays where it is and the failure is logged,
+     * and the old folder is only removed once it is empty.
+     */
+    private fun migrateLegacyFolder() {
+        val old = legacyDir ?: return
+        if (!old.isDirectory) return
+        runCatching {
+            val target = currentDownloadDir.apply { runCatching { mkdirs() } }
+            old.listFiles()?.forEach { file ->
+                val dest = File(target, file.name)
+                if (dest.exists()) return@forEach
+                runCatching { file.renameTo(dest) }
+                    .onFailure { Log.w(TAG, "could not move ${file.name} out of the old folder", it) }
+            }
+            if (old.listFiles()?.isEmpty() != false) old.delete()
+        }.onFailure { Log.w(TAG, "old download folder migration failed", it) }
+    }
+
     private var appContext: Context? = null
     private lateinit var prefs: android.content.SharedPreferences
 
@@ -222,6 +245,7 @@ object Downloads {
             ?.takeIf { it.isNotBlank() }
             ?: (Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR)
         initialized = true
+        migrateLegacyFolder()
         restore()
         persist()
     }
@@ -256,7 +280,7 @@ object Downloads {
 
     fun currentPublishPath(): String = publishPath
 
-    /** Sets the destination folder, as a path relative to shared storage, e.g. "Music/YTXTube". */
+    /** Sets the destination folder, as a path relative to shared storage, e.g. "Music/RawaTube". */
     fun setPublishPath(relative: String) {
         val clean = relative.trim().trim('/').ifBlank { Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR }
         publishPath = clean
@@ -293,7 +317,7 @@ object Downloads {
                 uri
             }
         } else {
-            // publishPath is relative to shared storage ("Music/YTXTube"), so the old
+            // publishPath is relative to shared storage ("Music/RawaTube"), so the old
             // substringAfterLast('/') dropped the first segment and always wrote to Download/.
             val destDir = File(Environment.getExternalStorageDirectory(), publishPath)
                 .apply { runCatching { mkdirs() } }
