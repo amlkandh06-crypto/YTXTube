@@ -1,5 +1,6 @@
 package com.tensei.ytxtube
 
+import android.content.ContentValues
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -88,9 +89,13 @@ class DownloadTask(
             else -> 0f
         }
 
+    /** The work copy: private storage while downloading, deleted once the file is published. */
     val file: File get() = Downloads.fileFor(fileName)
-    val localUri: String get() = Uri.fromFile(file).toString()
-    val played: Boolean get() = status == DownloadStatus.Complete && file.exists()
+    /** content:// URI of the published file in Download/YTXTube Downloads, when it has one. */
+    var savedUri by mutableStateOf<String?>(null)
+        internal set
+    val localUri: String get() = savedUri ?: Uri.fromFile(file).toString()
+    val played: Boolean get() = status == DownloadStatus.Complete && (savedUri != null || file.exists())
 }
 
 
@@ -178,6 +183,7 @@ object Downloads {
     private val lastReport = ConcurrentHashMap<String, Long>()
 
     private const val KEY_CUSTOM_DIR = "custom_download_dir"
+    private const val KEY_PUBLISH_PATH = "publish_path"
 
     val currentDownloadDir: File get() = if (::dir.isInitialized) dir else defaultDownloadDir()
 
@@ -197,6 +203,9 @@ object Downloads {
             defaultDownloadDir()
         }
         dir = targetDir.apply { runCatching { mkdirs() } }
+        publishPath = prefs.getString(KEY_PUBLISH_PATH, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: (Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads")
         initialized = true
         restore()
         persist()
@@ -214,7 +223,96 @@ object Downloads {
         prefs.edit().remove(KEY_CUSTOM_DIR).apply()
     }
 
-    fun fileFor(name: String): File = File(dir, name)
+    /**
+     * Downloads are written to app-private storage and only copied into the shared
+     * Download folder when they are finished. That keeps random-access chunking and
+     * resumption working on every Android version: since Android 10 the shared folder
+     * is only reachable through MediaStore, which cannot be written at random offsets.
+     */
+    private fun workDir(): File {
+        val ctx = appContext ?: return dir
+        return File(ctx.filesDir, "downloads").apply { runCatching { mkdirs() } }
+    }
+
+    fun fileFor(name: String): File = File(workDir(), name)
+
+    /** Folder inside shared storage that finished downloads are published to. */
+    private var publishPath: String = Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads"
+
+    fun currentPublishPath(): String = publishPath
+
+    /** Sets the destination folder, as a path relative to shared storage, e.g. "Music/YTXTube". */
+    fun setPublishPath(relative: String) {
+        val clean = relative.trim().trim('/').ifBlank { Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads" }
+        publishPath = clean
+        prefs?.edit()?.putString(KEY_PUBLISH_PATH, clean)?.apply()
+    }
+
+    /** Copies a finished download into the shared Download folder and returns its URI. */
+    private fun publishFinal(task: DownloadTask, source: File): Uri? {
+        val ctx = appContext ?: return null
+        val mime = if (task.container == "webm") "video/webm" else "video/mp4"
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = ctx.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, task.fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, publishPath)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = runCatching {
+                resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            }.getOrNull() ?: return null
+            val ok = runCatching {
+                resolver.openOutputStream(uri)?.use { out ->
+                    source.inputStream().use { input -> input.copyTo(out, 128 * 1024) }
+                } ?: error("no output stream")
+                val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                resolver.update(uri, done, null, null)
+                true
+            }.getOrDefault(false)
+            if (!ok) {
+                runCatching { resolver.delete(uri, null, null) }
+                null
+            } else {
+                uri
+            }
+        } else {
+            val destDir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                publishPath.substringAfterLast('/'),
+            ).apply { runCatching { mkdirs() } }
+            val dest = File(destDir, task.fileName)
+            runCatching {
+                source.copyTo(dest, overwrite = true)
+                MediaScannerConnection.scanFile(ctx, arrayOf(dest.absolutePath), arrayOf(mime), null)
+                Uri.fromFile(dest)
+            }.getOrNull()
+        }
+    }
+
+    /** Publishes the finished work file and drops the private copy. */
+    private fun deliver(task: DownloadTask, work: File) {
+        if (!work.exists() || work.length() <= 0L) throw IOException("Could not finish the download")
+        val published = publishFinal(task, work)
+        if (published != null) {
+            task.savedUri = published.toString()
+            task.downloaded = work.length()
+            work.delete()
+        } else {
+            // Publishing failed (no space, revoked folder): keep the private copy so the
+            // download is still playable and the user is not left with nothing.
+            task.downloaded = work.length()
+        }
+        task.total = task.downloaded
+    }
+
+    /** Removes a published file, whatever it was written to. */
+    private fun deletePublished(task: DownloadTask) {
+        val uri = task.savedUri ?: return
+        val ctx = appContext ?: return
+        runCatching { ctx.contentResolver.delete(Uri.parse(uri), null, null) }
+    }
 
 
     suspend fun options(id: String): List<DownloadOption> = withContext(Dispatchers.IO) {
@@ -388,6 +486,7 @@ object Downloads {
         jobs.remove(task.key)?.cancel()
         tasks.remove(task)
         deleteWork(task)
+        deletePublished(task)
         task.file.delete()
         persist()
         pump()
@@ -400,6 +499,7 @@ object Downloads {
         jobs.clear()
         tasks.toList().forEach { task ->
             deleteWork(task)
+            deletePublished(task)
             runCatching { task.file.delete() }
         }
         tasks.clear()
@@ -500,8 +600,7 @@ object Downloads {
                 work.delete()
             }
             File(work.path + ".chunks").delete()
-            task.total = target.length()
-            task.downloaded = task.total
+            deliver(task, target)
             task.status = DownloadStatus.Complete
             return
         }
@@ -527,8 +626,7 @@ object Downloads {
                 work.delete()
             }
             File(work.path + ".chunks").delete()
-            task.total = target.length()
-            task.downloaded = task.total
+            deliver(task, target)
         } else {
             val video = option.video ?: throw IOException("No video stream")
             val audio = option.audio ?: throw IOException("No audio stream")
@@ -571,15 +669,13 @@ object Downloads {
             aWork.delete()
             File(vWork.path + ".chunks").delete()
             File(aWork.path + ".chunks").delete()
-            if (!target.exists() || target.length() <= 0L) throw IOException("Could not finish the download")
-            task.total = target.length()
-            task.downloaded = task.total
+            deliver(task, target)
         }
 
         task.error = null
         task.status = DownloadStatus.Complete
         persist()
-        Log.i(TAG, "download ${task.key} complete: ${task.file.length()} bytes")
+        Log.i(TAG, "download ${task.key} complete: ${task.total} bytes at ${task.savedUri ?: "private storage"}")
     }
 
     private fun report(task: DownloadTask, done: Long) {
@@ -1229,7 +1325,8 @@ object Downloads {
                         .put("hdr", task.hdr)
                         .put("downloaded", task.downloaded)
                         .put("total", task.total)
-                        .put("status", task.status.name),
+                        .put("status", task.status.name)
+                        .put("uri", task.savedUri ?: JSONObject.NULL),
                 )
             }
             prefs.edit().putString(PERSIST_KEY, array.toString()).apply()
@@ -1267,7 +1364,8 @@ object Downloads {
                 )
                 task.thumbFile = json.optString("thumbFile")
                     .takeIf { it.isNotBlank() && it != "null" && File(it).exists() }
-                if (status == DownloadStatus.Complete && !task.file.exists()) continue
+                task.savedUri = json.optString("uri").takeIf { it.isNotBlank() && it != "null" }
+                if (status == DownloadStatus.Complete && task.savedUri == null && !task.file.exists()) continue
                 if (tasks.any { it.fileName == name }) continue
                 tasks.add(task)
             }
@@ -1322,6 +1420,7 @@ object Downloads {
     fun clearFinished() {
         tasks.filter { it.status == DownloadStatus.Complete }.forEach { task ->
             tasks.remove(task)
+            deletePublished(task)
             task.file.delete()
             task.thumbFile?.let { File(it).delete() }
         }

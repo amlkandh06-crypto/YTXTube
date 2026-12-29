@@ -25,9 +25,9 @@ Branch `improve`, based on `d8c30b4`. Nothing here has been compiled: see "Build
 
 | # | Item | Why it is still open |
 |---|------|----------------------|
-| 2 | MediaStore / SAF download storage | Needs a runtime test on a device; a blind rewrite of the download path could break saving entirely |
+| 2 | Downloads write to app-private storage and are published to `Download/YTXTube Downloads` through MediaStore; the folder picker now stores a relative path instead of a raw File path | `Downloads.kt`, `SettingsScreen.kt`, `DownloadsUi.kt` |
 | 4 | Split `YtxTubeApp` (855 lines) | Large mechanical refactor, best done with a compiler in the loop |
-| 6 | i18n of 96 hardcoded strings + 20 missing languages | Large, and needs a translation review |
+| 6b | 20 untranslated languages | Left in the list on purpose until they have real translations; see note below |
 
 ## Build status
 

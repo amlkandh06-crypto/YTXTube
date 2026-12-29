@@ -450,7 +450,7 @@ private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
 }
 
 private fun statusText(task: DownloadTask): String = when (task.status) {
-    DownloadStatus.Complete -> "Downloaded · ${formatBytes(task.file.length())}"
+    DownloadStatus.Complete -> "Downloaded · ${formatBytes(if (task.total > 0) task.total else task.file.length())}"
     DownloadStatus.Downloading -> "Downloading ${(task.progress * 100).toInt()}%"
     DownloadStatus.Processing -> "Combining video and audio…"
     DownloadStatus.Queued -> "Waiting to download"

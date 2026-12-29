@@ -1273,13 +1273,19 @@ private fun GeneralModificationContent(context: Context) {
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         if (uri != null) {
-            val docId = DocumentsContract.getTreeDocumentId(uri)
-            val path = if (docId.startsWith("primary:")) {
-                File(Environment.getExternalStorageDirectory(), docId.removePrefix("primary:"))
-            } else {
-                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "YTXTube Downloads")
+            // Ask where the file should land inside shared storage instead of turning the
+            // tree into a raw File path: since Android 10 the app has no path access to a
+            // folder the user picked, but MediaStore can still write to a relative path.
+            val docId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull().orEmpty()
+            val relative = when {
+                docId.startsWith("primary:") -> docId.removePrefix("primary:")
+                else -> "" // SD card or a provider: fall back to the default folder below
             }
-            Downloads.setCustomDownloadDir(path)
+            if (relative.isNotBlank()) {
+                Downloads.setPublishPath(relative)
+            } else {
+                Downloads.setPublishPath(Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads")
+            }
         }
     }
 
@@ -1491,8 +1497,7 @@ private fun GeneralModificationContent(context: Context) {
                 showFolderDialog = false
             },
             onSelectMusic = {
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YTXTube")
-                Downloads.setCustomDownloadDir(musicDir)
+                Downloads.setPublishPath(Environment.DIRECTORY_MUSIC + "/YTXTube")
                 showFolderDialog = false
             },
             onCustomPick = {
