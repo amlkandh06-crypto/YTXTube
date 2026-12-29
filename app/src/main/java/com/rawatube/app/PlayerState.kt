@@ -44,6 +44,11 @@ import kotlinx.coroutines.withContext
 
 @Stable
 class PlayerState(private val scope: CoroutineScope) {
+    private companion object {
+        /** How long before the end of a track the next one is warmed. */
+        const val WARM_WINDOW_MS = 20_000L
+    }
+
     var controller by mutableStateOf<MediaController?>(null)
         internal set
 
@@ -387,10 +392,32 @@ class PlayerState(private val scope: CoroutineScope) {
 
 
     private var openedAt = 0L
+    private var warmedFor: String? = null
+
+    /**
+     * Warms the item that plays next, so a switch does not pay for its extraction. A tap on an
+     * arbitrary feed item still extracts on demand, but the queue walk, the auto-advance and
+     * the end of a track no longer do.
+     */
+    private fun warmUpNext() {
+        val ids = if (isMusicMode) {
+            musicQueue.take(2).map { it.id }
+        } else {
+            buildList {
+                queue.firstOrNull()?.let { add(it.id) }
+                details?.related?.firstOrNull { !it.isShort && it.id != current?.id }?.let { add(it.id) }
+            }.distinct()
+        }
+        if (ids.isEmpty()) return
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            ids.forEach { id -> runCatching { StreamCache.prefetch(id) } }
+        }
+    }
 
     private fun show(item: VideoItem, startPlayback: Boolean) {
         endHoldSpeed()
         openedAt = android.os.SystemClock.elapsedRealtime()
+        warmedFor = null
         Log.i("RawaTubeTime", "open ${item.id}")
         if (startPlayback) Net.prewarmMediaConnection()
         current = item
@@ -446,7 +473,7 @@ class PlayerState(private val scope: CoroutineScope) {
         }
         loadJob?.cancel()
         loadJob = scope.launch {
-            runCatching { YouTube.details(item.id) }
+            runCatching { YouTube.details(item.id, wantHdr = !isMusicMode) }
                 .onSuccess { d ->
                     // A slow load for the previous video must not overwrite the video the
                     // user has since opened: the same guard the error path uses.
@@ -462,7 +489,13 @@ class PlayerState(private val scope: CoroutineScope) {
                     known[item.id] = d.item
                     d.related.forEach { known[it.id] = it }
                     if (!d.playable) error = "No playable stream was found for this video."
-                    else if (startPlayback) startPlayback(d.item)
+                    else if (startPlayback) {
+                        startPlayback(d.item)
+                        Log.i("RawaTubeTime", "play +${android.os.SystemClock.elapsedRealtime() - openedAt}ms")
+                        // The wait the user sees on a switch is this extraction. Warm what
+                        // plays next so the queue walk and the auto-advance are instant.
+                        warmUpNext()
+                    }
 
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         val dislikes = fetchDislikeCount(item.id)
@@ -1136,6 +1169,12 @@ class PlayerState(private val scope: CoroutineScope) {
         positionMs = player.currentPosition.coerceAtLeast(0L)
         bufferedMs = player.bufferedPosition.coerceAtLeast(0L)
         durationMs = player.duration.takeIf { it > 0 } ?: ((current?.durationSec ?: 0L) * 1000L)
+        // Warm the next track once, just before this one ends, so the hand-off is not an
+        // extraction. Prefetch is a no-op when the item is already cached.
+        if (durationMs > 0 && durationMs - positionMs in 1..WARM_WINDOW_MS && warmedFor != current?.id) {
+            warmedFor = current?.id
+            warmUpNext()
+        }
         speed = player.playbackParameters.speed
         loopEnabled = player.repeatMode == Player.REPEAT_MODE_ONE
 

@@ -239,10 +239,16 @@ object YouTube {
         else service.suggestionExtractor.suggestionList(q)
     }
 
-    suspend fun details(id: String): VideoDetails = withContext(Dispatchers.IO) {
-        if (QualityPreference.hdrEnabled) HdrFormats.prefetch(id)
+    /**
+     * [wantHdr] is false for audio-only opens (music mode): the HDR lookup is a second player
+     * request to the iOS client that no audio track can use, and it competed with the
+     * extraction the switch was already waiting for.
+     */
+    suspend fun details(id: String, wantHdr: Boolean = true): VideoDetails = withContext(Dispatchers.IO) {
+        val hdr = wantHdr && QualityPreference.hdrEnabled
+        if (hdr) HdrFormats.prefetch(id)
         val info = StreamCache.getOrLoad(id)
-        if (QualityPreference.hdrEnabled) HdrFormats.install(id, info)
+        if (hdr) HdrFormats.install(id, info)
         val picked = StreamSelection.pick(info)
         val isLive = info.streamType == StreamType.LIVE_STREAM
         VideoDetails(
@@ -491,6 +497,26 @@ object StreamCache {
 
     private val inflight = ConcurrentHashMap<String, FutureTask<StreamInfo>>()
 
+    /**
+     * Captions for a video whose extraction returned none cost a second InnerTube player
+     * request. It used to run inside the extraction, so every cache miss - and therefore every
+     * switch to a video that was not warmed - waited for it before the player could start.
+     * Nothing on screen needs it, so it runs on its own pool now.
+     */
+    private val captionLoader = Executors.newFixedThreadPool(2)
+    private val captionsQueued = ConcurrentHashMap.newKeySet<String>()
+
+    private fun loadCaptionsInBackground(id: String) {
+        if (!captionsQueued.add(id)) return
+        captionLoader.execute {
+            try {
+                runCatching { CaptionTracks.load(id) }
+            } finally {
+                captionsQueued.remove(id)
+            }
+        }
+    }
+
     fun getOrLoad(id: String): StreamInfo {
         get(id)?.let { return it }
         val mine = FutureTask {
@@ -500,7 +526,7 @@ object StreamCache {
                     trim()
                     Net.noteMediaHost(StreamSelection.pick(it).let { p -> (p.video ?: p.muxed)?.content })
                     CaptionTracks.put(id, CaptionTracks.fromStreamInfo(it))
-                    if (it.subtitles.isEmpty()) runCatching { CaptionTracks.load(id) }
+                    if (it.subtitles.isEmpty()) loadCaptionsInBackground(id)
                 }
             } catch (t: Throwable) {
                 if (t is org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) {
@@ -511,7 +537,7 @@ object StreamCache {
                         trim()
                         Net.noteMediaHost(StreamSelection.pick(it).let { p -> (p.video ?: p.muxed)?.content })
                         CaptionTracks.put(id, CaptionTracks.fromStreamInfo(it))
-                        if (it.subtitles.isEmpty()) runCatching { CaptionTracks.load(id) }
+                        if (it.subtitles.isEmpty()) loadCaptionsInBackground(id)
                     }
                 } else throw t
             }
