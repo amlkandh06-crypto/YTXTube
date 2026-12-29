@@ -188,7 +188,7 @@ class UpdateState(private val scope: CoroutineScope) {
         if (cancelled) return
         val file = downloaded ?: return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-            error = "Allow installs from YTXTube, then tap Install again."
+            error = "Allow installs from RawaTube, then tap Install again."
             runCatching {
                 context.startActivity(
                     Intent(
@@ -433,7 +433,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                "YTXTube ${update?.version.orEmpty()}" +
+                                "RawaTube ${update?.version.orEmpty()}" +
                                     formatUpdateSize(update?.sizeBytes ?: 0L).let { if (it.isBlank()) "" else " · $it" },
                                 color = c.onSurfaceVariant,
                                 fontSize = 12.5.sp,

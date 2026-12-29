@@ -218,7 +218,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.DataUsage,
                         title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "See phone storage & clear YTXTube cache"),
+                        subtitle = I18n.t("storage_sub", "See phone storage & clear RawaTube cache"),
                         onClick = { activeFloatingSection = SettingsFloatingSection.STORAGE_USAGE },
                     )
                 }
@@ -228,7 +228,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.Info,
                         title = I18n.t("version", "Version"),
-                        subtitle = "YTXTube ${BuildConfig.VERSION_NAME}",
+                        subtitle = "RawaTube ${BuildConfig.VERSION_NAME}",
                         trailing = {
                             Box(
                                 modifier = Modifier
@@ -340,7 +340,7 @@ fun SettingsScreen(
                 SettingsFloatingSection.STORAGE_USAGE -> {
                     SettingsFloatingDialog(
                         title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "Device memory & YTXTube data"),
+                        subtitle = I18n.t("storage_sub", "Device memory & RawaTube data"),
                         onDismiss = { activeFloatingSection = null },
                     ) {
                         StorageUsageContent(context = context) {
@@ -1154,7 +1154,7 @@ private fun DownloadFolderSelectionDialog(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Download/YTXTube Downloads",
+                            text = "Download/" + Downloads.PUBLISH_DIR,
                             fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp,
                             color = if (isDefault) c.primary else c.onSurface,
@@ -1172,7 +1172,7 @@ private fun DownloadFolderSelectionDialog(
 
                 Spacer(Modifier.height(6.dp))
 
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YTXTube").absolutePath
+                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "RawaTube").absolutePath
                 val isMusic = currentPath == musicDir
                 Row(
                     modifier = Modifier
@@ -1192,7 +1192,7 @@ private fun DownloadFolderSelectionDialog(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Music/YTXTube",
+                            text = "Music/RawaTube",
                             fontWeight = if (isMusic) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 13.sp,
                             color = if (isMusic) c.primary else c.onSurface,
@@ -1285,7 +1285,7 @@ private fun GeneralModificationContent(context: Context) {
             if (relative.isNotBlank()) {
                 Downloads.setPublishPath(relative)
             } else {
-                Downloads.setPublishPath(Environment.DIRECTORY_DOWNLOADS + "/YTXTube Downloads")
+                Downloads.setPublishPath(Environment.DIRECTORY_DOWNLOADS + "/" + Downloads.PUBLISH_DIR)
             }
         }
     }
@@ -1498,7 +1498,7 @@ private fun GeneralModificationContent(context: Context) {
                 showFolderDialog = false
             },
             onSelectMusic = {
-                Downloads.setPublishPath(Environment.DIRECTORY_MUSIC + "/YTXTube")
+                Downloads.setPublishPath(Environment.DIRECTORY_MUSIC + "/RawaTube")
                 showFolderDialog = false
             },
             onCustomPick = {
@@ -1686,7 +1686,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = I18n.t("used_by_ytxtube", "Used by YTXTube"),
+                text = I18n.t("used_by_ytxtube", "Used by RawaTube"),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = c.onSurface,
@@ -1767,7 +1767,7 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear YTXTube Cache & Downloads"),
+                    text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear RawaTube Cache & Downloads"),
                     color = Color(0xFFEF5350),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.5.sp,
