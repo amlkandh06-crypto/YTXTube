@@ -1256,7 +1256,7 @@ fun BitChordMusicPlayer(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(I18n.t("ui_ytx_music", "YTX MUSIC"),
+                    Text(I18n.t("ui_ytx_music", "RAWA TUBE MUSIC"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,

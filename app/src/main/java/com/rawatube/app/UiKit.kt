@@ -158,9 +158,14 @@ fun BackScreenHeader(
 
 @Composable
 fun BrandMark() {
+    // The asset is a white silhouette, so it has to be tinted to the current content colour:
+    // untinted it was white on the light theme's near-white surface and disappeared.
     Image(
         painter = painterResource(R.drawable.ic_brand_mark),
         contentDescription = null,
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+            androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        ),
         modifier = Modifier.size(26.dp),
     )
 }
