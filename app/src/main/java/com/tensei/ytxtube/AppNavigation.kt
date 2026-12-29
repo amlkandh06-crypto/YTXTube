@@ -1,0 +1,74 @@
+package com.tensei.ytxtube
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+
+/**
+ * Every back gesture rule in one place, in priority order.
+ *
+ * They used to sit inline in the app shell, where `BackHandler(enabled = showFullscreen)`
+ * appeared twice and the order that decides which rule wins was only visible by reading
+ * a 850-line function top to bottom. Compose gives the last enabled handler in
+ * composition order the press, so the order below *is* the precedence: the most
+ * specific overlay first, the app-exit fallback last.
+ */
+@Composable
+fun AppBackHandlers(
+    showFullscreen: Boolean,
+    playerExpanded: Boolean,
+    openSettings: Boolean,
+    openAllSubscriptions: Boolean,
+    openChannel: String?,
+    openPlaylist: PlaylistRef?,
+    openSearch: Boolean,
+    signingIn: Boolean,
+    shortsEntry: VideoItem?,
+    updateVisible: Boolean,
+    tab: Tab,
+    isVideoPlaying: Boolean,
+    videoAspect: Float,
+    pipSupported: Boolean,
+    onExitFullscreen: () -> Unit,
+    onCollapsePlayer: () -> Unit,
+    onCloseSettings: () -> Unit,
+    onCloseAllSubscriptions: () -> Unit,
+    onCloseTab: () -> Unit,
+    onCloseSearch: () -> Unit,
+    onClosePlaylist: () -> Unit,
+    onCloseSignIn: () -> Unit,
+    onCloseChannel: () -> Unit,
+    onCloseShortsEntry: () -> Unit,
+    onDismissUpdate: () -> Unit,
+    onEnterPip: (Float) -> Boolean,
+    onLeaveApp: () -> Unit,
+) {
+    val root = !playerExpanded && !openSettings && !openAllSubscriptions &&
+        tab == Tab.Home && openPlaylist == null && openChannel == null &&
+        !openSearch && !signingIn && !showFullscreen && shortsEntry == null && !updateVisible
+
+    // Order matters: the last enabled handler wins, so the root handler is last.
+    BackHandler(enabled = !showFullscreen && playerExpanded) { onCollapsePlayer() }
+    BackHandler(enabled = !playerExpanded && openSettings) { onCloseSettings() }
+    BackHandler(enabled = !playerExpanded && openAllSubscriptions && openChannel == null) {
+        onCloseAllSubscriptions()
+    }
+    BackHandler(
+        enabled = !playerExpanded && tab != Tab.Home && openPlaylist == null &&
+            openChannel == null && !openAllSubscriptions,
+    ) { onCloseTab() }
+    BackHandler(enabled = !playerExpanded && openSearch) { onCloseSearch() }
+    BackHandler(enabled = !playerExpanded && openPlaylist != null) { onClosePlaylist() }
+    BackHandler(enabled = signingIn) { onCloseSignIn() }
+    BackHandler(enabled = !playerExpanded && openChannel != null) { onCloseChannel() }
+    BackHandler(enabled = showFullscreen) { onExitFullscreen() }
+    BackHandler(enabled = shortsEntry != null) { onCloseShortsEntry() }
+    BackHandler(enabled = updateVisible) { onDismissUpdate() }
+    BackHandler(enabled = root) {
+        if (isVideoPlaying && pipSupported) {
+            val entered = onEnterPip(videoAspect)
+            if (!entered) onLeaveApp()
+        } else {
+            onLeaveApp()
+        }
+    }
+}

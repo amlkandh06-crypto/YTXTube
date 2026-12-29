@@ -594,46 +594,48 @@ fun YtxTubeApp() {
         }
     }
 
-    BackHandler(enabled = showFullscreen) { exitFullscreen() }
-    BackHandler(enabled = !showFullscreen && player.expanded) { player.expanded = false }
-    BackHandler(enabled = !player.expanded && openSettings) { openSettings = false }
-    BackHandler(enabled = !player.expanded && openAllSubscriptions && openChannel == null) { openAllSubscriptions = false }
-    BackHandler(enabled = !player.expanded && tab != Tab.Home && openPlaylist == null && openChannel == null && !openAllSubscriptions) {
-        if (tab == Tab.Shorts && isShortsPlaying && pip.supported) {
-            val entered = pip.enter(9f / 16f)
-            if (!entered) tab = Tab.Home
-        } else {
-            tab = Tab.Home
-        }
-    }
-    BackHandler(enabled = !player.expanded && openSearch) { openSearch = false }
-    BackHandler(enabled = !player.expanded && openPlaylist != null) { openPlaylist = null }
-    BackHandler(enabled = signingIn) { signingIn = false }
-    BackHandler(enabled = !player.expanded && openChannel != null) { openChannel = null }
-
-    BackHandler(enabled = showFullscreen) { exitFullscreen() }
-    BackHandler(enabled = shortsEntry != null) {
-        mainActivity?.shortsPlayerHolder?.pause()
-        shortsEntry = null
-    }
-    BackHandler(enabled = updateState.visible) { updateState.dismiss() }
-
-    val canHandleRootBack = !player.expanded && !openSettings && !openAllSubscriptions &&
-        tab == Tab.Home && openPlaylist == null && openChannel == null &&
-        !openSearch && !signingIn && !showFullscreen && shortsEntry == null && !updateState.visible
-    BackHandler(enabled = canHandleRootBack) {
-        if (isVideoPlaying && pip.supported) {
-            val entered = pip.enter(player.videoAspect.takeIf { it > 0 } ?: (16f / 9f))
-            if (!entered) {
-                pip.updateAutoPip(false)
-                activity.moveTaskToBack(true)
+    AppBackHandlers(
+        showFullscreen = showFullscreen,
+        playerExpanded = player.expanded,
+        openSettings = openSettings,
+        openAllSubscriptions = openAllSubscriptions,
+        openChannel = openChannel,
+        openPlaylist = openPlaylist,
+        openSearch = openSearch,
+        signingIn = signingIn,
+        shortsEntry = shortsEntry,
+        updateVisible = updateState.visible,
+        tab = tab,
+        isVideoPlaying = isVideoPlaying,
+        videoAspect = player.videoAspect.takeIf { it > 0 } ?: (16f / 9f),
+        pipSupported = pip.supported,
+        onExitFullscreen = { exitFullscreen() },
+        onCollapsePlayer = { player.expanded = false },
+        onCloseSettings = { openSettings = false },
+        onCloseAllSubscriptions = { openAllSubscriptions = false },
+        onCloseTab = {
+            if (tab == Tab.Shorts && isShortsPlaying && pip.supported) {
+                if (!pip.enter(9f / 16f)) tab = Tab.Home
+            } else {
+                tab = Tab.Home
             }
-        } else {
+        },
+        onCloseSearch = { openSearch = false },
+        onClosePlaylist = { openPlaylist = null },
+        onCloseSignIn = { signingIn = false },
+        onCloseChannel = { openChannel = null },
+        onCloseShortsEntry = {
+            mainActivity?.shortsPlayerHolder?.pause()
+            shortsEntry = null
+        },
+        onDismissUpdate = { updateState.dismiss() },
+        onEnterPip = { aspect -> pip.enter(aspect) },
+        onLeaveApp = {
             mainActivity?.shortsPlayerHolder?.pause()
             pip.updateAutoPip(false)
             activity.moveTaskToBack(true)
-        }
-    }
+        },
+    )
 
     val density = LocalDensity.current
 
