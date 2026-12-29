@@ -4,12 +4,12 @@ plugins {
 }
 
 android {
-    namespace = "com.tensei.ytxtube"
+    namespace = "com.rawatube.app"
     compileSdk = 37
     compileSdkMinor = 0
 
     defaultConfig {
-        applicationId = "com.tensei.ytxtube"
+        applicationId = "com.rawatube.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 230
