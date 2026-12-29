@@ -56,6 +56,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -222,17 +223,29 @@ fun MusicScreen(
     var mixSongs by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var mixLoading by remember { mutableStateOf(false) }
     var mixError by remember { mutableStateOf<String?>(null) }
+    // A plain holder, not Compose state: cancelling a job must not recompose the screen.
+    // Both this holder and the mix state are only touched from the main thread (the load
+    // callback and the composition both run there), so the swap is serialised.
+    val mixJob = remember { java.util.concurrent.atomic.AtomicReference<kotlinx.coroutines.Job?>(null) }
+    DisposableEffect(Unit) { onDispose { mixJob.getAndSet(null)?.cancel() } }
     val loadMix: (MusicShelfItem) -> Unit = { item ->
         mix = item
         mixSongs = emptyList()
         mixError = null
         mixLoading = true
-        scope.launch {
+        // Tapping through shelves quickly used to leave every earlier request running.
+        mixJob.getAndSet(null)?.cancel()
+        val job = scope.launch {
             runCatching { InnerTube.musicItemSongs(item) }
                 .onSuccess { if (mix == item) mixSongs = it }
-                .onFailure { if (mix == item) mixError = YouTube.friendlyError(it) }
+                .onFailure { e ->
+                    // A cancelled load is not an error to show the user.
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    if (mix == item) mixError = YouTube.friendlyError(e)
+                }
             if (mix == item) mixLoading = false
         }
+        mixJob.set(job)
     }
 
     BackHandler(enabled = mix != null) { mix = null }

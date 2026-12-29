@@ -61,6 +61,7 @@ import java.util.concurrent.Executors
 class PlaybackService : MediaLibraryService() {
 
     private var session: MediaLibrarySession? = null
+    private var sponsorSkipper: SponsorSkipper? = null
     private val resolver = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(2))
 
     override fun onCreate() {
@@ -133,7 +134,8 @@ class PlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         player.setVideoFrameMetadataListener { _, releaseTimeNs, _, _ -> AvSync.onFrameReleased(releaseTimeNs) }
-        player.addListener(SponsorSkipper(player))
+        sponsorSkipper = SponsorSkipper(player)
+        player.addListener(sponsorSkipper)
         player.addListener(SpeedKeeper(player))
 
 
@@ -164,11 +166,21 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         resumeSaver?.saveNow()
-        watchTime?.finish()
         session?.run {
+            // Detach first: a late onMediaItemTransition would otherwise reach a listener
+            // whose executor is already shut down.
+            watchTime?.let { player.removeListener(it) }
+            sponsorSkipper?.let { player.removeListener(it) }
+            // finish() reads the player position, so it has to run before the release.
+            watchTime?.finish()
             player.release()
             release()
         }
+        // These listeners each own a Handler and a single-thread executor; release drains
+        // them so the final watch-time ping still goes out and no thread outlives the service.
+        watchTime?.release()
+        sponsorSkipper?.release()
+        sponsorSkipper = null
         session = null
         resolver.shutdown()
         super.onDestroy()
@@ -401,6 +413,31 @@ private class StreamRecoverer(
 private class WatchTimeReporter(private val player: ExoPlayer) : Player.Listener {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
+    @Volatile private var released = false
+
+    /**
+     * Detach from the player first, then stop the thread. shutdown() (not shutdownNow())
+     * so the final ping that finish() just queued still goes out; the released guard
+     * stops anything new from being queued or posted.
+     */
+    fun release() {
+        released = true
+        main.removeCallbacksAndMessages(null)
+        io.shutdown()
+        // Do not return while the final ping is still being written.
+        runCatching { io.awaitTermination(1, java.util.concurrent.TimeUnit.SECONDS) }
+    }
+
+    private fun execute(block: () -> Unit) {
+        if (released) return
+        runCatching { io.execute(block) }
+    }
+
+    private fun post(block: () -> Unit) {
+        if (released) return
+        main.post(block)
+    }
+
     private var videoId: String? = null
     private var session: InnerTube.WatchSession? = null
     private var startedAt = 0L
@@ -421,10 +458,10 @@ private class WatchTimeReporter(private val player: ExoPlayer) : Player.Listener
         if (id == null || !Account.signedIn) return
         startedAt = android.os.SystemClock.elapsedRealtime()
         if (player.isPlaying) startStretch()
-        io.execute {
+        execute {
             val started = runCatching { InnerTube.startWatch(id) }
                 .onFailure { Log.w("YTXTube", "watch start for $id", it) }.getOrNull()
-            main.post { if (videoId == id) session = started }
+            post { if (videoId == id) session = started }
         }
     }
 
@@ -493,7 +530,7 @@ private class WatchTimeReporter(private val player: ExoPlayer) : Player.Listener
         val st = starts.toList()
         val et = ends.toList()
         starts.clear(); ends.clear()
-        io.execute {
+        execute {
             runCatching { InnerTube.pingWatchtime(s, position, st, et, playing, elapsed, final) }
                 .onFailure { Log.w("YTXTube", "watch time for ${s.videoId}", it) }
         }
@@ -532,22 +569,36 @@ private class SpeedKeeper(private val player: ExoPlayer) : Player.Listener {
 private class SponsorSkipper(private val player: ExoPlayer) : Player.Listener {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
+    @Volatile private var released = false
+
+    /** Detaches from the player and drains the fetch thread; see WatchTimeReporter.release. */
+    fun release() {
+        released = true
+        main.removeCallbacksAndMessages(null)
+        io.shutdown()
+    }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (released) return
         val id = mediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
-        io.execute {
-            val segments = SponsorBlock.fetch(id)
-            main.post {
-                SponsorBlock.forUi[id] = segments
-                SponsorBlock.trimForUi()
+        runCatching {
+            io.execute {
+                // fetch does network work; an interruption must not escape as a crash.
+                val segments = runCatching { SponsorBlock.fetch(id) }.getOrDefault(emptyList())
+                if (released) return@execute
+                main.post {
+                    if (released) return@post
+                    SponsorBlock.forUi[id] = segments
+                    SponsorBlock.trimForUi()
 
-                if (player.currentMediaItem?.mediaId != id) return@post
-                val index = player.currentMediaItemIndex
-                segments.forEach { segment ->
-                    player.createMessage { _, _ -> skip(id, segment) }
-                        .setLooper(Looper.getMainLooper())
-                        .setPosition(index, segment.startMs)
-                        .send()
+                    if (player.currentMediaItem?.mediaId != id) return@post
+                    val index = player.currentMediaItemIndex
+                    segments.forEach { segment ->
+                        player.createMessage { _, _ -> skip(id, segment) }
+                            .setLooper(Looper.getMainLooper())
+                            .setPosition(index, segment.startMs)
+                            .send()
+                    }
                 }
             }
         }
