@@ -69,7 +69,14 @@ enum class ChannelTab(val label: String) {
 }
 
 @Stable
-class ChannelState(val url: String, private val scope: CoroutineScope) {
+class ChannelState(
+    val url: String,
+    private val scope: CoroutineScope,
+    // What the card that was tapped already knew. The header draws these until the channel
+    // request lands, so the transition looks like it happened instead of showing a spinner.
+    val seedName: String? = null,
+    val seedAvatar: String? = null,
+) {
     var details by mutableStateOf<ChannelDetails?>(null)
         private set
     var videos by mutableStateOf<List<VideoItem>>(emptyList())
@@ -270,7 +277,7 @@ fun ChannelScreen(
         header = {
         BackScreenHeader(onBack = onBack) {
             ChannelNameWithBadge(
-                state.details?.name.orEmpty(),
+                state.details?.name ?: state.seedName.orEmpty(),
                 verified = state.details?.verified == true,
                 modifier = Modifier.weight(1f),
                 fontSize = TextSize.ScreenTitle,
@@ -302,7 +309,7 @@ fun ChannelScreen(
                             Spacer(Modifier.height(16.dp))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ChannelAvatar(d.avatar, d.name, size = 76)
+                            ChannelAvatar(d.avatar ?: state.seedAvatar, d.name, size = 76)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 ChannelNameWithBadge(d.name, verified = d.verified, maxLines = 2)

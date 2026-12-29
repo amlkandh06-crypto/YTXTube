@@ -503,6 +503,14 @@ fun RawaTubeApp() {
 
     // Keyed on exactly what it depends on: a fresh PaddingValues on every shell recomposition
     // is a new argument for every screen below, so none of them could skip.
+    // The card that opened a channel already knows its name and avatar; the channel screen
+    // shows them until its own request lands instead of a spinner with a blank title.
+    fun channelSeed(url: String): Pair<String?, String?> {
+        lib.channels.firstOrNull { it.url == url }?.let { return it.name to it.avatar }
+        val video = lib.home.videos.firstOrNull { it.channelUrl == url }
+        return video?.channel to video?.avatar
+    }
+
     val contentPadding = remember(TvMode.isTv, navTop, hasMini) {
         if (TvMode.isTv) {
             // TV navigates from a right-side rail instead of the bottom bar.
@@ -768,7 +776,10 @@ fun RawaTubeApp() {
             LocalChannelOpener provides { url ->
 
                 player.expanded = false
-                if (channelState?.url != url) channelState = ChannelState(url, scope)
+                if (channelState?.url != url) {
+                    val (seedName, seedAvatar) = channelSeed(url)
+                    channelState = ChannelState(url, scope, seedName, seedAvatar)
+                }
                 openChannel = url
             },
         ) {
@@ -853,7 +864,10 @@ fun RawaTubeApp() {
                                     onOpenShorts = openShortsAction,
                                     onOpenChannel = { url ->
                                         player.expanded = false
-                                        if (channelState?.url != url) channelState = ChannelState(url, scope)
+                                        if (channelState?.url != url) {
+                    val (seedName, seedAvatar) = channelSeed(url)
+                    channelState = ChannelState(url, scope, seedName, seedAvatar)
+                }
                                         openChannel = url
                                     },
                                     onOpenAllSubscriptions = { openAllSubscriptions = true },
@@ -887,7 +901,10 @@ fun RawaTubeApp() {
                     active = openChannel == null && !openSearch && !openSettings,
                     onOpenChannel = { url ->
                         player.expanded = false
-                        if (channelState?.url != url) channelState = ChannelState(url, scope)
+                        if (channelState?.url != url) {
+                    val (seedName, seedAvatar) = channelSeed(url)
+                    channelState = ChannelState(url, scope, seedName, seedAvatar)
+                }
                         openChannel = url
                     },
                     onCommentsOpenChange = { isShortsCommentsOpen = it },
@@ -1151,7 +1168,10 @@ fun RawaTubeApp() {
                     onOpenChannel = { url ->
                         shortsEntry = null
                         player.expanded = false
-                        if (channelState?.url != url) channelState = ChannelState(url, scope)
+                        if (channelState?.url != url) {
+                    val (seedName, seedAvatar) = channelSeed(url)
+                    channelState = ChannelState(url, scope, seedName, seedAvatar)
+                }
                         openChannel = url
                     },
                 )
