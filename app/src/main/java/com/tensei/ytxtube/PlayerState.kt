@@ -1,5 +1,6 @@
 package com.tensei.ytxtube
 
+import androidx.lifecycle.viewModelScope
 import android.content.ComponentName
 import android.util.Log
 import androidx.compose.runtime.Composable

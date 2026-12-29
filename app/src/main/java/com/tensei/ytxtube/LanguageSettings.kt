@@ -78,9 +78,7 @@ object LanguageSettings {
      * the list now only shows what is really translated, plus "auto".
      */
     val TRANSLATED_LANGUAGES: List<LanguageItem> by lazy {
-        ALL_LANGUAGES.filter { item ->
-            item.code == "auto" || TRANSLATIONS.containsKey(item.code.substringBefore('-'))
-        }
+        ALL_LANGUAGES.filter { item -> item.code == "auto" || I18n.hasDictionary(item.code) }
     }
 
     fun init(context: Context) {
@@ -191,6 +189,9 @@ object LanguageSettings {
 }
 
 object I18n {
+    /** Whether a dictionary exists for this language code, so the picker can stay honest. */
+    fun hasDictionary(code: String): Boolean = TRANSLATIONS.containsKey(code.substringBefore('-'))
+
     fun t(key: String, fallback: String): String {
         val dummy = LanguageSettings.version
         val lang = LanguageSettings.effectiveLanguageCode()
