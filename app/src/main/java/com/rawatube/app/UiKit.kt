@@ -159,7 +159,7 @@ fun BackScreenHeader(
 @Composable
 fun BrandMark() {
     Image(
-        painter = painterResource(R.drawable.ic_brand),
+        painter = painterResource(R.drawable.ic_brand_mark),
         contentDescription = null,
         modifier = Modifier.size(26.dp),
     )
