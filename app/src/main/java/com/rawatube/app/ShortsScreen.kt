@@ -1452,7 +1452,16 @@ private class ShortsPreloader(context: Context) {
         ExoPlayer.Builder(context)
             .setBandwidthMeter(PlaybackBandwidth.get())
             // Pause when headphones are pulled out instead of blasting the speaker.
-            .setHandleAudioBecomingNoisy(true),
+            .setHandleAudioBecomingNoisy(true)
+            // Two players used to be able to play at once; taking audio focus makes the
+            // system pause the other one, the same way a media app should behave.
+            .setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true,
+            ),
     ).apply {
         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
         repeatMode = Player.REPEAT_MODE_ONE

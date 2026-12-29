@@ -497,7 +497,13 @@ fun VideoContent(
                     Modifier.fillMaxSize().graphicsLayer { alpha = if (scrubbing) 0f else 1f },
                     radius = 0,
                 )
-                LocalVideoSurface.current(Modifier.fillMaxSize())
+                // The surface still holds the previous item's last frame until the new one
+                // draws, which used to hide the new thumbnail behind the old picture.
+                LocalVideoSurface.current(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        alpha = if (state.firstFrameRendered) 1f else 0f
+                    },
+                )
                 if (scrubbing && scrubPreviewMs != null) {
                     ScrubVideoPreview(
                         state.current?.id,

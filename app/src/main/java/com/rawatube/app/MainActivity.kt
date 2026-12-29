@@ -1046,6 +1046,11 @@ fun YtxTubeApp() {
 
 
 
+        // Opening a Short from the home feed or a channel must stop whatever the main
+        // player is doing: only the tab switch used to pause it, so two videos played.
+        LaunchedEffect(shortsEntry?.id) {
+            if (shortsEntry != null) player.pauseForShorts()
+        }
         shortsEntry?.let { entry ->
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 ShortsScreen(

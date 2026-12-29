@@ -177,11 +177,28 @@ class PlayerState(private val scope: CoroutineScope) {
         }
     }
 
+    /** Pauses the main player when a Short takes over the screen. */
+    fun pauseForShorts() {
+        if (isPlaying) controller?.pause()
+    }
+
     fun skipPrevious() {
         val player = controller ?: return
+        // In music mode the player holds a single item, so the player queue has no previous
+        // track: the app's own queue is the only place the previous song exists.
+        if (isMusicMode) {
+            if (player.currentPosition > 3000) {
+                player.seekTo(0)
+            } else {
+                val previous = musicHistory.removeLastOrNull() ?: return
+                musicQueue = listOfNotNull(current).filter { it.id != previous.id } + musicQueue
+                known[previous.id] = previous
+                show(previous, startPlayback = true)
+            }
+            return
+        }
         // Past three seconds the button restarts the track; before that it goes to the
-        // previous item, which is what every music player does. Both branches used to
-        // seek to zero, so the previous item was unreachable.
+        // previous item, which is what every music player does.
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) {
             player.seekTo(0)
         } else {
@@ -331,8 +348,15 @@ class PlayerState(private val scope: CoroutineScope) {
 
 
 
+    /** Songs already played in music mode; the player itself holds only the current one. */
+    private val musicHistory = ArrayDeque<VideoItem>()
+
     fun openMusicQueue(items: List<VideoItem>, index: Int, expand: Boolean = true) {
         val item = items.getOrNull(index) ?: return
+        current?.takeIf { isMusicMode && it.id != item.id }?.let { played ->
+            musicHistory.addLast(played)
+            while (musicHistory.size > 50) musicHistory.removeFirst()
+        }
         isMusicMode = true
         applyVideoTrack()
         musicQueue = items.drop(index + 1).filter { it.id != item.id }
@@ -440,11 +464,15 @@ class PlayerState(private val scope: CoroutineScope) {
                         }
                     }
                 }
-                .onFailure {
-                    Log.w(TAG, "details failed for ${item.id}", it)
-                    error = YouTube.friendlyError(it)
-
-                    comments.load(item.id)
+                .onFailure { e ->
+                    // Switching video cancels the previous load; that is not an error, and
+                    // it must not paint a panel over the video the user just opened.
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Log.w(TAG, "details failed for ${item.id}", e)
+                    if (current?.id == item.id) {
+                        error = YouTube.friendlyError(e)
+                        comments.load(item.id)
+                    }
                 }
             loading = false
         }
