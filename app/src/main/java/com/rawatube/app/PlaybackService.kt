@@ -639,9 +639,17 @@ private class SponsorSkipper(private val player: ExoPlayer) : Player.Listener {
 
 @OptIn(UnstableApi::class)
 private class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory {
+    // The shared client bounds a whole call at 45 s, which is right for a JSON request and
+    // wrong for a media segment: a slow segment was aborted mid-stream. Same pool, no call
+    // timeout (this is the same choice Downloads makes for its own client).
+    private val playbackClient = Net.client.newBuilder()
+        .callTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS)
+        .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
+
     private val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(
         context,
-        OkHttpDataSource.Factory(Net.client).setUserAgent(Net.USER_AGENT),
+        OkHttpDataSource.Factory(playbackClient).setUserAgent(Net.USER_AGENT),
     )
     private val fallback = DefaultMediaSourceFactory(dataSourceFactory)
 
@@ -658,7 +666,11 @@ private class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory 
 
     private fun buildSource(mediaItem: MediaItem): MediaSource {
 
-        if (mediaItem.localConfiguration?.uri?.scheme == "file") {
+        // Downloads publish through MediaStore, so a saved file is a content:// URI, not a
+        // file:// one. Treating only "file" as local sent a downloaded video back to YouTube
+        // (StreamCache had just been warmed by the download) and it failed with no network.
+        val scheme = mediaItem.localConfiguration?.uri?.scheme
+        if (scheme == "file" || scheme == "content") {
             return fallback.createMediaSource(mediaItem)
         }
         val info = StreamCache.get(mediaItem.mediaId) ?: return fallback.createMediaSource(mediaItem)

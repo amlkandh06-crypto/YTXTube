@@ -98,7 +98,9 @@ object ScrubStoryboards {
         val byArea = sets.sortedBy { it.frameWidth * it.frameHeight }
 
         val pick = byArea.getOrNull(1) ?: byArea.firstOrNull() ?: return null
-        if (framesets.size >= MAX_FRAMESETS) framesets.clear()
+        // Evict one entry, not the whole map: clearing it throws away the video the user
+        // just left and the one they are on.
+        if (framesets.size >= MAX_FRAMESETS) framesets.keys.firstOrNull()?.let { framesets.remove(it) }
         framesets[videoId] = pick
         Log.i(
             TAG,

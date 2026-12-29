@@ -179,10 +179,13 @@ class PlayerState(private val scope: CoroutineScope) {
 
     fun skipPrevious() {
         val player = controller ?: return
-        if (player.currentPosition > 3000) {
+        // Past three seconds the button restarts the track; before that it goes to the
+        // previous item, which is what every music player does. Both branches used to
+        // seek to zero, so the previous item was unreachable.
+        if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) {
             player.seekTo(0)
         } else {
-            player.seekTo(0)
+            player.seekToPreviousMediaItem()
         }
     }
 
@@ -1139,6 +1142,9 @@ class PlayerState(private val scope: CoroutineScope) {
         override fun onRenderedFirstFrame() {
             Log.i("RawaTubeTime", "first frame +${android.os.SystemClock.elapsedRealtime() - openedAt}ms")
             firstFrameRendered = true
+            // A recovery that succeeded must take its error panel with it, or the message
+            // sits over a video that is already playing.
+            if (error != null) error = null
         }
 
         override fun onPlayerError(e: PlaybackException) {

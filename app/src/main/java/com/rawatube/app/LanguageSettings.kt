@@ -86,6 +86,16 @@ object LanguageSettings {
         currentCode = p.getString("language_code", "auto") ?: "auto"
         applyLocale(context, currentCode)
         cachedEffectiveCode = null
+        // In "auto" mode the code comes from the system locale, which can change while the
+        // app is alive (the user switches the phone language). Drop the cache when it does.
+        runCatching {
+            context.applicationContext.registerComponentCallbacks(object : android.content.ComponentCallbacks {
+                override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+                    cachedEffectiveCode = null
+                }
+                override fun onLowMemory() = Unit
+            })
+        }
     }
 
     fun choose(context: Context, code: String) {

@@ -154,12 +154,13 @@ import kotlin.math.absoluteValue
 internal object ShortsPrefetch {
     private const val COUNT = 3
 
+    // Fails closed: if the connection state cannot be read, do not spend the user's data.
     fun allowed(): Boolean = runCatching {
         val cm = RawaTubeApplication.appContext.getSystemService(android.net.ConnectivityManager::class.java)
-            ?: return@runCatching true
+            ?: return@runCatching false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@runCatching false
         caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-    }.getOrDefault(true)
+    }.getOrDefault(false)
 
     fun warm(items: List<VideoItem>) {
         if (!allowed()) return
@@ -1448,7 +1449,10 @@ private class ShortsPreloader(context: Context) {
     private val manager = builder.build()
 
     val player: ExoPlayer = builder.buildExoPlayer(
-        ExoPlayer.Builder(context).setBandwidthMeter(PlaybackBandwidth.get()),
+        ExoPlayer.Builder(context)
+            .setBandwidthMeter(PlaybackBandwidth.get())
+            // Pause when headphones are pulled out instead of blasting the speaker.
+            .setHandleAudioBecomingNoisy(true),
     ).apply {
         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
         repeatMode = Player.REPEAT_MODE_ONE

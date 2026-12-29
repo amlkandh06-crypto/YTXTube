@@ -177,13 +177,23 @@ object Downloads {
             old.listFiles()?.forEach { file ->
                 val dest = File(target, file.name)
                 if (dest.exists()) return@forEach
-                runCatching { file.renameTo(dest) }
-                    .onFailure { Log.w(TAG, "could not move ${file.name} out of the old folder", it) }
+                // renameTo returns false instead of throwing when it cannot move across
+                // volumes, so the copy-and-delete fallback has to check the result.
+                val moved = runCatching { file.renameTo(dest) }.getOrDefault(false)
+                if (!moved) {
+                    runCatching {
+                        file.copyTo(dest, overwrite = false)
+                        if (dest.length() == file.length()) file.delete()
+                    }.onFailure { Log.w(TAG, "could not move ${file.name} out of the old folder", it) }
+                }
             }
             if (old.listFiles()?.isEmpty() != false) old.delete()
         }.onFailure { Log.w(TAG, "old download folder migration failed", it) }
     }
 
+    /** Set once restore() has run; until then persist() must not write a partial list. */
+    @Volatile
+    private var restored = false
     private var appContext: Context? = null
     private lateinit var prefs: android.content.SharedPreferences
 
@@ -245,13 +255,18 @@ object Downloads {
             ?.takeIf { it.isNotBlank() }
             ?: (Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR)
         initialized = true
-        // Parsing the saved list, moving the old folder and listing the download folders is
-        // disk work that used to run before the first frame. `tasks` is a SnapshotStateList,
-        // so the list fills in as soon as this finishes and nothing on the first screen waits.
+        // Parsing the saved list and moving the old folder is disk work that used to run
+        // before the first frame, so it moves off it. It runs on the main dispatcher
+        // because `tasks` is a SnapshotStateList, and persist() stays a no-op until the
+        // restore has finished: otherwise a download completing in that window would write
+        // a list without the restored tasks and the saved downloads would be lost.
         scope.launch {
-            migrateLegacyFolder()
-            restore()
-            persist()
+            withContext(Dispatchers.IO) { migrateLegacyFolder() }
+            withContext(Dispatchers.Main.immediate) {
+                restore()
+                restored = true
+                persist()
+            }
         }
     }
 
@@ -295,7 +310,11 @@ object Downloads {
     /** Copies a finished download into the shared Download folder and returns its URI. */
     private fun publishFinal(task: DownloadTask, source: File): Uri? {
         val ctx = appContext ?: return null
-        val mime = if (task.container == "webm") "video/webm" else "video/mp4"
+        val mime = when {
+            task.height <= 0 -> "audio/mp4"
+            task.container == "webm" -> "video/webm"
+            else -> "video/mp4"
+        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = ctx.contentResolver
             val values = ContentValues().apply {
@@ -1398,7 +1417,7 @@ object Downloads {
     }.getOrNull()
 
     private fun persist() {
-        if (!initialized) return
+        if (!initialized || !restored) return
         runCatching {
             val array = JSONArray()
             tasks.forEach { task ->
@@ -1508,6 +1527,7 @@ object Downloads {
                         hdr = label.contains(" HDR]"),
                         downloaded = f.length(),
                         total = f.length(),
+                        savedUri = Uri.fromFile(f).toString(),
                         status = DownloadStatus.Complete,
                     ),
                 )
