@@ -1,3 +1,5 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.tensei.ytxtube
 
 import android.content.ContentValues
@@ -1286,7 +1288,12 @@ object Downloads {
                 } else {
                     val pts = (aTime - base).coerceAtLeast(lastATime + 1)
                     lastATime = pts
-                    info.set(0, aSize, pts, audioEx.sampleFlags)
+                    val audioFlags = if (audioEx.sampleFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    info.set(0, aSize, pts, audioFlags)
                     m.writeSampleData(aOut, aBuffer, info)
                     audioEx.advance()
                     aSize = audioEx.readSampleData(aBuffer, 0)

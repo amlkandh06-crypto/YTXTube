@@ -111,10 +111,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        // media3 marks its transformer and muxer API as @UnstableApi. The app uses it on
-        // purpose (that is how downloads are remuxed), so the opt-in is declared once here
-        // instead of on 85 call sites.
-        freeCompilerArgs.add("-opt-in=androidx.media3.common.util.UnstableApi")
     }
 }
 
