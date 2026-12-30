@@ -381,6 +381,7 @@ fun RawaTubeApp() {
     var openChannel by remember { mutableStateOf<String?>(null) }
     var shortsEntry by remember { mutableStateOf<VideoItem?>(null) }
     var openAllSubscriptions by remember { mutableStateOf(false) }
+    var openSubscriptions by remember { mutableStateOf(false) }
     var openSearch by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var isShortsCommentsOpen by remember { mutableStateOf(false) }
@@ -490,7 +491,10 @@ fun RawaTubeApp() {
     val stackBottom = navBottom.coerceAtLeast(8.dp) +
         if (WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding() > 0.dp) 10.dp else 0.dp
 
-    val navTop = stackBottom + NavLift + NavHeight
+    // The bar grows with the label when the system font is large, so the inset that keeps
+    // content clear of it has to grow with it.
+    val navHeight = NavHeight * LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val navTop = stackBottom + NavLift + navHeight
     var optionsFor by remember { mutableStateOf<VideoItem?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(downloadNotice) {
@@ -562,22 +566,10 @@ fun RawaTubeApp() {
     }
 
     fun handleIntent(inIntent: Intent?) {
-        val target = parseIncomingIntent(inIntent) ?: return
-        if (target.isShort) {
-            shortsEntry = VideoItem(
-                id = target.videoId,
-                title = "",
-                channel = "",
-                channelUrl = null,
-                thumbnail = "https://i.ytimg.com/vi/${target.videoId}/hqdefault.jpg",
-                avatar = null,
-                durationSec = 0L,
-                views = 0L,
-                uploaded = null,
-            )
-        } else {
-            player.open(
-                VideoItem(
+        val raw = incomingIntentText(inIntent) ?: return
+        when (val target = parseYouTubeLink(raw)) {
+            is YouTubeLinkTarget.Video -> {
+                val item = VideoItem(
                     id = target.videoId,
                     title = "",
                     channel = "",
@@ -588,9 +580,62 @@ fun RawaTubeApp() {
                     views = 0L,
                     uploaded = null,
                 )
-            )
-            player.expanded = true
+                if (target.isShort) {
+                    shortsEntry = item
+                } else {
+                    player.open(item)
+                    player.expanded = true
+                }
+            }
+            is YouTubeLinkTarget.Playlist -> {
+                player.expanded = false
+                openPlaylist = PlaylistRef(target.listId, "", null, null)
+            }
+            is YouTubeLinkTarget.Channel -> {
+                player.expanded = false
+                if (channelState?.url != target.url) {
+                    val (seedName, seedAvatar) = channelSeed(target.url)
+                    channelState = ChannelState(target.url, scope, seedName, seedAvatar)
+                }
+                openChannel = target.url
+            }
+            null -> {
+                // Shared text that is not a link we can open used to land on Home with no
+                // word of explanation, which reads as the app ignoring the share.
+                runCatching {
+                    android.widget.Toast.makeText(
+                        mainActivity ?: RawaTubeApplication.appContext,
+                        I18n.t("link_not_recognised", "That link isn't a YouTube video, playlist or channel."),
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
         }
+    }
+
+    // One launch-time question about the last crash, if there was one.
+    var crashReport by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val ctx = mainActivity ?: RawaTubeApplication.appContext
+        crashReport = CrashLog.lastReport(ctx)
+    }
+    crashReport?.let { report ->
+        CrashReportDialog(
+            report = report,
+            onDismiss = {
+                runCatching { CrashLog.clear(mainActivity ?: RawaTubeApplication.appContext) }
+                crashReport = null
+            },
+        )
+    }
+
+    // One place to ask the mobile-data question, whichever screen started the download.
+    Downloads.pendingMobileDataTask?.let { waiting ->
+        MobileDataDownloadDialog(
+            title = waiting.title,
+            onAllow = { remember -> Downloads.allowPendingMobileData(remember) },
+            onDecline = { Downloads.declinePendingMobileData() },
+        )
     }
 
     DisposableEffect(mainActivity) {
@@ -871,6 +916,7 @@ fun RawaTubeApp() {
                                         openChannel = url
                                     },
                                     onOpenAllSubscriptions = { openAllSubscriptions = true },
+                                    onOpenSubscriptions = { openSubscriptions = true },
                                     onSearch = openSearchAction,
                                     onSignIn = signInAction, onAccount = accountAction,
                                     scrollToTop = scrollToTop[Tab.Library] ?: 0,
@@ -959,6 +1005,19 @@ fun RawaTubeApp() {
             )
         }
 
+
+        AnimatedVisibility(
+            visible = openSubscriptions,
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+        ) {
+            SubscriptionsScreen(
+                lib = lib,
+                contentPadding = contentPadding,
+                onBack = { openSubscriptions = false },
+                onOpen = player::open,
+            )
+        }
 
         AnimatedVisibility(
             visible = openChannel != null,
@@ -1325,29 +1384,53 @@ private fun QueueMessage(player: PlayerState, modifier: Modifier) {
 
 
 
-internal data class YouTubeLinkTarget(val videoId: String, val isShort: Boolean)
+/** What a shared or pasted YouTube link points at. */
+internal sealed class YouTubeLinkTarget {
+    data class Video(val videoId: String, val isShort: Boolean) : YouTubeLinkTarget()
+    data class Playlist(val listId: String) : YouTubeLinkTarget()
+    data class Channel(val url: String) : YouTubeLinkTarget()
+}
 
-internal fun parseIncomingIntent(intent: Intent?): YouTubeLinkTarget? {
+/** The text a share or a VIEW intent carried, if it carried any. */
+internal fun incomingIntentText(intent: Intent?): String? {
     if (intent == null) return null
-    val raw = when (intent.action) {
+    return when (intent.action) {
         Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
         Intent.ACTION_VIEW -> intent.dataString
         else -> intent.dataString ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-    } ?: return null
-    return parseYouTubeLink(raw)
+    }?.takeIf { it.isNotBlank() }
 }
 
+/**
+ * Recognises everything the app can open: watch/short/live/embed links, youtu.be,
+ * vnd.youtube:ID, playlist links, and channel links (channel id, @handle, /c/ and /user/).
+ * Playlists and channels used to fall through to null, so a shared channel link opened
+ * Home and said nothing.
+ */
 internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
-    if (text.isBlank()) return null
-    val urlRegex = Regex("""(?i)\b(?:https?://|vnd\.youtube:)?(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/|v/)|youtu\.be/)([\w-]{11})""")
-    val match = urlRegex.find(text)
-    if (match != null) {
-        val videoId = match.groupValues[1]
-        val isShort = text.contains("/shorts/", ignoreCase = true)
-        return YouTubeLinkTarget(videoId, isShort)
+    val raw = text.trim()
+    if (raw.isEmpty()) return null
+
+    Regex("""(?i)vnd\.youtube:([\w-]{11})""").find(raw)?.let {
+        return YouTubeLinkTarget.Video(it.groupValues[1], false)
     }
-    if (text.matches(Regex("""^[\w-]{11}$"""))) {
-        return YouTubeLinkTarget(text, false)
+
+    val video = Regex(
+        """(?i)\b(?:https?://)?(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/|v/)|youtu\.be/)([\w-]{11})""",
+    ).find(raw)
+    if (video != null) {
+        return YouTubeLinkTarget.Video(video.groupValues[1], raw.contains("/shorts/", ignoreCase = true))
     }
+
+    Regex("""(?i)[?&]list=([A-Za-z0-9_-]{12,})""").find(raw)?.let {
+        return YouTubeLinkTarget.Playlist(it.groupValues[1])
+    }
+
+    val channel = Regex(
+        """(?i)(?:https?://)?(?:www\.|m\.)?youtube\.com/(channel/[A-Za-z0-9_-]{10,}|@[A-Za-z0-9._-]{3,}|c/[A-Za-z0-9._-]+|user/[A-Za-z0-9._-]+)""",
+    ).find(raw)
+    if (channel != null) return YouTubeLinkTarget.Channel("https://www.youtube.com/" + channel.groupValues[1])
+
+    if (raw.matches(Regex("""^[\w-]{11}$"""))) return YouTubeLinkTarget.Video(raw, false)
     return null
 }

@@ -17,9 +17,11 @@ android {
     }
 
     signingConfigs {
-        // The signing key never lives in the repository (see SECURITY.md).
-        // CI writes app/release.keystore from a secret; locally, either put the
-        // key there or point KEYSTORE_FILE at it and export the passwords.
+        // The signing key is supplied from CI secrets; CI writes app/release.keystore
+        // before the build. Locally, either put the key there or point KEYSTORE_FILE at
+        // it and export the passwords.
+        // Note: app/release.keystore is currently still tracked in this repository, which
+        // is a known issue; it is being replaced by a new key.
         create("release") {
             val keystoreFile = System.getenv("KEYSTORE_FILE")?.let { file(it) } ?: file("release.keystore")
             val storePass = System.getenv("KEYSTORE_PASSWORD")
@@ -83,11 +85,12 @@ android {
             useLegacyPackaging = true
         }
         resources {
+            // Licence files are NOT excluded any more: the APK is a distribution of
+            // GPL-3.0 and Apache-2.0 code, and stripping META-INF/AL2.0,
+            // META-INF/LGPL2.1, DEPENDENCIES and the bundled LICENSE files removed the
+            // notices those licences require the build to carry.
             excludes += listOf(
-                "META-INF/AL2.0",
-                "META-INF/LGPL2.1",
                 "META-INF/*.kotlin_module",
-                "META-INF/DEPENDENCIES",
 
                 "META-INF/com/android/build/**",
                 "META-INF/version-control-info.textproto",
@@ -102,8 +105,6 @@ android {
                 "org/mozilla/javascript/resources/Messages_*.properties",
 
                 "DebugProbesKt.bin",
-                "META-INF/**/LICENSE.txt",
-                "META-INF/**/LICENSE",
             )
         }
     }

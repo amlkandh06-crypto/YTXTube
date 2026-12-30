@@ -1,0 +1,32 @@
+RawaTube
+========
+
+RawaTube is a modified version of YTXTube. It is distributed under the GNU General
+Public License, version 3 (see LICENSE).
+
+Original work
+-------------
+  Project:  YTXTube
+  Author:   Koustubh Gaikwad (GitHub: Koustubh12345)
+  Source:   https://github.com/Koustubh12345/YTXTube
+  Licence:  GNU General Public License, version 3
+
+This version
+------------
+  Project:  RawaTube
+  Source:   https://github.com/amlkandh06-crypto/YTXTube
+  Modified: from 29 December 2026 onwards
+  Changes:  the interface was reworked (RTL and Arabic layout, glass navigation, a
+            redesigned player and music section), and the code was changed for
+            downloads, accessibility, error handling and crash recovery. The full
+            history of the changes is the git history of the repository above.
+
+Notes
+-----
+The upstream source files carry no per-file copyright headers, and neither do the
+files here. The attribution above, together with the unchanged GPL-3.0 text in
+LICENSE, is how this version says where it came from and what was changed, as
+sections 5(a), 5(b) and 6 of the licence ask.
+
+The app is not affiliated with, endorsed by, or sponsored by Google LLC or YouTube.
+All content is streamed from YouTube's servers for personal use.

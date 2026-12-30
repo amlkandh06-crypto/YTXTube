@@ -80,10 +80,10 @@ jobs:
           name: ${{ steps.release_title.outputs.title }}
           files: RawaTube.apk
           body: |
-            • Security: the signing key is no longer in the repository; releases are signed from CI secrets.
             • Downloads: files are saved through MediaStore, so they land in Download/RawaTube on modern Android.
-            • Updates are verified against the SHA-256 GitHub publishes before installing.
-            • Tests and lint now run before every release build.
+            • Tests and lint run before every release build.
+            • Licence: GPL-3.0. RawaTube is a modified version of YTXTube by Koustubh Gaikwad; see NOTICE and LICENSE in the source.
+            • Source for this build: https://github.com/${{ github.repository }}/tree/${{ github.sha }}
           draft: false
           prerelease: false
         env:

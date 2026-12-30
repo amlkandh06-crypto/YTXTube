@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -328,7 +329,7 @@ fun LiquidBottomTabs(
                     }
                 )
                 .then(interactiveHighlight.modifier)
-                .height(64f.dp)
+                .heightIn(min = 64.dp)
                 .fillMaxWidth()
         )
 
@@ -428,7 +429,7 @@ fun LiquidBottomTabs(
                             Modifier
                         }
                     )
-                    .height(64f.dp)
+                    .heightIn(min = 64.dp)
                     .fillMaxWidth()
                     .padding(4f.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -581,9 +582,12 @@ fun RowScope.LiquidNavTab(
             ),
             maxLines = 1,
             softWrap = false,
+            // 8sp was a size that only existed to make the label fit; it also stopped the
+            // label from growing with the system font scale. It now shrinks no further than
+            // 11sp and can grow to 13sp.
             autoSize = TextAutoSize.StepBased(
-                minFontSize = 8.sp,
-                maxFontSize = 11.sp,
+                minFontSize = 11.sp,
+                maxFontSize = 13.sp,
                 stepSize = 0.5.sp,
             ),
         )

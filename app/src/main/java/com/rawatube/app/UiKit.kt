@@ -723,7 +723,14 @@ fun formatDuration(ms: Long): String {
     val h = total / 3600
     val m = (total % 3600) / 60
     val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+    // Fixed to Latin digits: the default locale is the app's language, and with an Arabic
+    // locale "%d" formats Arabic-Indic digits, so a duration read ٥:٣٠ while the count next
+    // to it read 5. One convention, everywhere.
+    return if (h > 0) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s)
+    } else {
+        String.format(java.util.Locale.US, "%d:%02d", m, s)
+    }
 }
 
 fun formatCount(n: Long): String {
@@ -796,21 +803,57 @@ fun ChannelNameWithBadge(
     }
 }
 
+/**
+ * Arabic counts in four forms (1, 2, 3–10, 11+), the way the "time ago" strings already do.
+ * A single label gave "3 مشترك", which is not what an Arabic speaker reads.
+ */
+private val ARABIC_COUNT_FORMS = mapOf(
+    "subscribers" to listOf("مشترك", "مشتركين", "مشتركين", "مشترك"),
+    "videos" to listOf("فيديو", "فيديوين", "فيديوهات", "فيديو"),
+    "views" to listOf("مشاهدة", "مشاهدتين", "مشاهدات", "مشاهدة"),
+    "likes" to listOf("إعجاب", "إعجابين", "إعجابات", "إعجاب"),
+)
+
+private fun arabicCountForm(count: Long, forms: List<String>): String = when {
+    count == 1L -> forms[0]
+    count == 2L -> forms[1]
+    count % 100 in 3..10 -> forms[2]
+    else -> forms[3]
+}
+
+/** "1.2 ألف مشترك" / "120K subscribers": number plus the right word for that number. */
+fun statLine(count: Long, key: String, english: String): String {
+    val forms = ARABIC_COUNT_FORMS[key]
+    val word = if (forms != null && LanguageSettings.effectiveLanguageCode() == "ar") {
+        arabicCountForm(count, forms)
+    } else {
+        I18n.t(key, english)
+    }
+    return "${formatStatCount(count)} $word"
+}
+
 fun channelStatLine(subscribers: Long, videoCount: Long): String = listOfNotNull(
-    subscribers.takeIf { it > 0 }?.let { "${formatStatCount(it)} ${I18n.t("subscribers", "subscribers")}" },
-    videoCount.takeIf { it > 0 }?.let { "${formatStatCount(it)} ${I18n.t("videos", "videos")}" },
+    subscribers.takeIf { it > 0 }?.let { statLine(it, "subscribers", "subscribers") },
+    videoCount.takeIf { it > 0 }?.let { statLine(it, "videos", "videos") },
 ).joinToString(" · ")
 
 private fun trimmed(v: Double): String =
-    if (v >= 100 || v == Math.floor(v)) v.toLong().toString() else "%.1f".format(v).removeSuffix(".0")
+    if (v >= 100 || v == Math.floor(v)) {
+        v.toLong().toString()
+    } else {
+        String.format(java.util.Locale.US, "%.1f", v).removeSuffix(".0")
+    }
 
 private fun statCompact(v: Double, suffix: String): String {
     val text = when {
-        v >= 100 -> "%.0f".format(v)
-        v >= 10 -> "%.1f".format(v)
-        else -> "%.2f".format(v)
-    }.trimEnd('0').trimEnd('.')
-    return text + suffix
+        v >= 100 -> String.format(java.util.Locale.US, "%.0f", v)
+        v >= 10 -> String.format(java.util.Locale.US, "%.1f", v)
+        else -> String.format(java.util.Locale.US, "%.2f", v)
+    }
+    // Only the fraction is trimmed. trimEnd('0') also ate the zeros of a whole number, so
+    // 100,000 came out as "1K" and 200,000 as "2K" in every Latin locale.
+    val trimmed = if (text.contains('.')) text.trimEnd('0').trimEnd('.') else text
+    return trimmed + suffix
 }
 
 fun metaLine(channel: String, views: Long, uploaded: String?, isLive: Boolean = false): String =
@@ -822,7 +865,7 @@ fun metaLine(channel: String, views: Long, uploaded: String?, isLive: Boolean = 
     } else {
         listOfNotNull(
             channel.ifBlank { null },
-            views.takeIf { it >= 0 }?.let { "${formatCount(it)} ${I18n.t("views", "views")}" },
+            views.takeIf { it >= 0 }?.let { statLine(it, "views", "views") },
             uploaded?.ifBlank { null }?.let { I18n.translateTimeAgo(it) },
         ).joinToString(" · ")
     }

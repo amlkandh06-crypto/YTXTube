@@ -92,28 +92,38 @@ class FeedState(
 
     fun ensureLoaded() { if (!loaded && !loading) refresh() }
 
+    /** Bumped on every load, so a superseded load cannot clear the state of the live one. */
+    private var loadToken = 0
+
     fun refresh() {
         loaded = true
         loading = true
         refreshing = videos.isNotEmpty()
         error = null
         job?.cancel()
+        val token = ++loadToken
         job = scope.launch {
-            runCatching { if (freshOnRefresh && shown.isNotEmpty()) loadFresh() else loader(null) }
-                .onSuccess {
-                    videos = it.videos
-                    if (it.shorts.isNotEmpty()) shorts = it.shorts
-                    next = it.next
-                    generation++
-                    if (freshOnRefresh) it.videos.forEach { v -> shown += v.id }
+            try {
+                val page = if (freshOnRefresh && shown.isNotEmpty()) loadFresh() else loader(null)
+                videos = page.videos
+                if (page.shorts.isNotEmpty()) shorts = page.shorts
+                next = page.next
+                generation++
+                if (freshOnRefresh) page.videos.forEach { v -> shown += v.id }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // A cancelled load (a refresh that superseded this one) is not a failure.
+                throw e
+            } catch (t: Throwable) {
+                if (token == loadToken) error = friendly(t)
+            } finally {
+                // Always clear the flags. The old code rethrew the cancellation and left
+                // `loading` true for good, and ensureLoaded() then refused to try again:
+                // that is the spinner that never stopped after the connection dropped.
+                if (token == loadToken) {
+                    loading = false
+                    refreshing = false
                 }
-                .onFailure {
-                    // A cancelled load (a refresh that superseded this one) is not a failure.
-                    if (it is kotlinx.coroutines.CancellationException) throw it
-                    error = friendly(it)
-                }
-            loading = false
-            refreshing = false
+            }
         }
     }
 
@@ -121,21 +131,34 @@ class FeedState(
         val token = next ?: return
         if (loading) return
         loading = true
+        error = null
+        val mine = ++loadToken
         job = scope.launch {
-            runCatching { loader(token) }
-                .onSuccess { page ->
-                    val seen = videos.mapTo(HashSet()) { it.id }
-                    val added = page.videos.filter { seen.add(it.id) }
-                    videos = videos + added
-                    if (freshOnRefresh) added.forEach { v -> shown += v.id }
-                    next = page.next
-                }
-                .onFailure {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
-                    error = friendly(it)
-                }
-            loading = false
+            try {
+                val page = loader(token)
+                val seen = videos.mapTo(HashSet()) { it.id }
+                val added = page.videos.filter { seen.add(it.id) }
+                videos = videos + added
+                if (freshOnRefresh) added.forEach { v -> shown += v.id }
+                next = page.next
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                if (mine == loadToken) error = friendly(t)
+            } finally {
+                if (mine == loadToken) loading = false
+            }
         }
+    }
+
+    /**
+     * Called when the network comes back. The Arabic string the app already shipped
+     * promises exactly this ("RawaTube will retry when the connection returns") and
+     * nothing did it: the failed screen stayed failed until the user tapped.
+     */
+    fun retryAfterReconnect() {
+        if (error == null) return
+        if (videos.isEmpty()) refresh() else loadMore()
     }
 
     
@@ -288,6 +311,8 @@ fun FeedList(
             last >= list.layoutInfo.totalItemsCount - 4
         }
     }
+    val online = Connectivity.online
+    LaunchedEffect(online) { if (online) feed.retryAfterReconnect() }
     LaunchedEffect(nearEnd, listVideos.size) { if (nearEnd && listVideos.isNotEmpty()) feed.loadMore() }
     PullToRefresh(enabled = pullToRefresh, refreshing = feed.refreshing, onRefresh = feed::refresh, topPadding = indicatorTop) {
     LazyColumn(state = list, contentPadding = contentPadding) {
@@ -321,8 +346,6 @@ fun FeedList(
             }
         }
         when {
-
-
             feed.error != null && listVideos.isEmpty() -> item {
                 EmptyState(
                     icon = Icons.Rounded.CloudOff,
@@ -332,6 +355,23 @@ fun FeedList(
                 )
             }
             feed.loading && listVideos.isEmpty() -> items(4, contentType = { "skeleton" }) { SkeletonCard() }
+            // A page that failed mid-scroll used to be swallowed: the spinner kept turning
+            // to the end of the list and nothing said the load had stopped.
+            feed.error != null -> item(key = "loadMoreFailed") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        feed.error.orEmpty(),
+                        color = c.onSurfaceVariant,
+                        fontSize = TextSize.Body,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PillButton(I18n.t("ui_try_again", "Try again"), { feed.loadMore() })
+                }
+            }
             feed.loading || feed.hasMore -> item {
                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
                     CircularProgressIndicator(color = c.primary, strokeWidth = 4.dp, modifier = Modifier.size(32.dp))

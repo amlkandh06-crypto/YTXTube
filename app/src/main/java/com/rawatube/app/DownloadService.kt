@@ -121,8 +121,47 @@ class DownloadService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "downloads"
+        private const val CHANNEL_ALERTS = "download_alerts"
         private const val NOTIFICATION_ID = 4201
+        private const val STOPPED_ID = 4202
         private const val ACTION_PAUSE = "com.rawatube.app.PAUSE_DOWNLOADS"
+
+        /**
+         * Tells the user a download stopped. It used to just turn into a "Paused" row in a
+         * tab he was not looking at, so a failed download was silent. This is a normal
+         * (dismissible) notification, not the ongoing one.
+         */
+        fun notifyStopped(context: Context?, task: DownloadTask) {
+            val ctx = context ?: return
+            runCatching {
+                val manager = ctx.getSystemService(NotificationManager::class.java) ?: return@runCatching
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    manager.createNotificationChannel(
+                        NotificationChannel(
+                            CHANNEL_ALERTS,
+                            I18n.t("download_channel_alerts", "Download alerts"),
+                            NotificationManager.IMPORTANCE_DEFAULT,
+                        ),
+                    )
+                }
+                if (!androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return@runCatching
+                val openApp = PendingIntent.getActivity(
+                    ctx,
+                    2,
+                    Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                val notification = NotificationCompat.Builder(ctx, CHANNEL_ALERTS)
+                    .setSmallIcon(R.drawable.ic_stat_rawatube)
+                    .setContentTitle(I18n.t("download_stopped", "Download stopped"))
+                    .setContentText(task.title)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(task.title))
+                    .setContentIntent(openApp)
+                    .setAutoCancel(true)
+                    .build()
+                manager.notify(STOPPED_ID, notification)
+            }
+        }
 
         /** Set while the service is in the foreground, so the progress path can notify. */
         @Volatile

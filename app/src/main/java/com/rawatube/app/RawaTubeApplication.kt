@@ -30,13 +30,19 @@ class RawaTubeApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         appContext = applicationContext
         prefs = getSharedPreferences("app_state", MODE_PRIVATE)
+        CrashLog.install(this)
+        // NewPipe.init() resets the extractor's preferred localization to its own default
+        // (en/GB), so it has to run BEFORE LanguageSettings.init() sets the chosen language
+        // and country. The other way round, every request went out as a UK English client
+        // until the user changed the language again, and the choice was lost on restart.
+        NewPipe.init(NewPipeDownloader.instance)
         TvMode.init(this)
         LanguageSettings.init(this)
         GlassQuality.init(this)
         GlassSettings.init(this)
         NetworkSpeed.init(this)
         PlaybackBandwidth.init(this)
-        NewPipe.init(NewPipeDownloader.instance)
+        Connectivity.init(this)
 
 
         val poTokenGenerator = PoTokenGenerator()

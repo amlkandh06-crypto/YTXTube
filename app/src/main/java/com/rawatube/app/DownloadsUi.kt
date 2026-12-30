@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -171,12 +172,23 @@ fun DownloadQualitySheet(video: VideoItem, onDownloadStarted: ((String) -> Unit)
                                 // private storage and stays invisible to a file manager.
                                 (context as? MainActivity)?.ensureLegacyStoragePermission()
                                 val added = Downloads.enqueue(video, choice)
-                                onDownloadStarted?.invoke(if (added) "Downloading ${choice.label} • ${video.title}" else I18n.t("ui_already_downloaded", "Already in downloads"))
+                                onDownloadStarted?.invoke(
+                                    if (added) {
+                                        String.format(
+                                            java.util.Locale.US,
+                                            I18n.t("ui_downloading_notice", "Downloading %s • %s"),
+                                            choice.label,
+                                            video.title,
+                                        )
+                                    } else {
+                                        I18n.t("ui_already_downloaded", "Already in downloads")
+                                    },
+                                )
                                 onDismiss()
                             }
                         },
                         enabled = choice != null,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
                     ) {
@@ -514,5 +526,92 @@ fun formatBytes(bytes: Long): String {
         mb >= 10 -> String.format(Locale.US, "%.0f MB", mb)
         mb >= 1 -> String.format(Locale.US, "%.1f MB", mb)
         else -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+    }
+}
+
+/**
+ * Asked before a download runs over mobile data. The queue used to start on whatever
+ * connection was there and spend the user's data without a word.
+ */
+@Composable
+fun MobileDataDownloadDialog(
+    title: String,
+    onAllow: (remember: Boolean) -> Unit,
+    onDecline: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    var remember by remember { mutableStateOf(false) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDecline) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Corners.Sheet))
+                .background(c.surfaceContainerHighest)
+                .padding(22.dp),
+        ) {
+            Text(
+                I18n.t("download_mobile_data_title", "Download over mobile data?"),
+                fontFamily = RoundedHeavy,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = TextSize.CardTitle,
+                color = c.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                title,
+                fontSize = TextSize.Body,
+                color = c.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                I18n.t(
+                    "download_mobile_data_body",
+                    "You're on mobile data. This download will use your data allowance.",
+                ),
+                fontSize = TextSize.Secondary,
+                lineHeight = 18.sp,
+                color = c.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = remember, onCheckedChange = { remember = it })
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    I18n.t("download_mobile_data_remember", "Always allow on mobile data"),
+                    fontSize = TextSize.Body,
+                    color = c.onSurface,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Text(
+                    I18n.t("cancel", "Cancel"),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = TextSize.Body,
+                    color = c.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Corners.Chip))
+                        .pressable(onClick = onDecline)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    I18n.t("download_anyway", "Download anyway"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = TextSize.Body,
+                    color = c.onPrimary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Corners.Chip))
+                        .background(c.primary)
+                        .pressable(onClick = { onAllow(remember) })
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+        }
     }
 }

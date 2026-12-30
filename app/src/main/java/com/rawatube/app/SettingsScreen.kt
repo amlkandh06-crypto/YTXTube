@@ -35,6 +35,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,7 +127,6 @@ fun SettingsScreen(
     onSignedOut: () -> Unit,
     onAccountSwitched: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onCheckUpdate: () -> Unit = {},
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -136,10 +137,8 @@ fun SettingsScreen(
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var activeFloatingSection by remember { mutableStateOf<SettingsFloatingSection?>(null) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
-    var checkingUpdate by remember { mutableStateOf(false) }
-    var updateFeedback by remember { mutableStateOf<String?>(null) }
 
-    val isOverlayOpen = activeFloatingSection != null || showSignOutConfirm || checkingUpdate || updateFeedback != null
+    val isOverlayOpen = activeFloatingSection != null || showSignOutConfirm
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -241,31 +240,6 @@ fun SettingsScreen(
                             icon = Icons.Rounded.Info,
                             title = I18n.t("version", "Version"),
                             subtitle = "RawaTube ${BuildConfig.VERSION_NAME}",
-                            trailing = {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(Corners.Chip))
-                                        .background(c.tertiaryContainer)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(6.dp)
-                                                .clip(CircleShape)
-                                                .background(c.onTertiaryContainer)
-                                        )
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(
-                                            text = I18n.t("up_to_date", "Up to date"),
-                                            color = c.onTertiaryContainer,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = TextSize.Caption,
-                                        )
-                                    }
-                                }
-                            }
                         )
                         // The updater, the upstream source link and the developer contact all
                         // pointed at the original author. They are gone with him; the updater
@@ -435,103 +409,6 @@ fun SettingsScreen(
             }
         }
 
-        MotionVisibility(
-            visible = checkingUpdate || updateFeedback != null,
-            enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 400f), initialScale = 0.88f) + fadeIn(tween(160)),
-            exit = scaleOut(tween(120), targetScale = 0.92f) + fadeOut(tween(120)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            if (!checkingUpdate) updateFeedback = null
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .widthIn(max = 350.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(Corners.Sheet))
-                        .background(c.surfaceContainerHighest)
-                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(Corners.Sheet))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { }
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (checkingUpdate) {
-                        CircularProgressIndicator(
-                            color = c.primary,
-                            strokeWidth = 3.5.dp,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = I18n.t("ui_checking_updates", "Checking for updates…"),
-                            fontFamily = RoundedHeavy,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = TextSize.Subtitle,
-                            color = c.onSurface,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = I18n.t("ui_connecting_releases", "Connecting to GitHub releases…"),
-                            fontSize = TextSize.Secondary,
-                            color = c.onSurfaceVariant,
-                        )
-                    } else if (updateFeedback != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(c.tertiaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = c.onTertiaryContainer,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "Up to date",
-                            fontFamily = RoundedHeavy,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = TextSize.CardTitle,
-                            color = c.onSurface,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = updateFeedback.orEmpty(),
-                            fontSize = TextSize.Secondary,
-                            color = c.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(Corners.Chip))
-                                .background(c.primary)
-                                .pressable { updateFeedback = null }
-                                .padding(horizontal = 22.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("OK", color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = TextSize.Body)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -2183,10 +2060,19 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    // The whole row is the switch: it carries Role.Switch and the on/off state, so a
+    // screen reader announces "checked" on the row itself instead of leaving the state on
+    // an unlabelled child control. The Switch below is decoration now.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pressable { onCheckedChange(!checked) }
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onValueChange = onCheckedChange,
+            )
             .padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2212,7 +2098,7 @@ private fun SettingsSwitchRow(
         Spacer(Modifier.width(6.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = c.primary),
         )
     }

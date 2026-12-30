@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
@@ -73,6 +75,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -387,6 +391,7 @@ fun LibraryScreen(
     onOpenPlaylist: (PlaylistRef) -> Unit,
     onOpenChannel: (String) -> Unit = {},
     onOpenAllSubscriptions: () -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
     onSearch: () -> Unit,
     onSignIn: () -> Unit,
     onAccount: () -> Unit,
@@ -414,6 +419,58 @@ fun LibraryScreen(
             topPadding = top,
         ) {
         LazyColumn(state = rememberScrollToTop(scrollToTop), contentPadding = contentPadding.withTop(top)) {
+            // The on-device subscriptions had no entry point at all: the store could import
+            // a Takeout CSV and build a feed, and nothing in the UI ever opened it.
+            item(key = "localSubscriptions") {
+                val count = LocalSubscriptions.channels.size
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(Corners.Card))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .pressable(onClick = onOpenSubscriptions)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.Subscriptions,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            I18n.t("subscriptions", "Subscriptions"),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = TextSize.Body,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                        )
+                        Text(
+                            if (count == 0) {
+                                I18n.t("subs_import_hint", "Import your YouTube subscriptions from a Takeout file")
+                            } else {
+                                String.format(
+                                    java.util.Locale.US,
+                                    I18n.t("subs_channel_count", "%d channels on this device"),
+                                    count,
+                                )
+                            },
+                            fontSize = TextSize.Secondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Rounded.NavigateNext,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             if (!signedIn) {
                 // Local on-device history (#54): videos played while signed out
                 // are recorded by WatchHistory and shown here.
@@ -800,6 +857,28 @@ fun SearchScreen(
 
 
     fun submit() {
+        // A pasted YouTube link was searched as text, so a valid video URL came back as
+        // "no results". Anything the parser recognises opens instead of searching.
+        val link = parseYouTubeLink(state.query.trim())
+        if (link is YouTubeLinkTarget.Video) {
+            state.updateQuery("")
+            focus.clearFocus(force = true)
+            keyboard?.hide()
+            onOpen(
+                VideoItem(
+                    id = link.videoId,
+                    title = "",
+                    channel = "",
+                    channelUrl = null,
+                    thumbnail = "https://i.ytimg.com/vi/${link.videoId}/hqdefault.jpg",
+                    avatar = null,
+                    durationSec = 0L,
+                    views = 0L,
+                    uploaded = null,
+                ),
+            )
+            return
+        }
         focus.clearFocus(force = true)
         keyboard?.hide()
         view.postDelayed({
@@ -828,7 +907,7 @@ fun SearchScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(c.surfaceContainerHigh)
                         .padding(start = 16.dp, end = 4.dp),
@@ -854,6 +933,11 @@ fun SearchScreen(
                             keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // The field had no label at all: a screen reader read an
+                                // empty edit box and nothing said what it was for.
+                                .semantics {
+                                    contentDescription = I18n.t("ui_search_youtube", "Search YouTube")
+                                }
                                 .focusRequester(searchFocus)
                                 .onFocusChanged { fieldFocused = it.isFocused }
                                 .onPreviewKeyEvent { e ->

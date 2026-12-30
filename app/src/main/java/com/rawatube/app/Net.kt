@@ -44,6 +44,19 @@ object Net {
     }
 
 
+    /**
+     * True when the current connection is metered (mobile data), which is when a download
+     * has to ask before it spends the user's data. Unknown reads as unmetered: a null
+     * capability list means there is no usable network, and a download would fail anyway.
+     */
+    fun isMetered(): Boolean = runCatching {
+        val context = RawaTubeApplication.appContext
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+            ?: return@runCatching false
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return@runCatching false
+        !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }.getOrDefault(false)
+
     @Volatile private var mediaHost: String? = null
 
     fun noteMediaHost(url: String?) {

@@ -114,6 +114,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -1779,6 +1785,26 @@ private fun Scrubber(
         modifier = modifier
             .fillMaxWidth()
             .height(touchHeight)
+            // The scrubber is drawn on a Canvas, so it had no semantics at all: a screen
+            // reader saw nothing where the seek bar is and the only way to seek was a
+            // gesture it could not perform. This gives it the standard progress-bar
+            // semantics plus a real seek action, in milliseconds (not a 0..1 ratio).
+            .semantics {
+                if (durationMs > 0) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = positionMs.toFloat(),
+                        range = 0f..durationMs.toFloat(),
+                    )
+                    contentDescription = I18n.t("player_position", "Playback position")
+                    stateDescription = formatDuration(positionMs) + " / " + formatDuration(durationMs)
+                    if (enabled) {
+                        setProgress { target ->
+                            onSeek(target.toFloat().toLong().coerceIn(0L, durationMs))
+                            true
+                        }
+                    }
+                }
+            }
             .pointerInput(enabled, durationMs, relativeDrag, tapToSeek, edgeToEdge, trackHeight) {
                 if (!enabled || durationMs <= 0) return@pointerInput
                 val slop = viewConfiguration.touchSlop * 0.35f

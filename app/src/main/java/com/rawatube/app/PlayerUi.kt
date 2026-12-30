@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -1202,7 +1203,7 @@ fun BitChordMusicPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onCollapse) {
@@ -1939,9 +1940,9 @@ private fun VideoDetailsBlock(
         )
         Spacer(Modifier.height(6.dp))
         val stats = listOfNotNull(
-            item.views.takeIf { it >= 0 }?.let { "${formatCount(it)} views" },
-            item.uploaded?.ifBlank { null },
-            details?.likes?.takeIf { it > 0 }?.let { "${formatCount(it)} likes" },
+            item.views.takeIf { it >= 0 }?.let { statLine(it, "views", "views") },
+            item.uploaded?.ifBlank { null }?.let { I18n.translateTimeAgo(it) },
+            details?.likes?.takeIf { it > 0 }?.let { statLine(it, "likes", "likes") },
         ).joinToString(" · ")
         val hasDescription = !details?.description.isNullOrBlank()
         Row(
@@ -1950,7 +1951,7 @@ private fun VideoDetailsBlock(
             Text(stats, color = c.onSurfaceVariant, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold)
             if (hasDescription) {
                 Text(
-                    if (descriptionOpen) "  less" else "  …more",
+                    if (descriptionOpen) "  " + I18n.t("ui_less", "less") else "  …" + I18n.t("ui_more", "more"),
                     color = c.onSurface,
                     fontSize = TextSize.Body,
                     fontWeight = FontWeight.ExtraBold,
@@ -1990,7 +1991,12 @@ private fun VideoDetailsBlock(
                 Column(Modifier.weight(1f)) {
                     Text(item.channel, fontWeight = FontWeight.ExtraBold, fontSize = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     details?.subscribers?.takeIf { it > 0 }?.let {
-                        Text("${formatCount(it)} subscribers", color = c.onSurfaceVariant, fontSize = TextSize.Secondary, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            statLine(it, "subscribers", "subscribers"),
+                            color = c.onSurfaceVariant,
+                            fontSize = TextSize.Secondary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }

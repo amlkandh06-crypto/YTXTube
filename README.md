@@ -39,5 +39,10 @@ CI runs the same three on every push, then builds a debug APK and an unsigned re
 
 ## Licence
 
-GPL-3.0. See [LICENSE](LICENSE). This is a modified version of a GPL-3.0 project; the licence text
-and the copyright notices in the source files are kept as the licence requires.
+GPL-3.0. See [LICENSE](LICENSE).
+
+This is a modified version of YTXTube by Koustubh Gaikwad
+(https://github.com/Koustubh12345/YTXTube). Neither the upstream source files nor these
+carry per-file copyright headers, so the attribution is in [NOTICE](NOTICE): it names the
+original project, its author, and the date these changes started. The full record of what
+changed is the git history of this repository.

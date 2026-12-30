@@ -143,8 +143,15 @@ class MusicFeedState(private val scope: CoroutineScope) {
                     val signedIn = Account.signedIn
 
 
+                    // The home shelves are the only thing that can fail into a blank
+                    // screen: everything else has a local fallback. Remember the failure
+                    // instead of quietly returning an empty list, which is what left the
+                    // Music tab white with no message and no retry.
+                    var homeFailure: Throwable? = null
                     val homeDeferred = async {
-                        runCatching { InnerTube.musicHome() }.getOrDefault(emptyList())
+                        runCatching { InnerTube.musicHome() }
+                            .onFailure { homeFailure = it }
+                            .getOrDefault(emptyList())
                     }
 
 
@@ -180,9 +187,19 @@ class MusicFeedState(private val scope: CoroutineScope) {
                     shelves = fetchedShelves
                     recentPlays = fetchedHistory
                     likedTracks = fetchedLiked
+
+                    val failure = homeFailure
+                    if (failure != null && fetchedShelves.isEmpty()) {
+                        error = YouTube.friendlyError(failure)
+                        // Let coming back to the tab try again instead of holding the failure.
+                        initialLoaded = false
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (t: Throwable) {
-                error = t.message ?: I18n.t("ui_failed_music", "Failed to load YouTube Music")
+                error = YouTube.friendlyError(t)
+                initialLoaded = false
             } finally {
                 loading = false
             }
@@ -278,6 +295,13 @@ fun MusicScreen(
     LaunchedEffect(Unit) {
         state.ensureLoaded(lib)
         lib.history.ensureLoaded()
+    }
+
+    // Retry by itself when the connection comes back, the same promise the offline string
+    // makes on the other screens.
+    val online = Connectivity.online
+    LaunchedEffect(online) {
+        if (online && state.error != null && state.shelves.isEmpty()) state.loadAll(lib)
     }
 
     val isDark = isDarkTheme()
@@ -390,7 +414,9 @@ fun MusicScreen(
                                 icon = Icons.Rounded.MusicNote,
                                 title = I18n.t("ui_couldnt_music", "Couldn't load YouTube Music"),
                                 body = state.error ?: I18n.t("ui_music_no_connection", "Unable to connect to music servers."),
-                                action = { PillButton("Retry", onClick = { state.loadAll(lib) }) },
+                                action = {
+                                    PillButton(I18n.t("ui_try_again", "Try again"), onClick = { state.loadAll(lib) })
+                                },
                             )
                         }
                     }

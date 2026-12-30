@@ -86,6 +86,17 @@ class DownloadTask(
     var thumbFile by mutableStateOf<String?>(null)
         internal set
 
+    /**
+     * True only when the user paused this by hand. An unfinished download that was
+     * interrupted (app killed, data dropped, phone rebooted) is requeued at launch; a
+     * deliberate pause stays paused.
+     */
+    var userPaused by mutableStateOf(false)
+        internal set
+
+    /** Set when the user allowed this one download to run over mobile data. */
+    var approvedOverMobileData: Boolean = false
+
     val progress: Float
         get() = when {
             status == DownloadStatus.Complete || status == DownloadStatus.Processing -> 1f
@@ -246,8 +257,17 @@ object Downloads {
     private val lastReport = ConcurrentHashMap<String, Long>()
 
     private const val KEY_CUSTOM_DIR = "custom_download_dir"
+    private const val KEY_ALLOW_MOBILE_DATA = "allow_mobile_data"
     private const val KEY_PUBLISH_PATH = "publish_path"
     private const val KEY_FILE_IDS = "file_ids"
+
+    /** True once the user said yes to downloads over mobile data, for good. */
+    var allowMobileData by mutableStateOf(false)
+        private set
+
+    /** The task waiting for the user's answer about mobile data, if any. */
+    var pendingMobileDataTask by mutableStateOf<DownloadTask?>(null)
+        private set
 
     val currentDownloadDir: File get() = if (::dir.isInitialized) dir else defaultDownloadDir()
 
@@ -270,6 +290,7 @@ object Downloads {
         publishPath = prefs.getString(KEY_PUBLISH_PATH, null)
             ?.takeIf { it.isNotBlank() }
             ?: (Environment.DIRECTORY_DOWNLOADS + "/" + PUBLISH_DIR)
+        allowMobileData = prefs.getBoolean(KEY_ALLOW_MOBILE_DATA, false)
         initialized = true
         // Parsing the saved list and moving the old folder is disk work that used to run
         // before the first frame, so it moves off it. It runs on the main dispatcher
@@ -282,6 +303,10 @@ object Downloads {
                 restore()
                 restored = true
                 persist()
+                sweepOrphanWorkFiles()
+                // Resume what the last run left unfinished. Nothing started before this
+                // point: restore() is the only thing that knows the tasks exist.
+                pump()
             }
         }
     }
@@ -552,6 +577,7 @@ object Downloads {
         if (task.status != DownloadStatus.Downloading && task.status != DownloadStatus.Queued &&
             task.status != DownloadStatus.Processing
         ) return
+        task.userPaused = true
         task.status = DownloadStatus.Paused
         jobs.remove(task.key)?.cancel()
         persist()
@@ -563,9 +589,33 @@ object Downloads {
         // Keep the partial files: the transfer resumes from the bytes on
         // disk instead of starting the whole download over.
         task.error = null
+        task.userPaused = false
         task.status = DownloadStatus.Queued
         persist()
         pump()
+    }
+
+    /** The user allowed the waiting download (and, if [remember], every later one). */
+    fun allowPendingMobileData(remember: Boolean) {
+        val task = pendingMobileDataTask
+        pendingMobileDataTask = null
+        if (remember) {
+            allowMobileData = true
+            prefs.edit().putBoolean(KEY_ALLOW_MOBILE_DATA, true).apply()
+        }
+        task?.let {
+            it.approvedOverMobileData = true
+            if (it.status == DownloadStatus.Paused) it.status = DownloadStatus.Queued
+        }
+        pump()
+    }
+
+    /** The user said no: leave that download paused instead of asking again on every launch. */
+    fun declinePendingMobileData() {
+        val task = pendingMobileDataTask
+        pendingMobileDataTask = null
+        task?.userPaused = true
+        persist()
     }
 
     fun remove(task: DownloadTask) {
@@ -597,7 +647,26 @@ object Downloads {
         lastReport.clear()
         prefs.edit().putString(PERSIST_KEY, "[]").apply()
 
-        runCatching { dir.listFiles()?.forEach { if (it.isFile && it.name.endsWith(".part")) it.delete() } }
+        runCatching { workDir().listFiles()?.forEach { if (it.isFile && it.name.endsWith(".part")) it.delete() } }
+    }
+
+    /** Deletes .part files in private storage that no task in the list refers to. */
+    private fun sweepOrphanWorkFiles() {
+        runCatching {
+            val live = HashSet<String>()
+            tasks.forEach { task ->
+                listOf("video", "audio").forEach { kind ->
+                    val name = workFile(task, kind).name
+                    live += name
+                    live += name + ".chunks"
+                }
+            }
+            workDir().listFiles()?.forEach { file ->
+                if (!file.isFile) return@forEach
+                val part = file.name.endsWith(".part") || file.name.endsWith(".chunks")
+                if (part && file.name !in live) runCatching { file.delete() }
+            }
+        }
     }
 
     /** Permanently deletes all downloaded video/music files and clears all tasks. */
@@ -617,6 +686,13 @@ object Downloads {
         synchronized(pumpLock) {
             while (jobs.size < MAX_ACTIVE) {
                 val next = tasks.firstOrNull { it.status == DownloadStatus.Queued } ?: break
+                if (!next.approvedOverMobileData && !allowMobileData && Net.isMetered()) {
+                    // Do not spend his data behind his back: park the task and let the app
+                    // ask once (see pendingMobileDataTask).
+                    next.status = DownloadStatus.Paused
+                    pendingMobileDataTask = next
+                    break
+                }
                 next.status = DownloadStatus.Downloading
                 val job = scope.launch(start = CoroutineStart.LAZY) { execute(next) }
                 jobs[next.key] = job
@@ -657,9 +733,10 @@ object Downloads {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "download ${task.key} failed", t)
-            task.error = t.message ?: "Download failed"
+            task.error = t.message ?: I18n.t("ui_download_failed", "Download failed")
             task.status = DownloadStatus.Failed
             // Partial files stay on disk so Resume continues where it stopped.
+            DownloadService.notifyStopped(appContext, task)
         } finally {
             jobs.remove(task.key)
             persist()
@@ -674,7 +751,7 @@ object Downloads {
         HdrFormats.install(task.videoId, info)
 
         if (task.height == 0) {
-            val audio = bestAudio(info, webm = false) ?: throw IOException("Audio stream not available")
+            val audio = bestAudio(info, webm = false) ?: throw IOException(I18n.t("err_no_audio", "The audio track for this video is not available."))
             val work = workFile(task, "audio")
             val remote = probe(audio.content)
             task.total = remote.total
@@ -696,7 +773,7 @@ object Downloads {
         }
 
         val option = optionsFor(info).firstOrNull { it.height == task.height }
-            ?: throw IOException("That quality is no longer available")
+            ?: throw IOException(I18n.t("err_quality_gone", "That quality is no longer available."))
         val muxed = option.muxed
 
         if (muxed != null) {
@@ -718,8 +795,8 @@ object Downloads {
             File(work.path + ".chunks").delete()
             deliver(task, target)
         } else {
-            val video = option.video ?: throw IOException("No video stream")
-            val audio = option.audio ?: throw IOException("No audio stream")
+            val video = option.video ?: throw IOException(I18n.t("err_no_stream", "This video has no downloadable stream."))
+            val audio = option.audio ?: throw IOException(I18n.t("err_no_stream", "This video has no downloadable stream."))
             task.total = option.estimatedBytes
             val vWork = workFile(task, "video")
             val aWork = workFile(task, "audio")
@@ -1415,8 +1492,14 @@ object Downloads {
         return "$safe [${height}p$hdrTag] ${video.id}.$extension"
     }
 
+    /**
+     * The half-finished files live in app-private storage, which is what the comment on
+     * workDir() above has always described. They used to be written into the public
+     * Download folder, where a raw-path write is refused on Android 11+ without all-files
+     * access, so every download failed at the first byte with "Download failed".
+     */
     private fun workFile(task: DownloadTask, kind: String): File =
-        File(dir, "${task.videoId}_${task.height}_$kind.part")
+        File(workDir(), "${task.videoId}_${task.height}_$kind.part")
 
     private fun deleteWork(task: DownloadTask) {
         workFile(task, "video").delete()
@@ -1467,6 +1550,7 @@ object Downloads {
                         .put("downloaded", task.downloaded)
                         .put("total", task.total)
                         .put("status", task.status.name)
+                        .put("userPaused", task.userPaused)
                         .put("uri", task.savedUri ?: JSONObject.NULL),
                 )
             }
@@ -1501,11 +1585,18 @@ object Downloads {
                     hdr = json.optBoolean("hdr", name.contains(" HDR]")),
                     downloaded = json.optLong("downloaded"),
                     total = json.optLong("total", -1L),
-                    status = if (status == DownloadStatus.Complete) status else DownloadStatus.Paused,
+                    status = when {
+                        status == DownloadStatus.Complete -> status
+                        json.optBoolean("userPaused", false) -> DownloadStatus.Paused
+                        // Interrupted, not paused by hand: pick it up again instead of
+                        // leaving a paused row the user has to find and tap.
+                        else -> DownloadStatus.Queued
+                    },
                 )
                 task.thumbFile = json.optString("thumbFile")
                     .takeIf { it.isNotBlank() && it != "null" && File(it).exists() }
                 task.savedUri = json.optString("uri").takeIf { it.isNotBlank() && it != "null" }
+                task.userPaused = json.optBoolean("userPaused", false)
                 if (status == DownloadStatus.Complete && task.savedUri == null && !task.file.exists()) continue
                 if (tasks.any { it.fileName == name }) continue
                 tasks.add(task)
