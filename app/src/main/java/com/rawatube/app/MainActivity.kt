@@ -1127,17 +1127,10 @@ fun RawaTubeApp() {
                         .offset { IntOffset(miniOffsetX.roundToInt(), miniOffsetY.roundToInt()) }
                         .padding(start = 16.dp, end = 16.dp, bottom = navTop + MiniGap)
                         .widthIn(max = 200.dp)
-                        .pointerInput(Unit) {
-                            detectDragGestures { change, dragAmount ->
-                                change.consume()
-                                val minX = -(screenW - cardWidthPx - 32.dp.toPx())
-                                val maxX = 0f
-                                miniOffsetX = (miniOffsetX + dragAmount.x).coerceIn(minX, maxX)
-                                val minY = -(screenH - 240.dp.toPx())
-                                val maxY = 80.dp.toPx()
-                                miniOffsetY = (miniOffsetY + dragAmount.y).coerceIn(minY, maxY)
-                            }
-                        }
+                        // Docked, not draggable. The card could be dragged anywhere from the
+                        // top of the screen down, it stayed where it was left, and a floating
+                        // card over the feed both hid content and fought the back gesture.
+                        // One mini player, in one place, above the bar.
                         .graphicsLayer {
                             translationY = dismiss.value
                             alpha = (if (showPlayer) 0f else 1f) * (1f - (dismiss.value / (dismissDistance * 1.6f)).coerceIn(0f, 1f))
