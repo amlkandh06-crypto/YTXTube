@@ -87,6 +87,9 @@ object LanguageSettings {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("language_settings", Context.MODE_PRIVATE).also { prefs = it }
+        // Versioned like the other stores, so a later change to what is stored here has a
+        // version to migrate from.
+        runCatching { StoreSchema.mark(p, StoreSchema.LANGUAGE) }
         currentCode = p.getString("language_code", "auto") ?: "auto"
         applyLocale(context, currentCode)
         cachedEffectiveCode = null

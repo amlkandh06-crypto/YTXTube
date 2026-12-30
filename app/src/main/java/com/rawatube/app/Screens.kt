@@ -757,42 +757,41 @@ fun PlaylistScreen(
 
 @Stable
 class SearchState(private val scope: CoroutineScope) {
+    /**
+     * The paged search behind this screen: it owns the request, the pages, the load token and
+     * the filter. The screen reads it through the properties below, so nothing else had to
+     * change to gain paging and filters.
+     */
+    val feed = SearchFeed(scope)
+
     var query by mutableStateOf("")
         private set
     var submitted by mutableStateOf("")
-        private set
-    var results by mutableStateOf<List<VideoItem>>(emptyList())
         private set
     var suggestions by mutableStateOf<List<String>>(emptyList())
         private set
     var suggestionsLoading by mutableStateOf(false)
         private set
-    var loading by mutableStateOf(false)
-        private set
-    var error by mutableStateOf<String?>(null)
-        private set
     var generation by mutableStateOf(0)
         private set
-    private var job: Job? = null
     private var suggestJob: Job? = null
-
-    /** Bumped for every submit, so a superseded search cannot write its result or clear the
-     *  spinner of the one that replaced it. */
-    private var loadToken = 0
 
     /** The same idea for suggestions, which have their own job and spinner. */
     private var suggestToken = 0
 
+    /** What the screen shows, and what it shows while loading: the feed's own state. */
+    val results: List<VideoItem> get() = feed.results
+    val loading: Boolean get() = feed.loading
+    val error: String? get() = feed.error
+    val hasMore: Boolean get() = feed.hasMore
+
     fun reset() {
-        job?.cancel()
         suggestJob?.cancel()
+        feed.clear()
         query = ""
         submitted = ""
-        results = emptyList()
         suggestions = emptyList()
         suggestionsLoading = false
-        loading = false
-        error = null
     }
 
     fun updateQuery(text: String) {
@@ -803,10 +802,7 @@ class SearchState(private val scope: CoroutineScope) {
             suggestionsLoading = false
             if (submitted.isNotEmpty() || results.isNotEmpty() || error != null || loading) {
                 submitted = ""
-                results = emptyList()
-                error = null
-                loading = false
-                job?.cancel()
+                feed.clear()
             }
             return
         }
@@ -838,29 +834,12 @@ class SearchState(private val scope: CoroutineScope) {
         suggestions = emptyList()
         suggestionsLoading = false
         submitted = q
-        loading = true
-        error = null
-        job?.cancel()
-        val token = ++loadToken
-        job = scope.launch {
-            try {
-                val found = YouTube.search(q)
-                if (token != loadToken) return@launch
-                results = found
-                generation++
-                error = null
-            } catch (c: kotlinx.coroutines.CancellationException) {
-                // runCatching used to catch this and turn it into an error message: searching
-                // twice quickly showed a phantom failure and dropped the spinner.
-                throw c
-            } catch (t: Throwable) {
-                if (token != loadToken) return@launch
-                error = YouTube.friendlyError(t)
-            } finally {
-                if (token == loadToken) loading = false
-            }
-        }
+        generation++
+        feed.search(q)
     }
+
+    /** The next page, called when the list reaches its end. */
+    fun loadMore() = feed.loadMore()
 }
 
 @Composable
@@ -1205,6 +1184,24 @@ fun SearchScreen(
                 val list = rememberScrollToTop(scrollToTop)
                 LaunchedEffect(state.generation) { list.scrollToItem(0) }
                 LazyColumn(state = list, contentPadding = contentPadding.withTop(top)) {
+                // The filter row sits above the results: live streams are kept now, so there is
+                // something for it to filter, and the feed loads more when a filter empties it.
+                item(key = "searchFilters") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SearchFeed.Filter.entries.forEach { filter ->
+                            AppChip(
+                                filter.label,
+                                state.feed.filter == filter,
+                                onClick = { state.feed.chooseFilter(filter) },
+                            )
+                        }
+                    }
+                }
                 items(state.results, key = { it.id }) { video ->
                     VideoCard(video, onClick = {
                         val currentQuery = state.submitted.trim().ifEmpty { state.query.trim() }
@@ -1213,6 +1210,25 @@ fun SearchScreen(
                         }
                         onOpen(video)
                     })
+                }
+                if (state.hasMore) {
+                    item(key = "searchLoadMore") {
+                        // Asking for the next page when the end of the list composes: no scroll
+                        // listener, and it cannot fire twice for the same page.
+                        LaunchedEffect(state.results.size) { state.loadMore() }
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp,
+                                color = c.primary,
+                            )
+                        }
+                    }
                 }
             }
             }

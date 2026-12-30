@@ -506,6 +506,9 @@ object ThemeSettings {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("appearance", Context.MODE_PRIVATE).also { prefs = it }
+        // On the store envelope like the list stores: this records the schema version so a
+        // later shape change has something to migrate from instead of guessing.
+        runCatching { StoreSchema.mark(p, StoreSchema.APPEARANCE) }
         // The brand palette is the first-install look; an existing choice is kept, because
         // the stored seed is read first and only a missing one falls back here.
         seed = p.getString("seed", null) ?: SEED_RAWA
