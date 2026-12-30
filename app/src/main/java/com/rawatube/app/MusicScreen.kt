@@ -871,7 +871,7 @@ private fun MusicShelfCard(
         }
         Spacer(Modifier.height(7.dp))
         Text(
-            item.title,
+            item.title.bidiIsolated(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
@@ -879,7 +879,7 @@ private fun MusicShelfCard(
             color = c.onSurface,
         )
         Text(
-            item.subtitle,
+            item.subtitle.bidiIsolated(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
@@ -934,7 +934,7 @@ private fun MusicTrackSquareCard(
         }
         Spacer(Modifier.height(7.dp))
         Text(
-            video.title,
+            video.title.bidiIsolated(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
@@ -942,7 +942,7 @@ private fun MusicTrackSquareCard(
             color = c.onSurface,
         )
         Text(
-            video.channel,
+            video.channel.bidiIsolated(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,

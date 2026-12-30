@@ -569,7 +569,7 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    video.title,
+                    video.title.bidiIsolated(),
                     fontWeight = FontWeight.Normal,
                     fontSize = TextSize.Body,
                     lineHeight = 20.sp,
@@ -856,7 +856,20 @@ private fun statCompact(v: Double, suffix: String): String {
     return trimmed + suffix
 }
 
+/**
+ * Wraps a run of text in Unicode first-strong isolates (U+2068 ... U+2069).
+ *
+ * Without them a Latin title, a number or a channel name inside an Arabic paragraph takes part
+ * in the paragraph's direction: the words around it reorder, a "·" jumps to the wrong end, and
+ * "71.6 مليون" reads with the number detached from what it counts. The isolate tells the text
+ * engine to lay the run out by its own first strong character and put it back as one block.
+ */
+fun String.bidiIsolated(): String = if (isEmpty()) "" else "\u2068$this\u2069"
+
 fun metaLine(channel: String, views: Long, uploaded: String?, isLive: Boolean = false): String =
+    metaLineRaw(channel, views, uploaded, isLive).bidiIsolated()
+
+private fun metaLineRaw(channel: String, views: Long, uploaded: String?, isLive: Boolean): String =
     if (isLive) {
         listOfNotNull(
             channel.ifBlank { null },
