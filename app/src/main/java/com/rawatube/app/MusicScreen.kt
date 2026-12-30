@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -84,6 +86,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -435,14 +438,11 @@ fun MusicScreen(
                                         subtitle = if (signedIn) I18n.t("ui_recent_history", "Your recent YouTube Music listening history") else I18n.t("ui_recently_played", "Recently played"),
                                         icon = Icons.Rounded.History,
                                     )
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    ) {
+                                    MusicCardCarousel { cardWidth ->
                                         itemsIndexed(state.recentPlays, key = { _, video -> "recent_" + video.id }) { index, video ->
                                             MusicTrackSquareCard(
                                                 video = video,
+                                                width = cardWidth,
                                                 onClick = { onOpenQueue(state.recentPlays, index) },
                                                 onOptions = { trackOptionsFor = video },
                                             )
@@ -459,14 +459,11 @@ fun MusicScreen(
                                         subtitle = I18n.t("ui_favorite_tracks", "Your favorite saved tracks"),
                                         icon = Icons.Rounded.Favorite,
                                     )
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    ) {
+                                    MusicCardCarousel { cardWidth ->
                                         itemsIndexed(state.likedTracks, key = { _, video -> "liked_" + video.id }) { index, video ->
                                             MusicTrackSquareCard(
                                                 video = video,
+                                                width = cardWidth,
                                                 onClick = { onOpenQueue(state.likedTracks, index) },
                                                 onOptions = { trackOptionsFor = video },
                                             )
@@ -488,14 +485,11 @@ fun MusicScreen(
                                         subtitle = shelf.subtitle ?: I18n.t("ui_curated", "Curated for you by YouTube Music"),
                                         icon = Icons.Rounded.PlayArrow,
                                     )
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    ) {
+                                    MusicCardCarousel { cardWidth ->
                                         items(shelf.items, key = { "item_" + (it.videoId ?: it.browseId ?: it.title) }) { item ->
                                             MusicShelfCard(
                                                 item = item,
+                                                width = cardWidth,
                                                 onClick = {
                                                     val direct = item.toVideoItem()
                                                     val isTrack = direct != null &&
@@ -594,7 +588,7 @@ private fun MusicScreenHeader(
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = "RawaTube Music",
+            text = I18n.t("ui_rawatube_music", "RawaTube Music"),
             modifier = Modifier.weight(1f),
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
@@ -801,22 +795,54 @@ fun MusicTrackOptionsSheet(
     }
 }
 
+/**
+ * A music row that shows whole cards. The cards used to be a fixed 152dp wide, which left a
+ * sliver of the next card hanging off one edge of the screen and read as a clipped card. The
+ * width now comes from the row's own width, so exactly [columns] cards fit and nothing is cut
+ * off at either edge, in either direction.
+ */
+@Composable
+private fun MusicCardCarousel(
+    topPadding: Dp = 10.dp,
+    content: LazyListScope.(cardWidth: Dp) -> Unit,
+) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = topPadding),
+    ) {
+        val gap = 14.dp
+        val side = 16.dp
+        val columns = if (maxWidth >= 600.dp) 4 else 2
+        val cardWidth = ((maxWidth - side * 2 - gap * (columns - 1)) / columns)
+            .coerceIn(96.dp, 200.dp)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = side),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            content(cardWidth)
+        }
+    }
+}
+
 @Composable
 private fun MusicShelfCard(
     item: MusicShelfItem,
+    width: Dp,
     onClick: () -> Unit,
     onOptions: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
-            .width(152.dp)
+            .width(width)
             .clip(RoundedCornerShape(Corners.Chip))
             .pressable(pressedScale = 0.96f) { onClick() },
     ) {
         Box(
             modifier = Modifier
-                .size(152.dp)
+                .size(width)
                 .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
@@ -845,7 +871,7 @@ private fun MusicShelfCard(
         Spacer(Modifier.height(7.dp))
         Text(
             item.title,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
             fontSize = TextSize.Body,
@@ -853,7 +879,7 @@ private fun MusicShelfCard(
         )
         Text(
             item.subtitle,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
             fontSize = TextSize.Secondary,
@@ -865,20 +891,21 @@ private fun MusicShelfCard(
 @Composable
 private fun MusicTrackSquareCard(
     video: VideoItem,
+    width: Dp,
     onClick: () -> Unit,
     onOptions: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
-            .width(152.dp)
+            .width(width)
             .clip(RoundedCornerShape(Corners.Chip))
             .pressable(pressedScale = 0.96f) { onClick() }
             .prefetchOnPress(video.id),
     ) {
         Box(
             modifier = Modifier
-                .size(152.dp)
+                .size(width)
                 .clip(RoundedCornerShape(Corners.Chip))
                 .background(c.surfaceContainerHighest),
         ) {
@@ -907,7 +934,7 @@ private fun MusicTrackSquareCard(
         Spacer(Modifier.height(7.dp))
         Text(
             video.title,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Bold,
             fontSize = TextSize.Body,
@@ -915,7 +942,7 @@ private fun MusicTrackSquareCard(
         )
         Text(
             video.channel,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             fontWeight = FontWeight.Normal,
             fontSize = TextSize.Secondary,

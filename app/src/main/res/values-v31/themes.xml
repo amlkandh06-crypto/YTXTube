@@ -1,0 +1,9 @@
+<resources>
+    <!-- Android 12 and later draw the splash from these attributes. The icon is the vector
+         mark, not the launcher bitmap, so it is sharp at the 288dp splash size. -->
+    <style name="Theme.RawaTube" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_brand_r</item>
+    </style>
+</resources>

@@ -141,10 +141,15 @@ fun HomeFilterChips(
     onSelect: (HomeFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The horizontal padding is content padding, not a modifier padding. As a modifier it
+    // shrank the scrolling viewport, so a chip that ran past the edge was chopped off 16dp
+    // inside the screen with a gutter beside it; now the row scrolls edge to edge and the
+    // chips are cut where the screen ends, the way every other row in the app does it.
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(HomeFilter.entries) { filter ->

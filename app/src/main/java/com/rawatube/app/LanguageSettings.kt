@@ -1732,7 +1732,7 @@ object I18n {
         "ui_original_audio_is_the_default_for_every_" to "الصوت الأصلي هو الافتراضي، فلا تحلّ الدبلجة مكانه.",
         "ui_no_alternate_audio_tracks_for_this_video" to "لا توجد مسارات صوت بديلة لهذا الفيديو.",
         "ui_captions" to "الترجمة",
-        "ui_rawatube_music" to "RawaTube Music",
+        "ui_rawatube_music" to "راواتيوب ميوزيك",
         "ui_now_playing" to "يُشغَّل الآن",
         "ui_hq_audio_256_kbps_aac" to "صوت عالي · 256 كيلوبت AAC",
         "ui_lyrics" to "الكلمات",

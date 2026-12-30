@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,6 +67,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,6 +111,20 @@ private fun View.navHaptic(durationMs: Long = 12L, amplitude: Int = 120) {
 
 internal val LocalLiquidBottomTabScale =
     staticCompositionLocalOf { { 1f } }
+
+/**
+ * The bar's height, and the only place it is decided. It grows with the system font scale
+ * because the labels grow, and it is capped so a huge font cannot swallow the screen.
+ *
+ * The shell uses this same number for its content inset, so the two cannot drift apart.
+ *
+ * It is applied as a fixed height, not a minimum: a minimum-only constraint leaves the row's
+ * maximum height unbounded, the tabs' fillMaxHeight then stretched the bar to the whole
+ * window, and the bar's content sat in the middle of the screen with the feed running
+ * underneath it.
+ */
+@Composable
+internal fun liquidNavBarHeight(): Dp = 64.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
 
 @Composable
 fun RowScope.LiquidBottomTab(
@@ -179,6 +193,7 @@ fun LiquidBottomTabs(
         contentAlignment = Alignment.CenterStart
     ) {
         val density = LocalDensity.current
+        val barHeight = liquidNavBarHeight()
         val tabWidth = with(density) {
             (constraints.maxWidth.toFloat() - 8f.dp.toPx()) / tabsCount
         }
@@ -329,7 +344,7 @@ fun LiquidBottomTabs(
                     }
                 )
                 .then(interactiveHighlight.modifier)
-                .heightIn(min = 64.dp)
+                .height(barHeight)
                 .fillMaxWidth()
         )
 
@@ -399,7 +414,7 @@ fun LiquidBottomTabs(
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     }
                 )
-                .height(56f.dp)
+                .height(barHeight - 8.dp)
                 .fillMaxWidth(1f / tabsCount)
         )
 
@@ -429,7 +444,7 @@ fun LiquidBottomTabs(
                             Modifier
                         }
                     )
-                    .heightIn(min = 64.dp)
+                    .height(barHeight)
                     .fillMaxWidth()
                     .padding(4f.dp),
                 verticalAlignment = Alignment.CenterVertically,

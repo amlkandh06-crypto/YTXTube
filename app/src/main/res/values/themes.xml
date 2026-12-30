@@ -1,5 +1,7 @@
 <resources>
     <style name="Theme.RawaTube" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/window_light</item>
+        <!-- The brand splash: the mark's own green with the vector mark centred, instead of a
+             near-white window that flashed white before the first frame. -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 </resources>

@@ -1,5 +1,8 @@
 <resources>
     <color name="ic_launcher_background">#1D3A3E</color>
     <color name="window_light">#FFF8F8</color>
+    <!-- The brand colour: the mark's own green, so the splash and the icon are one surface
+         and there is no white flash between the splash and the first frame. -->
+    <color name="splash_background">#1D3A3E</color>
     <color name="window_dark">#140C0E</color>
 </resources>

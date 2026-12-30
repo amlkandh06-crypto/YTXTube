@@ -362,7 +362,6 @@ enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon
 }
 
 
-private val NavHeight = 64.dp
 private val NavWidth = 368.dp
 private val NavLift = 10.dp
 private val MiniWidth = 368.dp
@@ -491,9 +490,9 @@ fun RawaTubeApp() {
     val stackBottom = navBottom.coerceAtLeast(8.dp) +
         if (WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding() > 0.dp) 10.dp else 0.dp
 
-    // The bar grows with the label when the system font is large, so the inset that keeps
-    // content clear of it has to grow with it.
-    val navHeight = NavHeight * LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    // The inset that keeps content clear of the bar is the bar's own height, so the two can
+    // never drift apart at any font scale.
+    val navHeight = liquidNavBarHeight()
     val navTop = stackBottom + NavLift + navHeight
     var optionsFor by remember { mutableStateOf<VideoItem?>(null) }
     var downloadNotice by remember { mutableStateOf<String?>(null) }
