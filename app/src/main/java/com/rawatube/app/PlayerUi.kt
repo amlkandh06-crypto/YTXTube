@@ -874,9 +874,15 @@ fun MiniPlayer(
         }
     }
 
+    // At full width a 16:9 mini player is taller than a phone held sideways, so it covered the
+    // screen it was floating over. It keeps its width in portrait and is capped to a fraction of
+    // the window height in landscape.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val landscape = maxWidth > maxHeight
+    val cardWidth = if (landscape) (maxHeight * 0.42f * 16f / 9f).coerceAtMost(maxWidth) else maxWidth
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .width(cardWidth)
             .aspectRatio(16f / 9f)
             .pressable(
                 pressedScale = 0.99f,
@@ -992,6 +998,7 @@ fun MiniPlayer(
         ) {
             PlaybackProgressFill(state, Color(0xFFFF0000))
         }
+    }
     }
 }
 
@@ -1157,6 +1164,10 @@ fun BitChordMusicPlayer(
         animationSpec = motion(spring(dampingRatio = 0.7f, stiffness = 400f)),
         label = "album_scale",
     )
+    // A phone held sideways, or a small phone: the vertical room is what runs out first. The
+    // header and the square cover both take height the transport controls need, so they are
+    // reduced here instead of pushing play/pause off the bottom of the screen.
+    val shortWindow = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 460
 
     Box(
         Modifier
@@ -1200,6 +1211,7 @@ fun BitChordMusicPlayer(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
 
+            if (!shortWindow) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1239,6 +1251,7 @@ fun BitChordMusicPlayer(
                     )
                 }
             }
+            }
 
             Spacer(Modifier.weight(if (showLyrics) 0.12f else 0.5f))
 
@@ -1257,10 +1270,15 @@ fun BitChordMusicPlayer(
                         .weight(if (showLyrics) 7f else 3.5f),
                 )
             } else {
+                // fillMaxWidth + aspectRatio(1f) made a square as wide as the window, which in
+                // landscape is taller than the window itself. The cover is now sized from both
+                // axes, so it shrinks to fit instead of pushing the controls off screen.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val coverSide = minOf(maxWidth * 0.92f, maxHeight * if (shortWindow) 0.34f else 0.5f)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.92f)
-                        .aspectRatio(1f)
+                        .align(Alignment.Center)
+                        .size(coverSide)
                         .graphicsLayer {
                             scaleX = albumScale
                             scaleY = albumScale
@@ -1291,6 +1309,7 @@ fun BitChordMusicPlayer(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
+                }
                 }
             }
 

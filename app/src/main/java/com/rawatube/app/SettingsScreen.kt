@@ -1307,6 +1307,20 @@ private fun GeneralModificationContent(context: Context) {
             subtitle = currentPath,
             onClick = { showFolderDialog = true },
         )
+
+        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 8.dp))
+
+        Text(
+            text = I18n.t("backup_section", "Data backup"),
+            fontWeight = FontWeight.SemiBold,
+            fontSize = TextSize.Body,
+            color = c.onSurface,
+        )
+        Spacer(Modifier.height(2.dp))
+
+        // Export and import live in their own file (BackupUi.kt): the picker, the write and the
+        // restore are one unit, and this screen only has to place the two rows.
+        BackupSection()
     }
 
     if (showVideoQualityDialog) {

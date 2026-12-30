@@ -27,39 +27,51 @@ object LocalPlaylists {
 
     private var loaded = false
 
+    /** What the envelope read, so a failed read can never be written over. */
+    private var stored: StoreEnvelope.Loaded<LocalPlaylist>? = null
+
     fun load() {
         if (loaded) return
         loaded = true
-        val raw = prefs.getString(KEY, null) ?: return
-        runCatching {
-            val array = JSONArray(raw)
-            val out = ArrayList<LocalPlaylist>(array.length())
-            for (i in 0 until array.length()) {
-                val json = array.optJSONObject(i) ?: continue
-                val name = json.optString("name")
-                if (name.isBlank()) continue
-                val vids = ArrayList<VideoItem>()
-                val vArray = json.optJSONArray("videos") ?: JSONArray()
-                for (j in 0 until vArray.length()) {
-                    val v = vArray.optJSONObject(j) ?: continue
-                    val id = v.optString("id")
-                    if (id.isBlank()) continue
-                    vids += VideoItem(
-                        id = id,
-                        title = v.optString("title"),
-                        channel = v.optString("channel"),
-                        channelUrl = v.optString("channelUrl").takeIf { it.isNotBlank() && it != "null" },
-                        thumbnail = v.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
-                        avatar = null,
-                        durationSec = v.optLong("duration"),
-                        views = v.optLong("views", -1),
-                        uploaded = v.optString("uploaded").takeIf { it.isNotBlank() && it != "null" },
-                    )
-                }
-                out += LocalPlaylist(name, vids)
+        val result = StoreSchema.load(prefs, StoreSchema.LOCAL_PLAYLISTS, ::decode)
+        stored = result
+        playlists = result.items
+    }
+
+    /** Re-reads the stored playlists; used after an import. */
+    fun reload() {
+        loaded = false
+        playlists = emptyList()
+        load()
+    }
+
+    private fun decode(array: JSONArray): List<LocalPlaylist> {
+        val out = ArrayList<LocalPlaylist>(array.length())
+        for (i in 0 until array.length()) {
+            val json = array.optJSONObject(i) ?: continue
+            val name = json.optString("name")
+            if (name.isBlank()) continue
+            val vids = ArrayList<VideoItem>()
+            val vArray = json.optJSONArray("videos") ?: JSONArray()
+            for (j in 0 until vArray.length()) {
+                val v = vArray.optJSONObject(j) ?: continue
+                val id = v.optString("id")
+                if (id.isBlank()) continue
+                vids += VideoItem(
+                    id = id,
+                    title = v.optString("title"),
+                    channel = v.optString("channel"),
+                    channelUrl = v.optString("channelUrl").takeIf { it.isNotBlank() && it != "null" },
+                    thumbnail = v.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
+                    avatar = null,
+                    durationSec = v.optLong("duration"),
+                    views = v.optLong("views", -1),
+                    uploaded = v.optString("uploaded").takeIf { it.isNotBlank() && it != "null" },
+                )
             }
-            playlists = out
+            out += LocalPlaylist(name, vids)
         }
+        return out
     }
 
     fun create(name: String): LocalPlaylist {
@@ -105,8 +117,7 @@ object LocalPlaylists {
 
     private fun persist() {
         runCatching {
-            val array = JSONArray()
-            playlists.forEach { p ->
+            StoreSchema.save(prefs, StoreSchema.LOCAL_PLAYLISTS, playlists, stored) { p ->
                 val vArray = JSONArray()
                 p.videos.forEach { v ->
                     vArray.put(
@@ -116,9 +127,8 @@ object LocalPlaylists {
                             .put("duration", v.durationSec).put("views", v.views).put("uploaded", v.uploaded ?: "")
                     )
                 }
-                array.put(JSONObject().put("name", p.name).put("videos", vArray))
+                JSONObject().put("name", p.name).put("videos", vArray)
             }
-            prefs.edit().putString(KEY, array.toString()).apply()
         }
     }
 }

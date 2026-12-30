@@ -83,6 +83,10 @@ object SponsorBlock {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("sponsorblock", Context.MODE_PRIVATE).also { prefs = it }
+        // The category actions are stored by enum name. Recording the version means a renamed
+        // or added category can migrate the old names instead of silently falling back to the
+        // default for everyone.
+        StoreEnvelope.markFileSchema(p, StoreSchema.SPONSOR_BLOCK.version)
         enabled = p.getBoolean("enabled", true)
         Category.entries.forEach { c ->
             actions[c] = p.getString("action_${c.key}", null)?.let { runCatching { Action.valueOf(it) }.getOrNull() } ?: c.defaultAction

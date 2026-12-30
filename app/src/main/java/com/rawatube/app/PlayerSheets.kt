@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -436,7 +437,11 @@ private fun PlayerGlassSheet(
                     onClick = {},
                 )
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
+                .padding(bottom = 24.dp)
+                // This sheet is hand-written, so it does not get ModalBottomSheet's inset
+                // handling: without this the last row sits under the gesture bar on a phone
+                // with navigation gestures, and on a short screen the whole sheet rides up.
+                .navigationBarsPadding(),
         ) {
             Box(
                 Modifier

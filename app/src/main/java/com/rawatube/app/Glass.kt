@@ -80,6 +80,7 @@ object GlassSettings {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
+        StoreEnvelope.markFileSchema(p, StoreSchema.APPEARANCE.version)
         enabled = p.getBoolean(KEY, true)
         GlassQuality.setEnabled(enabled)
     }

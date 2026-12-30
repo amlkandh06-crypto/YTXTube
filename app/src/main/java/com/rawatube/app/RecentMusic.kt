@@ -24,31 +24,43 @@ object RecentMusic {
 
     private var loaded = false
 
+    /** What the envelope read, so a failed read can never be written over. */
+    private var stored: StoreEnvelope.Loaded<VideoItem>? = null
+
     fun load() {
         if (loaded) return
         loaded = true
-        val raw = prefs.getString(KEY, null) ?: return
-        runCatching {
-            val array = JSONArray(raw)
-            val out = ArrayList<VideoItem>(array.length())
-            for (i in 0 until array.length()) {
-                val json = array.optJSONObject(i) ?: continue
-                val id = json.optString("id")
-                if (id.isBlank()) continue
-                out += VideoItem(
-                    id = id,
-                    title = json.optString("title"),
-                    channel = json.optString("channel"),
-                    channelUrl = null,
-                    thumbnail = json.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
-                    avatar = null,
-                    durationSec = json.optLong("duration"),
-                    views = -1,
-                    uploaded = "YouTube Music",
-                )
-            }
-            items = out
+        val result = StoreSchema.load(prefs, StoreSchema.RECENT_MUSIC, ::decode)
+        stored = result
+        items = result.items
+    }
+
+    /** Re-reads the stored tracks; used after an import. */
+    fun reload() {
+        loaded = false
+        items = emptyList()
+        load()
+    }
+
+    private fun decode(array: JSONArray): List<VideoItem> {
+        val out = ArrayList<VideoItem>(array.length())
+        for (i in 0 until array.length()) {
+            val json = array.optJSONObject(i) ?: continue
+            val id = json.optString("id")
+            if (id.isBlank()) continue
+            out += VideoItem(
+                id = id,
+                title = json.optString("title"),
+                channel = json.optString("channel"),
+                channelUrl = null,
+                thumbnail = json.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
+                avatar = null,
+                durationSec = json.optLong("duration"),
+                views = -1,
+                uploaded = "YouTube Music",
+            )
         }
+        return out
     }
 
     fun record(video: VideoItem) {
@@ -57,18 +69,14 @@ object RecentMusic {
         val fresh = video.copy(localUri = null)
         items = (listOf(fresh) + items.filter { it.id != fresh.id }).take(MAX)
         runCatching {
-            val array = JSONArray()
-            items.forEach { item ->
-                array.put(
-                    JSONObject()
-                        .put("id", item.id)
-                        .put("title", item.title)
-                        .put("channel", item.channel)
-                        .put("thumb", item.thumbnail ?: "")
-                        .put("duration", item.durationSec),
-                )
+            StoreSchema.save(prefs, StoreSchema.RECENT_MUSIC, items, stored) { item ->
+                JSONObject()
+                    .put("id", item.id)
+                    .put("title", item.title)
+                    .put("channel", item.channel)
+                    .put("thumb", item.thumbnail ?: "")
+                    .put("duration", item.durationSec)
             }
-            prefs.edit().putString(KEY, array.toString()).apply()
         }
     }
 }

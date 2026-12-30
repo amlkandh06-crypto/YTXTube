@@ -61,6 +61,15 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
+    /**
+     * The user swiped the app away. This service is not sticky, so the queue used to stop here
+     * until the app was opened again; the worker picks it up instead.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        runCatching { DownloadScheduler.keepAlive(this) }
+        super.onTaskRemoved(rootIntent)
+    }
+
     /** Rebuilds the ongoing notification from the current queue state. */
     private fun buildNotification(): android.app.Notification {
         val active = Downloads.tasks.filter {
@@ -185,6 +194,9 @@ class DownloadService : Service() {
                     ctx.stopService(Intent(ctx, DownloadService::class.java))
                 }
             }
+            // This is the one place that already runs on every queue change, so it is where the
+            // WorkManager job that survives a kill or a reboot is kept in step with the queue.
+            DownloadScheduler.keepAlive(ctx)
         }
     }
 }

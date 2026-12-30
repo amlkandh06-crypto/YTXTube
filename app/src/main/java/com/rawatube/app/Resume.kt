@@ -26,12 +26,25 @@ object ResumeStore {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("resume", Context.MODE_PRIVATE).also { prefs = it }
+        read(p)
+    }
+
+    /** Re-reads every saved position; used after an import. */
+    fun reload(context: Context) {
+        init(context)
+    }
+
+    private fun read(p: SharedPreferences) {
+        positions.clear()
         p.all.forEach { (id, value) ->
             val parts = (value as? String)?.split(',') ?: return@forEach
             val pos = parts.getOrNull(0)?.toLongOrNull() ?: return@forEach
             val dur = parts.getOrNull(1)?.toLongOrNull() ?: 0L
             positions[id] = pos to dur
         }
+        // One key per video, so the version lives in the file itself. Nothing is rewritten
+        // here: an entry this build cannot parse is left exactly as it is.
+        StoreEnvelope.markFileSchema(p, StoreSchema.RESUME.version)
     }
 
 

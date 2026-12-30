@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,73 +74,83 @@ fun VideoOptionsSheet(video: VideoItem, player: PlayerState, onDismiss: () -> Un
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surfaceContainerLow,
     ) {
-        Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Thumbnail(video.thumbnail, Modifier.width(112.dp).aspectRatio(16f / 9f), radius = 14)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(video.title, fontWeight = FontWeight.Bold, fontSize = TextSize.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(video.channel, color = c.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1)
-            }
-        }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, I18n.t("ui_play_next", "Play next")) { player.playNext(video); onDismiss() }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_add_queue", "Add to queue")) { player.addToQueue(video); onDismiss() }
-        OptionRow(Icons.Rounded.Download, "Download") { player.downloadFor = video; onDismiss() }
-        if (Account.signedIn) {
-            OptionRow(Icons.Rounded.WatchLater, I18n.t("ui_save_watch_later", "Save to Watch later")) { player.saveToWatchLater(video); onDismiss() }
-        }
-        // Save to an on-device playlist (#40) — works without an account.
-        var showPlaylists by remember { mutableStateOf(false) }
-        var newPlaylistName by remember { mutableStateOf("") }
-        OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_save_playlist", "Save to playlist")) {
-            LocalPlaylists.load()
-            showPlaylists = !showPlaylists
-        }
-        if (showPlaylists) {
-            LocalPlaylists.playlists.forEach { playlist ->
-                OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, playlist.name) {
-                    val added = LocalPlaylists.add(playlist.name, video)
-                    player.actionMessage = if (added) "Saved to ${playlist.name}" else "Already in ${playlist.name}"
-                    onDismiss()
+        // The sheet's rows are taller than a phone held sideways, and the ones at the bottom
+        // (share, create playlist) were then off screen with no way to reach them. The content
+        // scrolls, and the last row clears the navigation bar.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding(),
+        ) {
+            Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Thumbnail(video.thumbnail, Modifier.width(112.dp).aspectRatio(16f / 9f), radius = 14)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(video.title, fontWeight = FontWeight.Bold, fontSize = TextSize.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(video.channel, color = c.onSurfaceVariant, fontSize = TextSize.Body, maxLines = 1)
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                androidx.compose.material3.OutlinedTextField(
-                    value = newPlaylistName,
-                    onValueChange = { newPlaylistName = it },
-                    placeholder = { Text(I18n.t("ui_new_playlist_name", "New playlist name")) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                // A blank name used to create a playlist called "" that then showed up in the
-                // library as an empty row.
-                val trimmedName = newPlaylistName.trim()
-                PillButton(
-                    I18n.t("ui_create_save", "Create & save"),
-                    enabled = trimmedName.isNotEmpty(),
-                    onClick = {
-                        val created = LocalPlaylists.create(trimmedName)
-                        LocalPlaylists.add(created.name, video)
-                        player.actionMessage = "Saved to ${created.name}"
-                        onDismiss()
-                    },
-                )
+            OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, I18n.t("ui_play_next", "Play next")) { player.playNext(video); onDismiss() }
+            OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_add_queue", "Add to queue")) { player.addToQueue(video); onDismiss() }
+            OptionRow(Icons.Rounded.Download, "Download") { player.downloadFor = video; onDismiss() }
+            if (Account.signedIn) {
+                OptionRow(Icons.Rounded.WatchLater, I18n.t("ui_save_watch_later", "Save to Watch later")) { player.saveToWatchLater(video); onDismiss() }
             }
+            // Save to an on-device playlist (#40) — works without an account.
+            var showPlaylists by remember { mutableStateOf(false) }
+            var newPlaylistName by remember { mutableStateOf("") }
+            OptionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, I18n.t("ui_save_playlist", "Save to playlist")) {
+                LocalPlaylists.load()
+                showPlaylists = !showPlaylists
+            }
+            if (showPlaylists) {
+                LocalPlaylists.playlists.forEach { playlist ->
+                    OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, playlist.name) {
+                        val added = LocalPlaylists.add(playlist.name, video)
+                        player.actionMessage = if (added) "Saved to ${playlist.name}" else "Already in ${playlist.name}"
+                        onDismiss()
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it },
+                        placeholder = { Text(I18n.t("ui_new_playlist_name", "New playlist name")) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    // A blank name used to create a playlist called "" that then showed up in the
+                    // library as an empty row.
+                    val trimmedName = newPlaylistName.trim()
+                    PillButton(
+                        I18n.t("ui_create_save", "Create & save"),
+                        enabled = trimmedName.isNotEmpty(),
+                        onClick = {
+                            val created = LocalPlaylists.create(trimmedName)
+                            LocalPlaylists.add(created.name, video)
+                            player.actionMessage = "Saved to ${created.name}"
+                            onDismiss()
+                        },
+                    )
+                }
+            }
+            OptionRow(Icons.Rounded.Share, "Share") {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "https://youtu.be/${video.id}")
+                    .putExtra(Intent.EXTRA_SUBJECT, video.title)
+                context.startActivity(Intent.createChooser(send, null))
+                onDismiss()
+            }
+
+            Spacer(Modifier.height(24.dp))
         }
-        OptionRow(Icons.Rounded.Share, "Share") {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, "https://youtu.be/${video.id}")
-                .putExtra(Intent.EXTRA_SUBJECT, video.title)
-            context.startActivity(Intent.createChooser(send, null))
-            onDismiss()
-        }
-        Spacer(Modifier.height(24.dp))
     }
 }
-
 @Composable
 private fun OptionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme

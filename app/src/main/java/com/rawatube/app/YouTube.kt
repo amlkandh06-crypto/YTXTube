@@ -211,16 +211,22 @@ object YouTube {
             .mapNotNull { it.toVideoItem() }
     }
 
+    /**
+     * One page of search results, plus the token for the next one.
+     *
+     * Live streams are kept: search used to drop them on the way in, so a live match simply was
+     * not there. The screen filters them (see [SearchFeed]) instead of the loader deciding.
+     */
     suspend fun searchPage(query: String, pageUrl: String? = null): FeedPage = withContext(Dispatchers.IO) {
         val handler = service.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
         if (pageUrl.isNullOrBlank()) {
             val info = SearchInfo.getInfo(service, handler)
-            val items = info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoItem() }.filter { !it.isLive }
+            val items = info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoItem() }
             val next = if (info.hasNextPage()) info.nextPage?.url else null
             FeedPage(items, next)
         } else {
             val more = SearchInfo.getMoreItems(service, handler, Page(pageUrl))
-            val items = more.items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoItem() }.filter { !it.isLive }
+            val items = more.items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoItem() }
             val next = more.nextPage?.url
             FeedPage(items, next)
         }
@@ -686,9 +692,18 @@ object QualityPreference {
     /** HDR is only ever used when the master switch, the pick and the device all allow it. */
     val effectiveHdr: Boolean get() = hdrEnabled && hdr && HdrSupport.isSupported
 
+    /**
+     * Whether this device can show HDR at all. Settings should use it to keep the switch off (or
+     * explain it) on a device that cannot: the switch used to be live everywhere and stored a
+     * "true" that nothing honoured.
+     */
+    val hdrSupported: Boolean get() = HdrSupport.isSupported
+
     fun applyHdrEnabled(enabled: Boolean) {
-        hdrEnabled = enabled
-        prefs?.edit()?.putBoolean(KEY_HDR_ENABLED, enabled)?.apply()
+        // A device without HDR stores "off" instead of a choice that no playback path reads.
+        val value = enabled && hdrSupported
+        hdrEnabled = value
+        prefs?.edit()?.putBoolean(KEY_HDR_ENABLED, value)?.apply()
     }
 
     var videoQualityMode by mutableStateOf(PlaybackQualityMode.AUTO)
@@ -1247,6 +1262,10 @@ object SeenShorts {
     private val memorySeen = LinkedHashSet<String>()
     private var initialized = false
 
+    /** What the store envelope read, so a failed read is never written over. */
+    @Volatile
+    private var stored: StoreEnvelope.Loaded<String>? = null
+
     // Every Shorts swipe called markSeen, which joined 5000 ids into ~55KB of text and wrote
     // it to prefs on the main thread, inside a lock. The in-memory set stays exact; the file
     // write is debounced and runs off the main thread.
@@ -1259,11 +1278,23 @@ object SeenShorts {
         initialized = true
         runCatching {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val saved = prefs.getString(KEY_SEEN, "") ?: ""
-            if (saved.isNotEmpty()) {
-                saved.split(",").filter { it.isNotBlank() }.forEach { memorySeen.add(it) }
+            val result = StoreSchema.load(prefs, StoreSchema.SEEN_SHORTS) { array ->
+                (0 until array.length()).mapNotNull { i ->
+                    array.optJSONObject(i)?.optString("id")?.takeIf { it.isNotBlank() }
+                }
+            }
+            stored = result
+            synchronized(memorySeen) {
+                memorySeen.clear()
+                memorySeen.addAll(result.items)
             }
         }
+    }
+
+    /** Re-reads the stored set; used after an import. */
+    fun reload(context: Context) {
+        initialized = false
+        init(context)
     }
 
     fun markSeen(context: Context, videoId: String) {
@@ -1293,10 +1324,12 @@ object SeenShorts {
         // would erase it.
         if (!initialized) return
         val context = writeContext ?: return
-        val text = synchronized(memorySeen) { memorySeen.joinToString(",") }
+        val snapshot = synchronized(memorySeen) { memorySeen.toList() }
         runCatching {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putString(KEY_SEEN, text).apply()
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            StoreSchema.save(prefs, StoreSchema.SEEN_SHORTS, snapshot, stored) { id ->
+                org.json.JSONObject().put("id", id)
+            }
         }
     }
 

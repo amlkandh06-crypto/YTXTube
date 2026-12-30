@@ -46,6 +46,10 @@ object WatchHistory {
     @Volatile
     private var loaded = false
 
+    /** What the envelope read, so a failed read can never be written over. */
+    @Volatile
+    private var stored: StoreEnvelope.Loaded<VideoItem>? = null
+
     fun load() {
         synchronized(lock) { loadLocked() }
     }
@@ -53,30 +57,41 @@ object WatchHistory {
     private fun loadLocked() {
         if (loaded) return
         loaded = true
-        val raw = prefs.getString(KEY, null) ?: return
-        runCatching {
-            val array = JSONArray(raw)
-            val out = ArrayList<VideoItem>(array.length())
-            for (i in 0 until array.length()) {
-                val json = array.optJSONObject(i) ?: continue
-                val id = json.optString("id")
-                if (id.isBlank()) continue
-                out += VideoItem(
-                    id = id,
-                    title = json.optString("title"),
-                    channel = json.optString("channel"),
-                    channelUrl = json.optString("channelUrl").takeIf { it.isNotBlank() && it != "null" },
-                    thumbnail = json.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
-                    avatar = json.optString("avatar").takeIf { it.isNotBlank() && it != "null" },
-                    durationSec = json.optLong("duration"),
-                    views = json.optLong("views", -1),
-                    uploaded = json.optString("uploaded").takeIf { it.isNotBlank() && it != "null" },
-                    isLive = json.optBoolean("live"),
-                    isShort = json.optBoolean("short"),
-                )
-            }
-            videos = out
+        val result = StoreSchema.load(prefs, StoreSchema.WATCH_HISTORY, ::decode)
+        stored = result
+        videos = result.items
+    }
+
+    /** Re-reads the stored history; used after an import. */
+    fun reload() {
+        synchronized(lock) {
+            loaded = false
+            videos = emptyList()
+            loadLocked()
         }
+    }
+
+    private fun decode(array: JSONArray): List<VideoItem> {
+        val out = ArrayList<VideoItem>(array.length())
+        for (i in 0 until array.length()) {
+            val json = array.optJSONObject(i) ?: continue
+            val id = json.optString("id")
+            if (id.isBlank()) continue
+            out += VideoItem(
+                id = id,
+                title = json.optString("title"),
+                channel = json.optString("channel"),
+                channelUrl = json.optString("channelUrl").takeIf { it.isNotBlank() && it != "null" },
+                thumbnail = json.optString("thumb").takeIf { it.isNotBlank() && it != "null" },
+                avatar = json.optString("avatar").takeIf { it.isNotBlank() && it != "null" },
+                durationSec = json.optLong("duration"),
+                views = json.optLong("views", -1),
+                uploaded = json.optString("uploaded").takeIf { it.isNotBlank() && it != "null" },
+                isLive = json.optBoolean("live"),
+                isShort = json.optBoolean("short"),
+            )
+        }
+        return out
     }
 
     fun record(video: VideoItem) {
@@ -115,30 +130,30 @@ object WatchHistory {
             loadLocked()
             videos = emptyList()
             writeJob?.cancel()
+            // A deliberate wipe: drop the protected copy as well, or the envelope would refuse
+            // the empty write and the cleared history would come back on the next launch.
+            StoreEnvelope.dropKeptRaw(prefs, KEY)
+            stored = null
             writeScope.launch { runCatching { prefs.edit().remove(KEY).apply() } }
         }
     }
 
     private fun write(snapshot: List<VideoItem>) {
         runCatching {
-            val array = JSONArray()
-            snapshot.forEach { item ->
-                array.put(
-                    JSONObject()
-                        .put("id", item.id)
-                        .put("title", item.title)
-                        .put("channel", item.channel)
-                        .put("channelUrl", item.channelUrl ?: "")
-                        .put("thumb", item.thumbnail ?: "")
-                        .put("avatar", item.avatar ?: "")
-                        .put("duration", item.durationSec)
-                        .put("views", item.views)
-                        .put("uploaded", item.uploaded ?: "")
-                        .put("live", item.isLive)
-                        .put("short", item.isShort),
-                )
+            StoreSchema.save(prefs, StoreSchema.WATCH_HISTORY, snapshot, stored) { item ->
+                JSONObject()
+                    .put("id", item.id)
+                    .put("title", item.title)
+                    .put("channel", item.channel)
+                    .put("channelUrl", item.channelUrl ?: "")
+                    .put("thumb", item.thumbnail ?: "")
+                    .put("avatar", item.avatar ?: "")
+                    .put("duration", item.durationSec)
+                    .put("views", item.views)
+                    .put("uploaded", item.uploaded ?: "")
+                    .put("live", item.isLive)
+                    .put("short", item.isShort)
             }
-            prefs.edit().putString(KEY, array.toString()).apply()
         }
     }
 }

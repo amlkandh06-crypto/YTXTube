@@ -42,21 +42,33 @@ object LocalSubscriptions {
 
     private var loaded = false
 
+    /** What the envelope read, so a failed read can never be written over. */
+    private var stored: StoreEnvelope.Loaded<ChannelRef>? = null
+
     fun load() {
         if (loaded) return
         loaded = true
-        val raw = prefs.getString(KEY, null) ?: return
-        runCatching {
-            val array = JSONArray(raw)
-            val out = ArrayList<ChannelRef>(array.length())
-            for (i in 0 until array.length()) {
-                val json = array.optJSONObject(i) ?: continue
-                val id = json.optString("id")
-                if (!id.startsWith("UC")) continue
-                out += ChannelRef(id, json.optString("name"), json.optString("avatar").takeIf { it.isNotBlank() && it != "null" })
-            }
-            channels = out
+        val result = StoreSchema.load(prefs, StoreSchema.LOCAL_SUBSCRIPTIONS, ::decode)
+        stored = result
+        channels = result.items
+    }
+
+    /** Re-reads the stored channels; used after an import. */
+    fun reload() {
+        loaded = false
+        channels = emptyList()
+        load()
+    }
+
+    private fun decode(array: JSONArray): List<ChannelRef> {
+        val out = ArrayList<ChannelRef>(array.length())
+        for (i in 0 until array.length()) {
+            val json = array.optJSONObject(i) ?: continue
+            val id = json.optString("id")
+            if (!id.startsWith("UC")) continue
+            out += ChannelRef(id, json.optString("name"), json.optString("avatar").takeIf { it.isNotBlank() && it != "null" })
         }
+        return out
     }
 
     fun add(channel: ChannelRef) {
@@ -160,11 +172,9 @@ object LocalSubscriptions {
 
     private fun persist() {
         runCatching {
-            val array = JSONArray()
-            channels.forEach { ref ->
-                array.put(JSONObject().put("id", ref.id).put("name", ref.name).put("avatar", ref.avatar ?: ""))
+            StoreSchema.save(prefs, StoreSchema.LOCAL_SUBSCRIPTIONS, channels, stored) { ref ->
+                JSONObject().put("id", ref.id).put("name", ref.name).put("avatar", ref.avatar ?: "")
             }
-            prefs.edit().putString(KEY, array.toString()).apply()
         }
     }
 }
