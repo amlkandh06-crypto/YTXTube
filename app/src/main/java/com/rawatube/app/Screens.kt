@@ -413,6 +413,9 @@ fun LibraryScreen(
     LaunchedEffect(signedIn) {
         WatchHistory.load()
         LocalPlaylists.load()
+        // The row below reads LocalSubscriptions.channels. Nothing loaded them outside the
+        // subscriptions screen, so the row said "import" even with 300 channels on disk.
+        LocalSubscriptions.load()
         if (signedIn) {
             lib.history.ensureLoaded()
             if (lib.playlists.isEmpty()) lib.loadPlaylists()
@@ -773,6 +776,13 @@ class SearchState(private val scope: CoroutineScope) {
     private var job: Job? = null
     private var suggestJob: Job? = null
 
+    /** Bumped for every submit, so a superseded search cannot write its result or clear the
+     *  spinner of the one that replaced it. */
+    private var loadToken = 0
+
+    /** The same idea for suggestions, which have their own job and spinner. */
+    private var suggestToken = 0
+
     fun reset() {
         job?.cancel()
         suggestJob?.cancel()
@@ -800,13 +810,23 @@ class SearchState(private val scope: CoroutineScope) {
             }
             return
         }
+        val token = ++suggestToken
         suggestJob = scope.launch {
             delay(220)
             suggestionsLoading = true
-            runCatching { YouTube.searchSuggestions(text) }
-                .onSuccess { suggestions = it }
-                .onFailure { suggestions = emptyList() }
-            suggestionsLoading = false
+            try {
+                val found = YouTube.searchSuggestions(text)
+                if (token != suggestToken) return@launch
+                suggestions = found
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                // The next keystroke cancels this one. That is control flow, not a failure, and
+                // the cancelled job must not clear the newer request's spinner or its results.
+                throw c
+            } catch (t: Throwable) {
+                if (token == suggestToken) suggestions = emptyList()
+            } finally {
+                if (token == suggestToken) suggestionsLoading = false
+            }
         }
     }
 
@@ -821,11 +841,24 @@ class SearchState(private val scope: CoroutineScope) {
         loading = true
         error = null
         job?.cancel()
+        val token = ++loadToken
         job = scope.launch {
-            runCatching { YouTube.search(q) }
-                .onSuccess { results = it; generation++ }
-                .onFailure { error = YouTube.friendlyError(it) }
-            loading = false
+            try {
+                val found = YouTube.search(q)
+                if (token != loadToken) return@launch
+                results = found
+                generation++
+                error = null
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                // runCatching used to catch this and turn it into an error message: searching
+                // twice quickly showed a phantom failure and dropped the spinner.
+                throw c
+            } catch (t: Throwable) {
+                if (token != loadToken) return@launch
+                error = YouTube.friendlyError(t)
+            } finally {
+                if (token == loadToken) loading = false
+            }
         }
     }
 }

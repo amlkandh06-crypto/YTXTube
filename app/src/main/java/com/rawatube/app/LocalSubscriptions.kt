@@ -40,6 +40,14 @@ object LocalSubscriptions {
     var channels by mutableStateOf<List<ChannelRef>>(emptyList())
         private set
 
+    /**
+     * True when the last import stopped at [MAX_CHANNELS] with channels still left over.
+     * The import returned only "how many were added", so a full list reported "no new
+     * channels" while the file plainly had more in it.
+     */
+    var lastImportCapped by mutableStateOf(false)
+        private set
+
     private var loaded = false
 
     /** What the envelope read, so a failed read can never be written over. */
@@ -112,6 +120,7 @@ object LocalSubscriptions {
             merged[id] = if (existing == null) ref else existing.copy(name = existing.name.ifBlank { ref.name })
         }
         channels = merged.values.take(MAX_CHANNELS)
+        lastImportCapped = merged.size > MAX_CHANNELS
         persist()
         return channels.size - before
     }

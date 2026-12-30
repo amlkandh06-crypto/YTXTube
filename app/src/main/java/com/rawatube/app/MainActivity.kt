@@ -873,9 +873,12 @@ fun RawaTubeApp() {
             LaunchedEffect(tab) { previousTab = tab }
             tabOrder.forEach { t ->
                 val selected = tab == t
+                // A tab switch should read as instant. It was 180ms plus a 28dp slide, which
+                // is the length people notice as "the app thinking"; 110ms and 12dp keeps the
+                // sense of direction without the wait. Reduced motion still means zero.
                 val tabAlpha by animateFloatAsState(
                     targetValue = if (selected) 1f else 0f,
-                    animationSpec = tween(if (reduced) 0 else 180, easing = Motion.Emphasized),
+                    animationSpec = tween(if (reduced) 0 else 110, easing = Motion.Emphasized),
                     label = "tabAlpha",
                 )
                 if (selected) {
@@ -884,7 +887,7 @@ fun RawaTubeApp() {
                             .fillMaxSize()
                             .graphicsLayer {
                                 alpha = tabAlpha
-                                translationX = (1f - tabAlpha) * tabDirection * 28.dp.toPx() *
+                                translationX = (1f - tabAlpha) * tabDirection * 12.dp.toPx() *
                                     (if (selected) 1f else -1f)
                             },
                     ) {
@@ -959,8 +962,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openSearch,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             SearchScreen(
                 search,
@@ -973,8 +976,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openPlaylist != null,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             val pl = openPlaylist
             val feed = playlistFeed
@@ -994,8 +997,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openAllSubscriptions,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             AllSubscriptionsScreen(
                 channels = lib.channels,
@@ -1007,8 +1010,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openSubscriptions,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             SubscriptionsScreen(
                 lib = lib,
@@ -1020,8 +1023,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openChannel != null,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             channelState?.let { ch ->
                 ChannelScreen(
@@ -1041,8 +1044,8 @@ fun RawaTubeApp() {
 
         AnimatedVisibility(
             visible = openSettings,
-            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(340, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
-            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(300, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
+            enter = if (reduced) fadeIn(snap()) else slideInHorizontally(tween(200, easing = Motion.Emphasized)) { it } + fadeIn(tween(120)),
+            exit = if (reduced) fadeOut(snap()) else slideOutHorizontally(tween(170, easing = Motion.Emphasized)) { it } + fadeOut(tween(220)),
         ) {
             SettingsScreen(
                 onBack = { openSettings = false },

@@ -76,6 +76,8 @@ fun SubscriptionsScreen(
             importing = false
             importMessage = when {
                 added < 0 -> I18n.t("subs_import_failed", "Couldn't read that file. Export subscriptions.csv from YouTube Takeout and try again.")
+                LocalSubscriptions.lastImportCapped && added == 0 ->
+                    I18n.t("subs_import_full", "The list is already at its 500-channel limit. Remove a channel and import again.")
                 added == 0 -> I18n.t("subs_import_none", "No new channels in that file.")
                 else -> String.format(
                     java.util.Locale.US,
