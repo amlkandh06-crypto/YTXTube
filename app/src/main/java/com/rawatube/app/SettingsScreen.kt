@@ -370,7 +370,10 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Are you sure you want to sign out from ${Account.profile?.name ?: "this account"}?",
+                        text = String.format(
+                            I18n.t("ui_sign_out_confirm", "Are you sure you want to sign out of %s?"),
+                            Account.profile?.name ?: I18n.t("ui_this_account", "this account"),
+                        ),
                         fontSize = TextSize.Body,
                         lineHeight = 18.sp,
                         color = c.onSurfaceVariant,
@@ -981,7 +984,7 @@ private fun DownloadFolderSelectionDialog(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Active: $currentPath",
+                    text = I18n.t("ui_active_path", "Current folder") + ": " + currentPath,
                     fontSize = TextSize.Secondary,
                     color = c.onSurfaceVariant,
                     maxLines = 2,

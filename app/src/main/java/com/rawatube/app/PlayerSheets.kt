@@ -286,7 +286,7 @@ private fun SpeedChip(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .clip(RoundedCornerShape(Corners.Card))
                 .background(fill),
             contentAlignment = Alignment.Center,

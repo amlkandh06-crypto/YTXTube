@@ -1344,7 +1344,7 @@ private fun ShortsDetails(
 }
 
 @Composable
-private fun countLabel(value: Long, fallback: String = "Like"): String = when {
+private fun countLabel(value: Long, fallback: String = I18n.t("ui_like", "Like")): String = when {
     value < 0 -> fallback
     // Locale.US on purpose: the default locale here is the app's language, so an Arabic
     // UI formatted these as "١٫٠M" next to Latin digits everywhere else.

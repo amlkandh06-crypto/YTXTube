@@ -728,7 +728,7 @@ private fun ActionPill(
     Row(
         modifier = Modifier
             .squishOn(active)
-            .height(36.dp)
+            .heightIn(min = 36.dp)
             .pressable(onClick = onClick)
 
             .background(bg, shape)

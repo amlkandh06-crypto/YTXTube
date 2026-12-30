@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -153,4 +155,17 @@ fun vignetteBrush(color: Color, opaqueAtTop: Boolean): Brush {
 }
 
 
-fun PaddingValues.withTop(top: Dp) = PaddingValues(top = top, bottom = calculateBottomPadding())
+/**
+ * The same padding with a new top. It used to rebuild the values from top and bottom only,
+ * which silently dropped the start and end padding - including the 92dp TV safe margin.
+ */
+@Composable
+fun PaddingValues.withTop(top: Dp): PaddingValues {
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(direction),
+        top = top,
+        end = calculateEndPadding(direction),
+        bottom = calculateBottomPadding(),
+    )
+}

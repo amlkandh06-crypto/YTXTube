@@ -218,7 +218,9 @@ fun HomeScreen(
                 Box(Modifier.fillMaxSize().padding(contentPadding.withTop(top))) {
                     EmptyState(
                         icon = if (activeFilter == HomeFilter.Subscribed) Icons.Rounded.Subscriptions else Icons.Rounded.TravelExplore,
-                        title = "No ${activeFilter.label.lowercase()} videos",
+                        // Built from the translated filter name instead of gluing English
+                        // words around it, which read as "No all videos" in an Arabic UI.
+                        title = I18n.t("ui_no_filtered_videos", "No videos here") + " · " + activeFilter.label,
                         body = if (activeFilter == HomeFilter.Subscribed)
                             I18n.t("ui_no_sub_videos", "No videos from your subscribed channels were found in the current home feed.")
                         else
@@ -249,10 +251,14 @@ fun HomeScreen(
     }
 }
 
-enum class SubFilter(val label: String) {
-    Videos("Videos"),
-    Live("Live"),
-    Community("Community"),
+enum class SubFilter(val key: String, val default: String) {
+    Videos("ui_filter_videos", "Videos"),
+    Live("ui_filter_live", "Live"),
+    Community("ui_filter_community", "Community");
+
+    // Resolved on every read, not once at class load: an enum constant built from I18n.t in
+    // its constructor keeps whatever language was active when the class was first touched.
+    val label: String get() = I18n.t(key, default)
 }
 
 @Composable
@@ -685,7 +691,9 @@ private fun PlaylistTile(playlist: PlaylistRef, modifier: Modifier, onClick: () 
     }
     Column(
         modifier = modifier
-            .height(132.dp)
+            // A minimum, not a fixed height: at a large system font the title and the count
+            // were cut off inside the card.
+            .heightIn(min = 132.dp)
             .pressable(pressedScale = 0.97f, onClick = onClick)
             .clip(shape)
             .background(c.surfaceContainerLow)
