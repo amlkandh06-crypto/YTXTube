@@ -73,7 +73,7 @@ object SearchHistory {
         if (p != null) {
             // Clearing is a deliberate wipe: drop the protected copy too, or the envelope would
             // refuse the empty write and the old queries would come back on the next launch.
-            StoreEnvelope.dropKeptRaw(p, KEY_HISTORY)
+            StoreEnvelope.dropKeptRaw(PrefsKeyValue(p), KEY_HISTORY)
         }
         stored = null
         p?.edit()?.remove(KEY_HISTORY)?.apply()

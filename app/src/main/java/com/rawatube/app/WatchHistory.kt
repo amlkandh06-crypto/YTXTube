@@ -132,7 +132,7 @@ object WatchHistory {
             writeJob?.cancel()
             // A deliberate wipe: drop the protected copy as well, or the envelope would refuse
             // the empty write and the cleared history would come back on the next launch.
-            StoreEnvelope.dropKeptRaw(prefs, KEY)
+            StoreEnvelope.dropKeptRaw(PrefsKeyValue(prefs), KEY)
             stored = null
             writeScope.launch { runCatching { prefs.edit().remove(KEY).apply() } }
         }

@@ -66,7 +66,9 @@ class SearchFeed(
             Filter.Shorts -> loaded.filter { it.looksShort() && !it.isLive }
         }
 
-    fun setFilter(value: Filter) {
+    // Named chooseFilter, not setFilter: a Kotlin property `filter` already generates a
+    // setFilter JVM method, so the two clashed at compile time.
+    fun chooseFilter(value: Filter) {
         if (filter == value) return
         filter = value
         // A filter that empties the visible list while more pages exist should fetch, not sit on

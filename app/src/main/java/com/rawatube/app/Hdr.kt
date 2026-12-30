@@ -102,7 +102,7 @@ object HdrSupport {
             val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.display
             else context.getSystemService(WindowManager::class.java)?.defaultDisplay
             val types = display?.hdrCapabilities?.supportedHdrTypes
-            displayHdr = !types.isNullOrEmpty()
+            displayHdr = types != null && types.isNotEmpty()
             if (displayHdr) detectHdrDecoders() else {
                 vp9Hdr = false
                 av1Hdr = false
