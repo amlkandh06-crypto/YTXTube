@@ -233,6 +233,10 @@ fun Modifier.pressable(
             interactionSource = interaction,
             indication = null,
             enabled = enabled,
+            // combinedClickable fires its own LongPress haptic after onLongClick returns, and the
+            // two wrappers below fire one before it, so a long press buzzed twice. Its haptic is
+            // off here and the two calls below are the single deliberate haptic per gesture.
+            hapticFeedbackEnabled = false,
             onLongClick = onLongClick?.let { long -> { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); long() } },
             onClick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onClick() },
         )
