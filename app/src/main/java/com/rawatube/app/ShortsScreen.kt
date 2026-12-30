@@ -1346,8 +1346,10 @@ private fun ShortsDetails(
 @Composable
 private fun countLabel(value: Long, fallback: String = "Like"): String = when {
     value < 0 -> fallback
-    value >= 1_000_000 -> String.format("%.1fM", value / 1_000_000f).replace(".0M", "M")
-    value >= 1_000 -> String.format("%.1fK", value / 1_000f).replace(".0K", "K")
+    // Locale.US on purpose: the default locale here is the app's language, so an Arabic
+    // UI formatted these as "١٫٠M" next to Latin digits everywhere else.
+    value >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", value / 1_000_000f).replace(".0M", "M")
+    value >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", value / 1_000f).replace(".0K", "K")
     value <= 0 -> fallback
     else -> value.toString()
 }

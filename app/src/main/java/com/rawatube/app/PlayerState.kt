@@ -824,9 +824,9 @@ class PlayerState(private val scope: CoroutineScope) {
         likeDeltas = likeDeltas + (id to ((likeDeltas[id] ?: 0L) + likeWeight(next) - likeWeight(before)))
         dislikeDeltas = dislikeDeltas + (id to ((dislikeDeltas[id] ?: 0L) + dislikeWeight(next) - dislikeWeight(before)))
         actionMessage = when (next) {
-            LikeStatus.Like -> "Liked"
-            LikeStatus.Dislike -> "Not for me"
-            LikeStatus.None -> "Rating removed"
+            LikeStatus.Like -> I18n.t("ui_liked", "Liked")
+            LikeStatus.Dislike -> I18n.t("ui_not_for_me", "Not for me")
+            LikeStatus.None -> I18n.t("ui_rating_removed", "Rating removed")
         }
 
         if (!Account.signedIn) return
@@ -1304,9 +1304,11 @@ class PlayerState(private val scope: CoroutineScope) {
             if (e.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS && StreamRecovery.recovering == current?.id) return
             error = when (e.errorCode) {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Lost the connection. Check your network and try again."
-                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "YouTube refused the stream. Try again."
-                else -> "This video couldn't be played."
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                    I18n.t("ui_err_connection_lost", "Lost the connection. Check your network and try again.")
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                    I18n.t("ui_err_stream_refused", "YouTube refused the stream. Try again.")
+                else -> I18n.t("ui_err_cant_play", "This video couldn't be played.")
             }
         }
     }

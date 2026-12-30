@@ -113,6 +113,10 @@ object CommentPosting {
             }
             gate.complete(Unit)
         } catch (t: Throwable) {
+            // A failed first page must not leave the video marked as started. It did, and every
+            // comment, reply and like after one network failure then found no params and
+            // reported the thread as closed until the app was restarted.
+            lock.withLock { vp.started = false }
             gate.completeExceptionally(t)
             throw t
         } finally {

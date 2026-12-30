@@ -10,10 +10,17 @@ android {
 
     defaultConfig {
         applicationId = "com.rawatube.app"
+        // The build identity, so two builds can be told apart on the phone: versionCode plus
+        // the short commit, both shown in Settings. Falls back cleanly with no git checkout.
+        val gitSha = runCatching {
+            providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
+                .standardOutput.asText.get().trim()
+        }.getOrDefault("").ifBlank { "nogit" }
         minSdk = 24
         targetSdk = 36
-        versionCode = 230
+        versionCode = 231
         versionName = "2.3.0"
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
 
     signingConfigs {

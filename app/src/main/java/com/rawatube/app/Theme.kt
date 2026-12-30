@@ -506,7 +506,9 @@ object ThemeSettings {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("appearance", Context.MODE_PRIVATE).also { prefs = it }
-        seed = p.getString("seed", null) ?: SEED_YOUTUBE
+        // The brand palette is the first-install look; an existing choice is kept, because
+        // the stored seed is read first and only a missing one falls back here.
+        seed = p.getString("seed", null) ?: SEED_RAWA
         mode = p.getString("mode", "system") ?: "system"
         useSystemFont = p.getBoolean("use_system_font", false)
     }
@@ -529,6 +531,48 @@ object ThemeSettings {
 
 
 const val SEED_YOUTUBE = "#FF0033"
+
+/**
+ * The brand palette, built from the mark's own colours: teal #1D3A3E, cream #F7EEDD and
+ * orange #DA8A32. It is the default for a fresh install.
+ *
+ * The two oranges are not the same colour on purpose. The bright brand orange measures 2.5:1
+ * on the cream surface, which is fine for a decorative fill and unreadable as text, so text
+ * and icons take the darker #A85E1C (4.5:1 on the cream surface, 4.8:1 on a card) while the
+ * bright one stays for containers. Every pair used for text clears 4.5:1 on both surfaces the
+ * app actually draws: the light cream #FBF5EA and the dark #0D1516.
+ */
+const val SEED_RAWA = "#1D3A3E"
+
+private fun rawaScheme(dark: Boolean): ColorScheme = if (!dark) lightColorScheme(
+    primary = Color(0xFF1D3A3E), onPrimary = Color(0xFFF7EEDD),
+    primaryContainer = Color(0xFFCFE3E0), onPrimaryContainer = Color(0xFF0B1F21),
+    secondary = Color(0xFFA85E1C), onSecondary = Color(0xFFFFF6EC),
+    secondaryContainer = Color(0xFFFBE3CC), onSecondaryContainer = Color(0xFF4A2A08),
+    tertiary = Color(0xFF9C5A14), onTertiary = Color(0xFFFFF6EC),
+    tertiaryContainer = Color(0xFFFFE2C4), onTertiaryContainer = Color(0xFF43240A),
+    background = Color(0xFFFBF5EA), onBackground = Color(0xFF172325),
+    surface = Color(0xFFFBF5EA), onSurface = Color(0xFF172325),
+    surfaceVariant = Color(0xFFEADFCC), onSurfaceVariant = Color(0xFF56696A),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFFDF7),
+    surfaceContainer = Color(0xFFFFFBF3), surfaceContainerHigh = Color(0xFFF0E7D8),
+    surfaceContainerHighest = Color(0xFFE7DCC9),
+    outline = Color(0xFF7E9192), outlineVariant = Color(0xFFD8CEBD),
+) else darkColorScheme(
+    primary = Color(0xFFE9A45A), onPrimary = Color(0xFF26150A),
+    primaryContainer = Color(0xFF4A2E12), onPrimaryContainer = Color(0xFFFFDCB8),
+    secondary = Color(0xFF9FD3CC), onSecondary = Color(0xFF0B2321),
+    secondaryContainer = Color(0xFF1D3A3E), onSecondaryContainer = Color(0xFFCFE9E5),
+    tertiary = Color(0xFFF7EEDD), onTertiary = Color(0xFF2A1603),
+    tertiaryContainer = Color(0xFF3A2C18), onTertiaryContainer = Color(0xFFF7EEDD),
+    background = Color(0xFF0D1516), onBackground = Color(0xFFEDEAE2),
+    surface = Color(0xFF0D1516), onSurface = Color(0xFFEDEAE2),
+    surfaceVariant = Color(0xFF1B2728), onSurfaceVariant = Color(0xFFB3C0BF),
+    surfaceContainerLowest = Color(0xFF080D0E), surfaceContainerLow = Color(0xFF111A1B),
+    surfaceContainer = Color(0xFF141E1F), surfaceContainerHigh = Color(0xFF1B2728),
+    surfaceContainerHighest = Color(0xFF253234),
+    outline = Color(0xFF7A8A8A), outlineVariant = Color(0xFF2C3A3B),
+)
 
 private fun youTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorScheme(
     primary = Color(0xFFE6002E), onPrimary = Color.White,
@@ -559,7 +603,10 @@ private fun youTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorSch
 )
 
 
-val RAWA_THEMES = listOf(ThemeChoice("YouTube", SEED_YOUTUBE)) + THEME_CHOICES
+val RAWA_THEMES = listOf(
+    ThemeChoice("RawaTube", SEED_RAWA),
+    ThemeChoice("YouTube", SEED_YOUTUBE),
+) + THEME_CHOICES
 
 
 fun schemeFor(context: Context, seedHex: String?, dark: Boolean): ColorScheme =
@@ -567,6 +614,8 @@ fun schemeFor(context: Context, seedHex: String?, dark: Boolean): ColorScheme =
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (seedHex.equals(SEED_YOUTUBE, ignoreCase = true)) {
         youTubeScheme(dark)
+    } else if (seedHex.equals(SEED_RAWA, ignoreCase = true)) {
+        completeLedgiiScheme(SEED_RAWA, rawaScheme(dark))
     } else {
         val seedValue = seedHex ?: SEED_CREAM_ROSE
         completeLedgiiScheme(seedValue, seedScheme(seedValue, dark))

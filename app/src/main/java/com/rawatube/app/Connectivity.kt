@@ -26,7 +26,15 @@ object Connectivity {
             online = manager.activeNetwork != null
             manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) { online = true }
-                override fun onLost(network: Network) { online = false }
+
+                // Not "false" on its own. When the phone moves from Wi-Fi to mobile data the
+                // new network can be reported as available before the old one is reported lost,
+                // and the app then sat on "no connection" with a working connection. The
+                // callback only says which network went away; the manager still knows whether
+                // any default network is left.
+                override fun onLost(network: Network) {
+                    online = manager.activeNetwork != null
+                }
             })
         }
     }

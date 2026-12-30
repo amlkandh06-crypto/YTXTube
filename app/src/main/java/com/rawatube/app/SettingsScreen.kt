@@ -239,7 +239,10 @@ fun SettingsScreen(
                         SettingsRow(
                             icon = Icons.Rounded.Info,
                             title = I18n.t("version", "Version"),
-                            subtitle = "RawaTube ${BuildConfig.VERSION_NAME}",
+                            // versionCode plus the short commit: versionName alone was identical
+                            // on two different builds, so nobody could tell them apart on the phone.
+                            subtitle = "RawaTube ${BuildConfig.VERSION_NAME} " +
+                                "(${BuildConfig.VERSION_CODE}) · ${BuildConfig.GIT_SHA}",
                         )
                         // The updater, the upstream source link and the developer contact all
                         // pointed at the original author. They are gone with him; the updater
@@ -1407,9 +1410,11 @@ private fun formatStorageBytes(bytes: Long): String {
     val digitGroups = (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
     val value = bytes / Math.pow(1024.0, digitGroups.toDouble())
     return if (digitGroups >= 3) {
-        "%.1f %s".format(value, units[digitGroups])
+        // Fixed to Latin digits: with an Arabic locale the default format produced Arabic-Indic
+        // digits for the storage figures while every other number in the app stayed Latin.
+        String.format(java.util.Locale.US, "%.1f %s", value, units[digitGroups])
     } else {
-        "%.0f %s".format(value, units[digitGroups])
+        String.format(java.util.Locale.US, "%.0f %s", value, units[digitGroups])
     }
 }
 
@@ -1537,13 +1542,13 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "${"%.1f".format(usedGb)} GB ${I18n.t("used_of", "used of")} ${"%.1f".format(totalGb)} GB",
+                text = "${String.format(java.util.Locale.US, "%.1f", usedGb)} GB ${I18n.t("used_of", "used of")} ${String.format(java.util.Locale.US, "%.1f", totalGb)} GB",
                 fontSize = TextSize.Secondary,
                 fontWeight = FontWeight.Medium,
                 color = c.onSurface,
             )
             Text(
-                text = "${"%.1f".format(freeGb)} GB ${I18n.t("free", "free")}",
+                text = "${String.format(java.util.Locale.US, "%.1f", freeGb)} GB ${I18n.t("free", "free")}",
                 fontSize = TextSize.Secondary,
                 color = c.onSurfaceVariant,
             )
