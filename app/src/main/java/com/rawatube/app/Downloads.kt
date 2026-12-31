@@ -853,7 +853,18 @@ object Downloads {
 
             val target = task.file
             target.delete()
-            muxInto(vWork, aWork, target, option.container)
+            // A pause or a cancel stops the merge here. What a half-merged file means on
+            // resume is decided, not left to chance: it is deleted, the two work parts are kept,
+            // and the next run merges them again from the start. Re-merging costs seconds next
+            // to re-downloading, and a half-written container is never left behind to be
+            // mistaken for a finished download.
+            val mergeJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+            try {
+                muxInto(vWork, aWork, target, option.container) { mergeJob?.isActive == false }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                runCatching { target.delete() }
+                throw c
+            }
             vWork.delete()
             aWork.delete()
             File(vWork.path + ".chunks").delete()
@@ -948,7 +959,16 @@ object Downloads {
         remote: Remote,
         onProgress: (Long) -> Unit,
     ): Long {
-        var downloaded = if (file.exists()) file.length() else 0L
+        val sidecar = File(file.path + ".chunks")
+        var downloaded = DownloadIntegrity.resumePoint(
+            if (file.exists()) file.length() else 0L,
+            sidecar.exists(),
+        )
+        if (downloaded == 0L && file.exists()) {
+            // A pre-allocated file with a sidecar: start clean rather than resume from zeros.
+            sidecar.delete()
+            runCatching { file.delete() }
+        }
         if (remote.total > 0 && downloaded >= remote.total) return downloaded
         if (downloaded > 0) onProgress(downloaded)
 
@@ -1119,7 +1139,9 @@ object Downloads {
         }
 
         val got = counter.get()
-        if (got != total) throw IOException("Incomplete download: received $got of $total bytes")
+        if (!DownloadIntegrity.chunkedTransferComplete(synchronized(done) { done.toList() }, chunkCount, got, total)) {
+            throw IOException("Incomplete download: received $got of $total bytes in ${synchronized(done) { done.size }} of $chunkCount chunks")
+        }
         // The sidecar stays: it is the record that this file is complete, so
         // a retry of a sibling stream (e.g. audio after video) doesn't
         // download this one again. deleteWork() removes it with the part.
@@ -1211,7 +1233,13 @@ object Downloads {
      * This is the only entry point: staging, MP4 (Media3) and the platform muxer
      * are stages of one pipeline, not three competing implementations.
      */
-    private fun muxInto(video: File, audio: File, out: File, container: String) {
+    private fun muxInto(
+        video: File,
+        audio: File,
+        out: File,
+        container: String,
+        shouldStop: () -> Boolean = { false },
+    ) {
         val cache = appContext?.cacheDir
         val tmpV = File(cache, "mux_in_v_${video.name}")
         val tmpA = File(cache, "mux_in_a_${audio.name}")
@@ -1224,9 +1252,9 @@ object Downloads {
             // timestamp order, moov at the front (faststart) so the file
             // plays instantly. The platform muxer below stays as fallback.
             if (container == "mp4") {
-                remuxMp4Flow(tmpV, tmpA, tmpOut)
+                remuxMp4Flow(tmpV, tmpA, tmpOut, shouldStop)
             } else {
-                mux(tmpV, tmpA, tmpOut, container)
+                mux(tmpV, tmpA, tmpOut, container, shouldStop)
             }
             copyFast(tmpOut, out)
         } catch (t: Throwable) {
@@ -1234,7 +1262,7 @@ object Downloads {
             // One fallback for every failure: the platform muxer writing straight to
             // the destination. (A null cache is handled here too, not by a second path.)
             out.delete()
-            mux(video, audio, out, container)
+            mux(video, audio, out, container, shouldStop)
         } finally {
             tmpV.delete()
             tmpA.delete()
@@ -1260,7 +1288,7 @@ object Downloads {
      * the caller falls back to the platform muxer.
      */
     @OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun remuxMp4Flow(video: File, audio: File, out: File) {
+    private fun remuxMp4Flow(video: File, audio: File, out: File, shouldStop: () -> Boolean = { false }) {
         val supportedVideo = setOf(
             androidx.media3.common.MimeTypes.VIDEO_H264,
             androidx.media3.common.MimeTypes.VIDEO_H265,
@@ -1318,6 +1346,7 @@ object Downloads {
                     var buffer = java.nio.ByteBuffer.allocateDirect(1 shl 20)
                     var samples = 0L
                     while (true) {
+                        if (shouldStop()) throw CancellationException("Muxing cancelled")
                         var next: Input? = null
                         var timeUs = Long.MAX_VALUE
                         for (input in inputs) {
@@ -1378,7 +1407,7 @@ object Downloads {
         }
     }
 
-    private fun mux(video: File, audio: File, out: File, container: String) {
+    private fun mux(video: File, audio: File, out: File, container: String, shouldStop: () -> Boolean = { false }) {
         if (container == "webm" && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             throw IOException("WebM downloads need Android 10 or newer")
         }
@@ -1445,7 +1474,9 @@ object Downloads {
             var lastATime = -1L
             var vCur: MuxSample? = reorder.poll()
             while (vCur != null || aSize >= 0) {
-                if (Thread.interrupted()) throw CancellationException("Muxing cancelled")
+                // A pause cancels the coroutine, not the thread, so Thread.interrupted() alone
+                // never saw it: the merge ran to the end and the row flipped to completed.
+                if (Thread.interrupted() || shouldStop()) throw CancellationException("Muxing cancelled")
                 val vTime = vCur?.pts ?: Long.MAX_VALUE
                 val aTime = if (aSize >= 0) audioEx.sampleTime else Long.MAX_VALUE
                 if (vTime <= aTime) {
