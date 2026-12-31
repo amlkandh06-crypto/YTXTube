@@ -88,6 +88,45 @@ class PlayerState(private val scope: CoroutineScope) {
     var isMusicMode by mutableStateOf(false)
     var autoPlayEnabled by mutableStateOf(true)
         private set
+
+    /**
+     * Seconds left before autoplay opens the next video, or null when nothing is counting down.
+     * Autoplay used to switch the instant the video ended, so a video the user had stopped
+     * watching still carried him into the next one with no way to stop it.
+     */
+    var nextInSeconds by mutableStateOf<Int?>(null)
+        private set
+    private var nextCountdown: Job? = null
+
+    /** Stops the countdown and stays on the video that just ended. */
+    fun cancelNextUp() {
+        nextCountdown?.cancel()
+        nextCountdown = null
+        nextInSeconds = null
+        actionMessage = I18n.t("ui_autoplay_cancelled", "Autoplay cancelled")
+    }
+
+    private fun startNextCountdown() {
+        nextCountdown?.cancel()
+        nextCountdown = scope.launch {
+            try {
+                for (left in 5 downTo 1) {
+                    nextInSeconds = left
+                    kotlinx.coroutines.delay(1_000)
+                }
+                nextInSeconds = null
+                autoPlayNext()
+            } finally {
+                nextInSeconds = null
+            }
+        }
+    }
+
+    private fun stopNextCountdown() {
+        nextCountdown?.cancel()
+        nextCountdown = null
+        nextInSeconds = null
+    }
     var videoZoom by mutableFloatStateOf(1f)
 
     /** Fit / Zoom-to-fill / Stretch (#47: stretch was requested alongside zoom). */
@@ -346,6 +385,8 @@ class PlayerState(private val scope: CoroutineScope) {
         private set
 
     fun open(item: VideoItem, expand: Boolean = true) {
+        // Opening anything by hand cancels a pending autoplay switch.
+        stopNextCountdown()
         if (isMusicMode) {
             // A video opened after music must not drag the rest of the album behind it: the
             // player's timeline is emptied so Up next and the notification start clean.
@@ -1256,7 +1297,7 @@ class PlayerState(private val scope: CoroutineScope) {
                 // Seeking and playing here as well could advance twice, and it could start
                 // playing again after a stop the user made by hand.
                 if (p.currentMediaItemIndex + 1 < p.mediaItemCount) return
-                if (p.playWhenReady && autoPlayEnabled) autoPlayNext()
+                if (p.playWhenReady && autoPlayEnabled) startNextCountdown()
             }
         }
 

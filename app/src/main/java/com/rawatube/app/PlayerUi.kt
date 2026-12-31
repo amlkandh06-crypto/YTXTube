@@ -334,6 +334,7 @@ fun PlayerScreen(
 
             .then(if (interactive) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } } else Modifier),
     ) {
+        NextUpCountdown(state, Modifier.align(Alignment.BottomCenter).zIndex(2f).padding(bottom = bottom + 24.dp))
         ActionMessage(state, Modifier.align(Alignment.BottomCenter).zIndex(1f).padding(bottom = bottom + 24.dp))
         if (state.isMusicMode) {
             val p = morph.progress.value
@@ -744,6 +745,45 @@ private fun ActionPill(
     }
 }
 
+
+/**
+ * "Next in 5" with a cancel, shown while autoplay counts down. Without it the app moved to the
+ * next video on its own the moment the current one ended.
+ */
+@Composable
+private fun NextUpCountdown(state: PlayerState, modifier: Modifier) {
+    val seconds = state.nextInSeconds ?: return
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(c.inverseSurface)
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            String.format(java.util.Locale.US, I18n.t("ui_next_in", "Next in %d"), seconds),
+            color = c.inverseOnSurface,
+            fontWeight = FontWeight.Bold,
+            fontSize = TextSize.Body,
+        )
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .background(c.inverseOnSurface.copy(alpha = 0.16f))
+                .pressable { state.cancelNextUp() }
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+        ) {
+            Text(
+                I18n.t("cancel", "Cancel"),
+                color = c.inverseOnSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = TextSize.Caption,
+            )
+        }
+    }
+}
 
 @Composable
 private fun ActionMessage(state: PlayerState, modifier: Modifier) {
