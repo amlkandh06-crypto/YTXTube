@@ -49,6 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Comment
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -416,6 +417,9 @@ fun ShortsScreen(
     var dislikes by remember { mutableLongStateOf(-1L) }
     var likeBump by remember { mutableIntStateOf(0) }
     var dislikeBump by remember { mutableIntStateOf(0) }
+    // Counts double taps on the video, so each one replays the heart.
+    var heartPulse by remember { mutableIntStateOf(0) }
+    var showHeart by remember { mutableStateOf(false) }
     var subscribed by remember { mutableStateOf(false) }
     val comments = remember { CommentsState(scope) }
     var commentsOpen by remember { mutableStateOf(false) }
@@ -764,6 +768,25 @@ fun ShortsScreen(
                                 if (index != page) return@pointerInput
                                 detectTapGestures(
                                     onTap = { togglePlayback() },
+                                    // Double tap to like, the way every short-video app works.
+                                    // Tapping twice used to just toggle playback twice.
+                                    onDoubleTap = {
+                                        if (index != page) return@detectTapGestures
+                                        heartPulse++
+                                        if (!liked) {
+                                            liked = true
+                                            if (disliked) {
+                                                disliked = false
+                                                dislikeBump -= 1
+                                            }
+                                            likeBump += 1
+                                            if (Account.signedIn) {
+                                                scope.launch {
+                                                    runCatching { InnerTube.setLike(item.id, LikeStatus.Like) }
+                                                }
+                                            }
+                                        }
+                                    },
                                     onPress = {
                                         var activated = false
                                         val holdJob = scope.launch {
@@ -785,6 +808,24 @@ fun ShortsScreen(
                                 )
                             },
                     )
+
+                    LaunchedEffect(heartPulse) {
+                        if (heartPulse > 0) {
+                            showHeart = true
+                            kotlinx.coroutines.delay(650)
+                            showHeart = false
+                        }
+                    }
+                    if (showHeart && index == page) {
+                        Icon(
+                            Icons.Rounded.Favorite,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(104.dp),
+                        )
+                    }
 
                     if (is2xSpeed && index == page) {
                         Box(
