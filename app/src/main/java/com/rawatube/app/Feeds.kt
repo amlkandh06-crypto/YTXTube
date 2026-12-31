@@ -66,6 +66,8 @@ class FeedState(
 
 
     private val freshOnRefresh: Boolean = false,
+    /** Where the last good first page is cached, so a cold start offline has something to show. */
+    private val cacheKey: String? = null,
     private val loader: suspend (next: String?) -> FeedPage,
 ) {
     var videos by mutableStateOf<List<VideoItem>>(emptyList())
@@ -90,7 +92,14 @@ class FeedState(
     private var job: Job? = null
     val hasMore get() = next != null
 
-    fun ensureLoaded() { if (!loaded && !loading) refresh() }
+    fun ensureLoaded() {
+        // Show the cached page immediately when there is nothing else yet, then load over it.
+        // The flag stays false, so the network load still runs and replaces it.
+        if (!loaded && videos.isEmpty()) {
+            cacheKey?.let { key -> FeedCache.load(key).takeIf { it.isNotEmpty() }?.let { videos = it } }
+        }
+        if (!loaded && !loading) refresh()
+    }
 
     /** Bumped on every load, so a superseded load cannot clear the state of the live one. */
     private var loadToken = 0
@@ -106,6 +115,7 @@ class FeedState(
             try {
                 val page = if (freshOnRefresh && shown.isNotEmpty()) loadFresh() else loader(null)
                 videos = page.videos
+                cacheKey?.let { key -> FeedCache.save(key, page.videos) }
                 if (page.shorts.isNotEmpty()) shorts = page.shorts
                 next = page.next
                 generation++
@@ -202,7 +212,7 @@ class FeedState(
 @Stable
 class LibraryData(scope: CoroutineScope) {
 
-    val home = FeedState(scope, freshOnRefresh = true) { InnerTube.homeFeed(it) }
+    val home = FeedState(scope, freshOnRefresh = true, cacheKey = "home") { InnerTube.homeFeed(it) }
     val subscriptions = FeedState(scope) {
         // Signed out: serve the on-device subscriptions imported from a
         // Takeout CSV (#45) instead of failing with "signed out".
