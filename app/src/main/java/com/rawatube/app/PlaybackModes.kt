@@ -76,6 +76,7 @@ object PlaybackSpeed {
 
 object AudioOnly {
     private const val KEY = "audio_only"
+    private const val OPT_OUT = "audio_only_mobile_optout"
     private var prefs: SharedPreferences? = null
 
     var enabled by mutableStateOf(false)
@@ -91,5 +92,23 @@ object AudioOnly {
         prefs?.edit()?.putBoolean(KEY, on)?.apply()
     }
 
-    fun toggle() = set(!enabled)
+    /** A toggle the user made by hand. Turning it off here also opts out of the automatic
+     *  switch on mobile data, so the app does not keep undoing his choice. */
+    fun setByUser(on: Boolean) {
+        set(on)
+        prefs?.edit()?.putBoolean(OPT_OUT, !on)?.apply()
+    }
+
+    fun toggle() = setByUser(!enabled)
+
+    /**
+     * Turns audio-only on the first time the app plays over mobile data, and returns whether it
+     * did, so the player can say so. A user who has switched it off by hand is left alone.
+     */
+    fun autoForMobile(): Boolean {
+        if (enabled) return false
+        if (prefs?.getBoolean(OPT_OUT, false) == true) return false
+        set(true)
+        return true
+    }
 }

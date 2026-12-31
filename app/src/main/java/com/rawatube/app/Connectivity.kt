@@ -20,12 +20,20 @@ object Connectivity {
     var online by mutableStateOf(true)
         private set
 
+    /** True while the connection the system is using is mobile data rather than Wi-Fi. */
+    var onMobile by mutableStateOf(false)
+        private set
+
     fun init(context: Context) {
         runCatching {
             val manager = context.getSystemService(ConnectivityManager::class.java) ?: return@runCatching
             online = manager.activeNetwork != null
             manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) { online = true }
+
+                override fun onCapabilitiesChanged(network: Network, caps: android.net.NetworkCapabilities) {
+                    onMobile = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                }
 
                 // Not "false" on its own. When the phone moves from Wi-Fi to mobile data the
                 // new network can be reported as available before the old one is reported lost,

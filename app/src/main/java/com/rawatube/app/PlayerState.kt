@@ -387,6 +387,11 @@ class PlayerState(private val scope: CoroutineScope) {
     fun open(item: VideoItem, expand: Boolean = true) {
         // Opening anything by hand cancels a pending autoplay switch.
         stopNextCountdown()
+        // Playing video over mobile data burns a plan fast. Audio-only is the sensible default
+        // there, and the message says it happened and where to undo it.
+        if (Connectivity.onMobile && AudioOnly.autoForMobile()) {
+            actionMessage = I18n.t("ui_audio_only_mobile", "Audio only while on mobile data · change it in Settings")
+        }
         if (isMusicMode) {
             // A video opened after music must not drag the rest of the album behind it: the
             // player's timeline is emptied so Up next and the notification start clean.
