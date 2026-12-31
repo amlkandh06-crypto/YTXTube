@@ -97,6 +97,13 @@ class DownloadTask(
     /** Set when the user allowed this one download to run over mobile data. */
     var approvedOverMobileData: Boolean = false
 
+    /**
+     * True while this task is running because the app restarted it after an interruption, not
+     * because the user asked for it. Such a task must never open the mobile-data dialog on its
+     * own at launch: it just waits.
+     */
+    var autoResumed: Boolean = false
+
     val progress: Float
         get() = when {
             status == DownloadStatus.Complete || status == DownloadStatus.Processing -> 1f
@@ -590,6 +597,8 @@ object Downloads {
         // disk instead of starting the whole download over.
         task.error = null
         task.userPaused = false
+        // Started by hand, so it may ask about mobile data.
+        task.autoResumed = false
         task.status = DownloadStatus.Queued
         persist()
         pump()
@@ -672,13 +681,25 @@ object Downloads {
     /** Permanently deletes all downloaded video/music files and clears all tasks. */
     fun deleteAllDownloadsAndWork() {
         clearAll()
+        // Sweep both folders the files can actually be in. It used to sweep only the chosen
+        // download folder, so with a custom save path the published copies stayed behind, and
+        // on Android 9 and below a file published straight into shared storage was never in
+        // that folder to begin with.
+        runCatching { currentDownloadDir }.getOrNull()?.let(::sweepFolder)
+        // Only the app's own folder is swept whole. A custom save path can be a folder that
+        // also holds the user's own files, and the per-task delete above already removed every
+        // file this app published there.
+        if (publishPath.trim('/').endsWith(PUBLISH_DIR)) {
+            runCatching {
+                File(Environment.getExternalStorageDirectory(), publishPath)
+            }.getOrNull()?.let(::sweepFolder)
+        }
+        runCatching { File(workDir(), "thumbs") }.getOrNull()?.let(::sweepFolder)
+    }
+
+    private fun sweepFolder(d: File) {
         runCatching {
-            val d = currentDownloadDir
-            if (d.exists() && d.isDirectory) {
-                d.listFiles()?.forEach { file ->
-                    if (file.isFile) file.delete()
-                }
-            }
+            if (d.exists() && d.isDirectory) d.listFiles()?.forEach { if (it.isFile) it.delete() }
         }
     }
 
@@ -687,10 +708,11 @@ object Downloads {
             while (jobs.size < MAX_ACTIVE) {
                 val next = tasks.firstOrNull { it.status == DownloadStatus.Queued } ?: break
                 if (!next.approvedOverMobileData && !allowMobileData && Net.isMetered()) {
-                    // Do not spend his data behind his back: park the task and let the app
-                    // ask once (see pendingMobileDataTask).
+                    // Do not spend his data behind his back: park the task. Only ask if the user
+                    // started it; a task the app restarted itself after an interruption waits
+                    // silently instead of throwing a dialog at him on launch.
                     next.status = DownloadStatus.Paused
-                    pendingMobileDataTask = next
+                    if (!next.autoResumed) pendingMobileDataTask = next
                     break
                 }
                 next.status = DownloadStatus.Downloading
@@ -1597,6 +1619,9 @@ object Downloads {
                     .takeIf { it.isNotBlank() && it != "null" && File(it).exists() }
                 task.savedUri = json.optString("uri").takeIf { it.isNotBlank() && it != "null" }
                 task.userPaused = json.optBoolean("userPaused", false)
+                // Restored and queued means the app is picking it up again, not the user
+                // asking for it, so it will not raise the mobile-data dialog on launch.
+                task.autoResumed = task.status == DownloadStatus.Queued
                 if (status == DownloadStatus.Complete && task.savedUri == null && !task.file.exists()) continue
                 if (tasks.any { it.fileName == name }) continue
                 tasks.add(task)
@@ -1680,7 +1705,10 @@ object Downloads {
         if (task.thumbFile?.let { File(it).exists() } == true) return
         runCatching {
             withContext(Dispatchers.IO) {
-                val thumbsDir = File(dir, "thumbs").apply { mkdirs() }
+                // In the app's own storage, not next to the published file: the public
+                // Download folder is not writable on Android 11+ without MediaStore, so every
+                // thumbnail written there failed and downloads had no offline artwork.
+                val thumbsDir = File(workDir(), "thumbs").apply { mkdirs() }
                 val out = File(thumbsDir, "${task.videoId}.jpg")
                 if (!out.exists() || out.length() == 0L) {
                     val request = Request.Builder().url(url).header("User-Agent", Net.USER_AGENT).build()

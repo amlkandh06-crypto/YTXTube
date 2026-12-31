@@ -144,10 +144,22 @@ object LocalSubscriptions {
         return out
     }
 
-    /** Latest videos from the imported channels, round-robin merged. */
-    suspend fun feed(): FeedPage {
+    /**
+     * Latest videos from the imported channels, round-robin merged.
+     *
+     * [next] is the offset into the channel list, so the feed pages through every imported
+     * channel instead of showing the first twenty-five and stopping: with 300 channels on
+     * disk the Subscriptions feed was 25 channels wide and never grew.
+     */
+    suspend fun feed(next: String? = null): FeedPage {
         load()
-        val mine = channels.take(FEED_CHANNELS)
+        val all = channels
+        if (all.isEmpty()) return FeedPage(emptyList(), null)
+        val start = next?.trim()?.toIntOrNull()?.coerceIn(0, all.size - 1) ?: 0
+        val mine = ArrayList<ChannelRef>(FEED_CHANNELS)
+        for (i in 0 until minOf(FEED_CHANNELS, all.size)) {
+            mine += all[(start + i) % all.size]
+        }
         if (mine.isEmpty()) return FeedPage(emptyList(), null)
         val perChannel: List<List<VideoItem>> = coroutineScope {
             mine.map { ref ->
@@ -176,7 +188,9 @@ object LocalSubscriptions {
             if (!added) break
             index++
         }
-        return FeedPage(merged, null)
+        val nextStart = (start + mine.size) % all.size
+        // Stops when it has come back round to where it began, which is every channel once.
+        return FeedPage(merged, if (mine.size < all.size) nextStart.toString() else null)
     }
 
     private fun persist() {

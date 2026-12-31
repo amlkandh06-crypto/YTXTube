@@ -217,8 +217,7 @@ class LibraryData(scope: CoroutineScope) {
         // Signed out: serve the on-device subscriptions imported from a
         // Takeout CSV (#45) instead of failing with "signed out".
         if (Account.signedIn) InnerTube.subscriptionsFeed(it)
-        else if (it == null) LocalSubscriptions.feed()
-        else FeedPage(emptyList(), null)
+        else LocalSubscriptions.feed(it)
     }
     val history = FeedState(scope) { InnerTube.history(it) }
 
