@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.VolumeOff
@@ -761,9 +762,30 @@ fun ShortsScreen(
                     }
 
                     var is2xSpeed by remember { mutableStateOf(false) }
+                    // Swipe down to close, the way short-video apps do it: only on the FIRST
+                    // short, where there is nothing above to scroll to. On any other short a
+                    // downward drag stays "previous short" and is left to the pager.
+                    var dragDown by remember { mutableFloatStateOf(0f) }
+                    val closeDrag = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
                     Box(
                         Modifier
                             .fillMaxSize()
+                            .pointerInput(pager.currentPage) {
+                                if (pager.currentPage != 0) return@pointerInput
+                                detectVerticalDragGestures(
+                                    onDragEnd = {
+                                        if (dragDown > closeDrag) onBack()
+                                        dragDown = 0f
+                                    },
+                                    onDragCancel = { dragDown = 0f },
+                                ) { change, amount ->
+                                    // detectVerticalDragGestures reports a Float: vertical only.
+                                    if (amount > 0f) {
+                                        dragDown += amount
+                                        change.consume()
+                                    }
+                                }
+                            }
                             .pointerInput(index == page) {
                                 if (index != page) return@pointerInput
                                 detectTapGestures(
