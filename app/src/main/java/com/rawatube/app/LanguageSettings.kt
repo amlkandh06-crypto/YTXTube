@@ -158,7 +158,9 @@ object LanguageSettings {
             "th" -> "TH"
             "pl" -> "PL"
             "nl" -> "NL"
-            "ar" -> "SA"
+            // Not "SA": an Arabic UI does not mean Saudi content. The device's own region is
+            // the best signal for which Arabic catalogue to serve, and Egypt is the fallback.
+            "ar" -> Locale.getDefault().country.ifBlank { "EG" }
             "sv" -> "SE"
             "el" -> "GR"
             "cs" -> "CZ"
@@ -181,10 +183,12 @@ object LanguageSettings {
 
             Locale.setDefault(targetLocale)
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && code != "auto") {
+                // Only when the app itself has a stored choice. On "auto" this used to write an
+                // empty list on every start, which wiped the language the user had picked for
+                // the app in Android settings.
                 val lm = context.getSystemService(LocaleManager::class.java)
-                val list = if (code == "auto") LocaleList.getEmptyLocaleList() else LocaleList(targetLocale)
-                lm?.applicationLocales = list
+                lm?.applicationLocales = LocaleList(targetLocale)
             }
 
             val resources = context.resources
