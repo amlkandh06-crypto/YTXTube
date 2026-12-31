@@ -160,9 +160,17 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-
-
-        pauseAllPlayersAndStopSelf()
+        // Swiping the app out of recents is not "stop the music". It used to be: this called
+        // pauseAllPlayersAndStopSelf() unconditionally, so a track stopped the moment the app
+        // left the recents list, while the notification had just promised it would keep going.
+        // A player that is actually playing keeps its session and its notification; one that is
+        // paused or idle has nothing to keep, so the service stops as before.
+        val p = session?.player
+        val playing = p != null &&
+            p.playWhenReady &&
+            p.playbackState != androidx.media3.common.Player.STATE_IDLE &&
+            p.playbackState != androidx.media3.common.Player.STATE_ENDED
+        if (!playing) pauseAllPlayersAndStopSelf()
     }
 
     private var resumeSaver: ResumeSaver? = null
